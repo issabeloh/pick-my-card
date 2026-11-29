@@ -81,14 +81,13 @@ function setCardDetailApplyTrustOpen(open) {
     info.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
-// 申辦資料 → 桌機頁首鈕＋手機膠囊。href 一律 sanitizeUrl（鐵則 3）；文字全走 textContent。
+// 申辦資料 → 手機膠囊（桌機頁首鈕 2026-11-29 移除）。href 一律 sanitizeUrl（鐵則 3）；文字全走 textContent。
 // 膠囊文字：這張卡有新戶活動時用第一筆（getActiveCardholderPromos 的既有排序）組字——
 //   有 voucher_amount：「{promo_types[0]} NT$金額」；有 bonus_rate：「{promo_types[0]} 回饋率」；
 //   否則「{promo_types[0]}」；沒有新戶活動（或沒有類型名稱）時用 applyCta.text
 function setupCardDetailApply(card) {
     const applyCta = cardsData && cardsData.cardApplyCtas && cardsData.cardApplyCtas[card.id];
     const applyLink = applyCta ? sanitizeUrl(applyCta.link) : '';
-    const headerBtn = document.getElementById('card-detail-apply-header-btn');
     const fab = document.getElementById('card-detail-apply-bar');
     const fabText = document.getElementById('card-detail-apply-bar-text');
     const fabBtn = document.getElementById('card-detail-apply-bar-btn');
@@ -98,19 +97,12 @@ function setupCardDetailApply(card) {
 
     if (!applyLink) {
         _cdApply = null;
-        if (headerBtn) { headerBtn.hidden = true; headerBtn.removeAttribute('href'); }
         if (fab) fab.hidden = true;
         if (fabBtn) fabBtn.removeAttribute('href');
         return;
     }
     _cdApply = { cardId: card.id, link: applyLink };
 
-    if (headerBtn) {
-        headerBtn.href = sanitizeUrl(applyLink);   // 掃描器逐行看，同一行要有 sanitizeUrl
-        headerBtn.title = (applyCta && applyCta.text) || '';
-        headerBtn.dataset.cardId = card.id;
-        headerBtn.dataset.cardName = card.name;
-    }
     if (fabBtn) {
         fabBtn.href = sanitizeUrl(applyLink);
         fabBtn.dataset.cardId = card.id;
@@ -144,16 +136,14 @@ function setupCardDetailApply(card) {
     refreshCardDetailApply();
 }
 
-// 已登入的持卡人（myOwnedCards 含這張卡）不顯示申辦，訪客的勾選不算（2026-11-24）；沒有連結的卡一律不顯示。
+// 已登入的持卡人（myOwnedCards 含這張卡）不顯示申辦膠囊，訪客的勾選不算（2026-11-24）；沒有連結的卡一律不顯示。
 // 詳情頁開著時，loadMyOwnedCards 完成後（js/auth-user-data.js 兩處呼叫端）與
 // 「我的信用卡」增刪卡後（pmc:mappings-data-changed 事件）都要重新判斷。
 // 「新戶活動」頁籤本身不受影響（它是資訊，不是申辦鈕）。
 function refreshCardDetailApply() {
-    const headerBtn = document.getElementById('card-detail-apply-header-btn');
     const fab = document.getElementById('card-detail-apply-bar');
     const owned = !!_cdApply && hidesNewCustomerPromoFor(_cdApply.cardId);   // 只有登入的持卡人才藏（2026-11-24）
     const show = !!_cdApply && !owned;
-    if (headerBtn) headerBtn.hidden = !show;
     if (fab) fab.hidden = !show;
     // 登入／登出（js/auth-user-data.js 的 onAuthStateChanged 兩個分支都會呼叫這裡）時，個人設定的
     // 儲存狀態列也要跟著從「只存在這台裝置」切成「已儲存到你的帳號」（反之亦然）
@@ -682,8 +672,8 @@ async function showCardDetail(cardId) {
         if (citeEl) citeEl.hidden = !useCase;
     }
 
-    // 申辦：桌機頁首亮黃鈕（#card-detail-apply-header-btn）＋手機浮動膠囊（#card-detail-apply-bar），
-    // 兩者共用同一份 applyCta 資料。
+    // 申辦：手機浮動膠囊（#card-detail-apply-bar），資料來自 applyCta。
+    // 桌機頁首黃鈕 2026-11-29 站長要求移除；桌機申辦走「新戶活動」頁籤的申辦列。
     // 每次呼叫都要明確重設——上一張卡有 CTA、這張沒有時不能沿用舊狀態。
     // 持卡人（myOwnedCards 含這張卡）兩者都不顯示：預設先顯示，loadMyOwnedCards 完成後與
     // 「我的信用卡」增刪卡後由 refreshCardDetailApply() 重新判斷（見該函數）。
