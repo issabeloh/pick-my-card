@@ -511,13 +511,15 @@ a {
 /* 2026-09-02：#9ca3af 在白底只有 2.6:1，未達 WCAG AA 的 4.5:1；
    改用全站既有的 #6b7280（4.8:1），hover 再深一階。 */
 .promos-breadcrumb a {
-  color: #6b7280;
-  text-decoration: none;
+  color: #6b7280;   /* = styles.css --ui-link-quiet（promos 不載入 styles.css） */
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .promos-breadcrumb a:hover {
   color: #374151;
-  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .promos-breadcrumb [aria-current="page"] {
@@ -1411,15 +1413,15 @@ a {
 }
 
 .footer-legal a {
-  color: #1f2937;
+  color: #6b7280;   /* = styles.css --ui-link-quiet */
   text-decoration: underline;
-  text-decoration-color: rgba(31, 41, 55, 0.35);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
 .footer-legal a:hover {
-  color: #1e40af;
-  text-decoration-color: currentColor;
+  color: #374151;
+  text-decoration-thickness: 2px;
 }
 
 .footer-legal-dot {
@@ -3522,6 +3524,19 @@ mark.promos-search-hl {
   color: #4b5563;
 }
 
+/* 資料信任列（2026-11-29）：引言下方一行小灰字，同首頁搜尋區的 .trust-line（styles.css） */
+.promos-trust-line {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6b7280;
+}
+.promos-trust-date { white-space: nowrap; }
+.promos-trust-line b {
+  font-weight: 600;
+  color: #374151;
+}
+
 /* ---- 按鈕去向：「直達銀行官網・esunbank.com.tw」／「合作連結・經 Money101 前往申辦頁」 ---- */
 .promo-apply-dest {
   display: flex;
@@ -3878,8 +3893,8 @@ body.has-fav-bar .promos-back-to-top-btn { bottom: 84px; }
 .pmc-cp-rel-card b { display: block; font-weight: 700; }
 .pmc-cp-rel-card small { display: block; margin-top: 2px; font-weight: 600; color: var(--pmc-green); }
 .pmc-cp-all { margin: 18px 0 4px; text-align: center; }
-.pmc-cp-all a { color: var(--pmc-blue-deep); font-weight: 700; text-decoration: none; }
-.pmc-cp-all a:hover { text-decoration: underline; }
+.pmc-cp-all a { color: #1d4ed8; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* = styles.css --ui-link */
+.pmc-cp-all a:hover { color: #1e3a8a; text-decoration-thickness: 2px; }
 @media (min-width: 769px) {
   .pmc-cp-hero h1 { font-size: 1.6rem; }
   .pmc-cp-img { width: 168px; }

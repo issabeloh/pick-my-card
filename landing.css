@@ -1339,12 +1339,14 @@ html.lp-video-open, html.lp-video-open body { overflow: hidden; }
     color: #9ca3af;
 }
 .lp-footer .site-legal-footer a {
-    color: #6b7280;
-    text-decoration: none;
+    color: #6b7280;   /* = styles.css --ui-link-quiet（landing 不載入 styles.css） */
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }
 .lp-footer .site-legal-footer a:hover {
-    color: #2563eb;
-    text-decoration: underline;
+    color: #374151;
+    text-decoration-thickness: 2px;
 }
 
 /* 螢幕閱讀器專用文字：畫面上看不到，輔助工具讀得到。

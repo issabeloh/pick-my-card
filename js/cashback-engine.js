@@ -1434,7 +1434,7 @@ function renderMicropaymentNote(noteText, micropaymentBrand, hasPaymentInfo) {
         html += `<div class="merchant-payment-note-detail" hidden><div>${MICROPAYMENT_HELP_HTML}</div>`;
         if (sanitizeUrl(source.sourceUrl)) {
             const asOf = source.asOfLabel ? `（截至 ${escapeHtml(source.asOfLabel)}）` : '';
-            html += `<div class="merchant-payment-note-source">資料來源：<a href="${escapeHtml(sanitizeUrl(source.sourceUrl))}" target="_blank" rel="noopener noreferrer" class="cashback-site-link">聯卡中心小額支付平台通路名單</a>${asOf}</div>`;
+            html += `<div class="merchant-payment-note-source">資料來源：<a href="${escapeHtml(sanitizeUrl(source.sourceUrl))}" target="_blank" rel="noopener noreferrer" class="cashback-site-link">聯卡中心小額支付平台通路名單 ↗</a>${asOf}</div>`;
         }
         html += '</div>';
     }
@@ -1616,10 +1616,10 @@ function displayCashbackSites(searchedItem) {
     const shopbackUrl = shopbackMatch ? sanitizeUrl(shopbackMatch.link) : '';
     const linebuyUrl = linebuyMatch ? sanitizeUrl(linebuyMatch.link) : '';
     if (shopbackUrl) {
-        html += `<div class="merchant-payment-item"><a href="${escapeHtml(shopbackUrl)}" target="_blank" rel="noopener noreferrer" class="cashback-site-link">Shopback →</a></div>`;
+        html += `<div class="merchant-payment-item"><a href="${escapeHtml(sanitizeUrl(shopbackUrl))}" target="_blank" rel="noopener noreferrer" class="cashback-site-link">Shopback ↗</a></div>`;
     }
     if (linebuyUrl) {
-        html += `<div class="merchant-payment-item"><a href="${escapeHtml(linebuyUrl)}" target="_blank" rel="noopener noreferrer" class="cashback-site-link">LINE 購物 →</a></div>`;
+        html += `<div class="merchant-payment-item"><a href="${escapeHtml(sanitizeUrl(linebuyUrl))}" target="_blank" rel="noopener noreferrer" class="cashback-site-link">LINE 購物 ↗</a></div>`;
     }
     infoBlock.innerHTML = html;
 
