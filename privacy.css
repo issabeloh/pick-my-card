@@ -67,13 +67,15 @@
 /* 2026-09-02：#9ca3af 在白底只有 2.6:1，未達 WCAG AA 的 4.5:1；
    改用全站既有的 #6b7280（4.8:1），hover 再深一階。 */
 .pp-breadcrumb a {
-    color: #6b7280;
-    text-decoration: none;
+    color: var(--ui-link-quiet);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }
 
 .pp-breadcrumb a:hover {
-    color: #374151;
-    text-decoration: underline;
+    color: var(--ui-link-quiet-hover);
+    text-decoration-thickness: 2px;
 }
 
 .pp-breadcrumb [aria-current="page"] {
@@ -156,12 +158,15 @@ main {
 }
 
 .pp-toc a {
-    color: #2563eb;
-    text-decoration: none;
+    color: var(--ui-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }
 
 .pp-toc a:hover {
-    text-decoration: underline;
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
 /* 正文區塊 */
@@ -207,7 +212,15 @@ main {
 }
 
 .pp-section a {
-    color: #2563eb;
+    color: var(--ui-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.pp-section a:hover {
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
 /* 資料表格（蒐集項目、第三方服務） */
@@ -314,13 +327,16 @@ main {
 }
 
 .pp-contact a {
-    color: #2563eb;
+    color: var(--ui-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     font-weight: 600;
-    text-decoration: none;
 }
 
 .pp-contact a:hover {
-    text-decoration: underline;
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
 @media (max-width: 768px) {

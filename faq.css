@@ -160,13 +160,15 @@
 /* 2026-09-02：#9ca3af 在白底只有 2.6:1，未達 WCAG AA 的 4.5:1；
    改用全站既有的 #6b7280（4.8:1），hover 再深一階。 */
 .faq-breadcrumb a {
-    color: #6b7280;
-    text-decoration: none;
+    color: var(--ui-link-quiet);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }
 
 .faq-breadcrumb a:hover {
-    color: #374151;
-    text-decoration: underline;
+    color: var(--ui-link-quiet-hover);
+    text-decoration-thickness: 2px;
 }
 
 .faq-breadcrumb [aria-current="page"] {
@@ -426,55 +428,35 @@ main {
 }
 
 .answer-content a {
-    color: #3b82f6;
-    text-decoration: none;
-    transition: color 0.2s;
+    color: var(--ui-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }
 
 .answer-content a:hover {
-    color: #2563eb;
-    text-decoration: underline;
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
-/* FAQ Cross-Link Styles */
+/* 連結裡的 <strong> 等子元素跟著連結色（.answer-content strong 有自己的字色，不寫會蓋掉） */
+.answer-content a * {
+    color: inherit;
+}
+
+/* 站外連結自動補 ↗（答案是 Sheets 寫的 HTML，沒辦法逐條加）（2026-11-29 連結規則） */
+.answer-content a[href^="http"]:not([href*="pickmycard.app"])::after {
+    content: "\00a0↗";
+}
+
+/* FAQ 交叉連結（答案裡跳到另一題，href="#faq-N"）：頁內跳轉 → 粗體＋ ↓。
+   原本是紫色＋↗，2026-11-29 照全站連結規則改（↗ 只給站外） */
 .answer-content a.faq-link {
-    color: #7c3aed !important; /* Darker purple - !important to override strong tag */
-    font-weight: 600; /* Bolder text */
-    text-decoration: underline; /* Add underline to make it obvious */
-    text-decoration-color: rgba(124, 58, 237, 0.3);
-    text-underline-offset: 2px;
-    position: relative;
-    padding-right: 18px;
-    transition: all 0.2s;
-}
-
-/* Force purple color on all child elements (like <strong>) within faq-link */
-.answer-content a.faq-link * {
-    color: #7c3aed !important;
+    font-weight: 600;
 }
 
 .answer-content a.faq-link::after {
-    content: '↗';
-    position: absolute;
-    right: 2px;
-    font-size: 0.9em;
-    opacity: 0.8;
-    transition: transform 0.2s, opacity 0.2s;
-}
-
-.answer-content a.faq-link:hover {
-    color: #6d28d9 !important;
-    text-decoration-color: rgba(124, 58, 237, 0.6);
-}
-
-/* Force hover color on child elements too */
-.answer-content a.faq-link:hover * {
-    color: #6d28d9 !important;
-}
-
-.answer-content a.faq-link:hover::after {
-    transform: translate(2px, -2px);
-    opacity: 1;
+    content: "\00a0↓";
 }
 
 .answer-content code {

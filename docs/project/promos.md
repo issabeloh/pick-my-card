@@ -376,6 +376,7 @@ GA4 事件多帶 `section`（picks／luggage／list）。倒數徽章與過期�
 這頁是辦卡轉換的主要入口，但原本沒有任何一句話交代「按鈕去哪、資料給誰、本站怎麼賺錢」
 （唯一的揭露在 /privacy 5.2）。全部由 `generatePromosPageHtml()` 生成，樣式在 `promos.css` 最後一段。
 
+- **資料信任列**（`pmcRenderDataTrustLine_`，`<p class="promos-trust-line">`，2026-11-29 站長要求）：引言正下方一行小灰字「收錄 N 家銀行、N 張信用卡、N 檔新戶活動・資料更新 YYYY/M/D」，寫法同首頁搜尋區的 `#trust-line`。數字照這次匯出實際上架的活動算，日期＝「資料更新於」戳章同一個（`promosUpdatedIso`）。跟下面灰框的資安信任列是兩件事，兩個都留。
 - **信任列**（`pmcRenderTrust_`，`<a class="pmc-trust" id="trust">`）：引言下方、頁內索引列上方。
   **定案＝一行字＋灰底＋連到 FAQ**（站長 2026-11-17）：盾牌＋`PMC_TRUST_LINE`
   （「不經手個資・全站加密・連結防竄改」）＋「｜了解更多 ›」，整列是連結，另開分頁到

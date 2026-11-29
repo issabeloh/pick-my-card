@@ -1351,6 +1351,12 @@ function showAnnouncementModal(index) {
     modalBody.style.color = '#374151';
     modalBody.style.fontSize = '0.95rem';
     modalBody.innerHTML = fullText;
+    // 站外連結一律開新分頁（全站連結規則 2026-11-29；↗ 由 CSS 補）。fullText 是 Sheets 寫的 HTML，只補屬性不動內容
+    modalBody.querySelectorAll('a[href^="http"]').forEach(a => {
+        if (/(^|\.)pickmycard\.app$/.test(a.hostname)) return;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+    });
 
     // Show/hide link button（僅接受 http/https 連結）
     const safeLink = sanitizeUrl(announcement.link);

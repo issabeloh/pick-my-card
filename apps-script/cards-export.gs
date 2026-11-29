@@ -2501,6 +2501,7 @@ function generatePromosPageHtml(exportData) {
     updatedIso: updatedIso,
     generatedDisplay: generatedDisplay,
     count: prepared.length,
+    trustLineHtml: pmcRenderDataTrustLine_(groups, prepared.length, generatedDisplay),
     cardsHtml: cardsHtml,
     picksHtml: picksHtml,
     luggageHtml: luggageHtml,
@@ -3649,6 +3650,22 @@ function pmcBuildBreadcrumbJsonLd_() {
 }
 
 // 清單頁 <main> 的內容（麵包屑 → 空狀態）。
+// 資料信任列（2026-11-29 站長要求）：引言下方一行小灰字「收錄 N 家銀行、N 張信用卡、N 檔新戶活動・資料更新 YYYY/M/D」，
+// 寫法同首頁搜尋區的 #trust-line（js/data-loader.js renderTrustLine）。數字照這次匯出實際上架的活動算（已過期的不算）；
+// 日期＝「資料更新於」戳章同一個（promosUpdatedIso）。算不出卡數就不輸出。下面灰框的資安信任列（pmcRenderTrust_）不動。
+function pmcRenderDataTrustLine_(groups, actCount, dateDisplay) {
+  if (!groups || groups.length === 0) return '';
+  const banks = {};
+  groups.forEach(function (g) { if (g.card && g.card.bank) banks[g.card.bank] = true; });
+  const bankCount = Object.keys(banks).length;
+  return '    <p class="promos-trust-line">收錄 ' +
+    (bankCount > 0 ? '<b>' + bankCount + '</b> 家銀行、' : '') +
+    '<b>' + groups.length + '</b> 張信用卡' +
+    (actCount > 0 ? '、<b>' + actCount + '</b> 檔新戶活動' : '') +
+    (dateDisplay ? '・<span class="promos-trust-date">資料更新 ' + pmcEscapeHtml_(dateDisplay) + '</span>' : '') +   // 窄螢幕換行時日期整段一起換，不會單獨掉到下一行
+    '</p>\n';
+}
+
 function pmcListMainHtml_(o) {
   return '' +
 // 麵包屑（2026-07-16 新增）：結構化資料另見 <head> 的 BreadcrumbList JSON-LD
@@ -3660,6 +3677,7 @@ function pmcListMainHtml_(o) {
 '    <h1>信用卡新戶活動一覽</h1>\n' +
 // 引言一句話（站長 2026-11-17 定稿，原本是淡底卡片裡的兩段）。手機首屏要留給獎勵。
 '    <p class="promos-hero-lede">新戶辦卡推薦！一次比較信用卡首刷禮、加碼回饋及刷卡金回饋，並排比較。</p>\n' +
+(o.trustLineHtml || '') +
 '  </section>\n' +
 '\n' +
 // 信任列（2026-11-16）：放在第一顆申辦鈕（站長推薦）之前，只有一行，連到 FAQ 的「安全」分類。
@@ -3910,7 +3928,7 @@ o.mainHtml +
 '  <!-- 法務連結：全站每頁都要有的入口（隱私權政策：AdSense／Analytics 條款與個資法第 8 條告知義務；\n' +
 '       使用須知與免責聲明：/terms 為唯一正本），新增頁面時記得一起帶上。 -->\n' +
 '  <p class="footer-legal">\n' +
-'    <a href="/privacy">隱私權政策</a><span class="footer-legal-dot" aria-hidden="true">·</span><a href="/terms">使用須知與免責聲明</a>\n' +
+'    <a href="/privacy" target="_blank" rel="noopener noreferrer">隱私權政策</a><span class="footer-legal-dot" aria-hidden="true">·</span><a href="/terms" target="_blank" rel="noopener noreferrer">使用須知與免責聲明</a>\n' +
 '  </p>\n' +
 '</footer>\n' +
 '\n' +

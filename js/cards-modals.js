@@ -747,11 +747,7 @@ function renderConditionLine(text) {
 function renderRegisterLinkLine(url) {
     if (!sanitizeUrl(url)) return '';
     return `<div class="cashback-condition cashback-register-link">` +
-        `<a href="${escapeHtml(sanitizeUrl(url))}" target="_blank" rel="noopener noreferrer">銀行官方登錄連結` +
-        `<svg class="external-link-icon" width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">` +
-        `<path fill-rule="evenodd" d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5"/>` +
-        `<path fill-rule="evenodd" d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z"/>` +
-        `</svg></a></div>`;
+        `<a href="${escapeHtml(sanitizeUrl(url))}" target="_blank" rel="noopener noreferrer">銀行官方登錄連結 ↗</a></div>`;   // ↗＝站外、開新分頁（全站連結規則 2026-11-29；原本是方框外連圖示）
 }
 
 // After the detail content is in the DOM AND visible, reveal a toggle only on

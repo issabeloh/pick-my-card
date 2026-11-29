@@ -737,6 +737,20 @@ Grep `titleParts`）：
 **整頁背景**
 - 改整頁背景前，先確認 `.container` 之外還有哪些元素（頁尾、警語列）靠 body 的底色撐對比（2026-09-03 頁尾社群鈕是白字白框，body 洗白後整組消失）。當時的「灰漸層要留著」已被 2026-11-16 全幅改版取代，現況見 1l
 
+## 13. 文字連結規則（2026-11-29 站長定案「B 案＋#1d4ed8」）
+
+全站盤點過一輪（45 種寫法、7 種顏色、4 種「前往」箭頭）後統一。按鈕、頁首白字導覽、回饋率的試算虛線不在這套規則內。
+
+- **顏色**：`--ui-link`（#1d4ed8）；hover `--ui-link-hover`（#1e3a8a）。低調連結（麵包屑、頁尾法律連結）用 `--ui-link-quiet`（#6b7280）／hover `--ui-link-quiet-hover`（#374151）。藍底上（手機詳情頁摘要的「信用卡官網 ↗」）一律白字。
+  - 為什麼不用 `--ui-brand-bright`（#2563eb）：通路字是 #3b82f6 粗體（2026-11-29 同日統一），兩個藍太近；#1d4ed8 加上底線才分得開。
+- **底線**：所有文字連結**常駐底線**（1px、`text-underline-offset: 3px`）；hover 顏色深一階＋底線加粗到 2px。站長看過「只有內文才有底線」（A 案）和「深藍 #1e40af」（C 案）的並排比較，選了常駐底線。
+- **箭頭（內外站靠箭頭分）**：`›` 站內前往（另一頁或另一個畫面）；`↗` 站外，**一律 `target="_blank"`**；`↓` 頁內跳轉。句子裡的站內連結不加箭頭；句子裡的站外連結照樣加 ↗。
+  - 資料寫的 HTML（商家頁 `.mc-body`／`.mc-seo-footer`、公告全文、FAQ 答案）沒辦法逐條加箭頭：CSS 用 `a[href^="http"]:not([href*="pickmycard.app"])::after` 自動補 ↗（styles.css 最後一段、faq.css）；公告的站外連結由 `showAnnouncementModal()` 補 `target="_blank"`。FAQ 交叉連結 `.faq-link`（`href="#faq-N"`）是頁內跳轉，補 ↓。
+  - 銀行官方登錄連結（`renderRegisterLinkLine()`）原本是方框外連 SVG，改成文字 ↗；「Shopback →」「LINE 購物 →」改 ↗；商家頁「推薦比較」列的 → 改 ›（`tools/build-merchant-pages.js`）。
+- **開新分頁**：站外一律開。頁尾法律連結全站都開（站長 2026-11-29：首頁、FAQ、商家頁、promos、單卡頁、隱私權、使用須知、landing 一致）。
+- **例外（刻意保留）**：/promos 的卡名連結 `.promo-card-name-link` 與「活動詳情 ↓」維持黑字（那頁有自己的配色、卡名當標題用，全變藍會一片藍；站長 2026-11-29 同意）。停車「點擊查看 ↓」在部分符合／不符合時跟著該行文字變灰／變紅。
+- **不載入 styles.css 的頁面**（promos.css、landing.css）沒有 `--ui-link*` token，寫死同值並在註解標「= styles.css --ui-link」；改 token 時這兩檔要一起改。
+
 ## 教訓記錄
 
 （格式：`- [YYYY-MM-DD] 症狀 → 根因 → 新規則`）
