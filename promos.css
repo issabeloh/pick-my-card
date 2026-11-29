@@ -2791,7 +2791,7 @@ a {
 }
 .promo-feat-modal-title {
   font-size: 15px;
-  color: #1e3a8a;
+  color: var(--pmc-ink);   /* 卡名＝黑字，同頁上卡名、站內其他卡名（2026-11-29 站長：原本 #1e3a8a 藍色會被當成連結） */
   line-height: 1.35;
 }
 .promo-feat-modal-close {

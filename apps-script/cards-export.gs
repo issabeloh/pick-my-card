@@ -2474,7 +2474,7 @@ function generatePromosPageHtml(exportData) {
 
   const generatedDisplay = pmcFormatDateDisplay_(updatedIso);
   const yearMonthLabel = todayIso.slice(0, 4) + '年' + parseInt(todayIso.slice(5, 7), 10) + '月';
-  const title = '信用卡新戶活動一覽（' + yearMonthLabel + '更新）｜首刷禮・新戶回饋懶人包 - Pick My Card';
+  const title = '信用卡新戶活動推薦（' + yearMonthLabel + '更新）｜首刷禮・新戶回饋懶人包 - Pick My Card';
   const seenNames = {};
   const sampleNameList = [];
   prepared.forEach(function (p) {
@@ -2501,7 +2501,7 @@ function generatePromosPageHtml(exportData) {
     updatedIso: updatedIso,
     generatedDisplay: generatedDisplay,
     count: prepared.length,
-    trustLineHtml: pmcRenderDataTrustLine_(groups, prepared.length, generatedDisplay),
+    trustLineHtml: pmcRenderDataTrustLine_(groups, generatedDisplay),
     cardsHtml: cardsHtml,
     picksHtml: picksHtml,
     luggageHtml: luggageHtml,
@@ -3604,7 +3604,7 @@ function pmcBuildJsonLd_(prepared) {
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: '信用卡新戶活動一覽',
+    name: '信用卡新戶活動推薦',
     itemListElement: items
   };
   // 防止任何欄位含 "</script>" 提前關閉內嵌的 <script> 標籤
@@ -3650,10 +3650,11 @@ function pmcBuildBreadcrumbJsonLd_() {
 }
 
 // 清單頁 <main> 的內容（麵包屑 → 空狀態）。
-// 資料信任列（2026-11-29 站長要求）：引言下方一行小灰字「收錄 N 家銀行、N 張信用卡、N 檔新戶活動・資料更新 YYYY/M/D」，
-// 寫法同首頁搜尋區的 #trust-line（js/data-loader.js renderTrustLine）。數字照這次匯出實際上架的活動算（已過期的不算）；
+// 資料信任列（2026-11-29 站長要求）：引言下方一行小灰字「收錄 N 家銀行、N 張信用卡・資料更新 YYYY/M/D」，
+// 寫法同首頁搜尋區的 #trust-line（js/data-loader.js renderTrustLine）。數字照這次匯出實際上架的卡算（活動全過期的卡不算）；
+// 活動檔數刻意不寫（站長 2026-11-29：不要「N 檔新戶活動」）；
 // 日期＝「資料更新於」戳章同一個（promosUpdatedIso）。算不出卡數就不輸出。下面灰框的資安信任列（pmcRenderTrust_）不動。
-function pmcRenderDataTrustLine_(groups, actCount, dateDisplay) {
+function pmcRenderDataTrustLine_(groups, dateDisplay) {
   if (!groups || groups.length === 0) return '';
   const banks = {};
   groups.forEach(function (g) { if (g.card && g.card.bank) banks[g.card.bank] = true; });
@@ -3661,7 +3662,6 @@ function pmcRenderDataTrustLine_(groups, actCount, dateDisplay) {
   return '    <p class="promos-trust-line">收錄 ' +
     (bankCount > 0 ? '<b>' + bankCount + '</b> 家銀行、' : '') +
     '<b>' + groups.length + '</b> 張信用卡' +
-    (actCount > 0 ? '、<b>' + actCount + '</b> 檔新戶活動' : '') +
     (dateDisplay ? '・<span class="promos-trust-date">資料更新 ' + pmcEscapeHtml_(dateDisplay) + '</span>' : '') +   // 窄螢幕換行時日期整段一起換，不會單獨掉到下一行
     '</p>\n';
 }
@@ -3674,9 +3674,10 @@ function pmcListMainHtml_(o) {
 '    <a href="/">首頁</a><span class="promos-breadcrumb-sep" aria-hidden="true">›</span><span aria-current="page">新戶活動</span>\n' +
 '  </nav>\n' +
 '  <section class="promos-hero">\n' +
-'    <h1>信用卡新戶活動一覽</h1>\n' +
-// 引言一句話（站長 2026-11-17 定稿，原本是淡底卡片裡的兩段）。手機首屏要留給獎勵。
-'    <p class="promos-hero-lede">新戶辦卡推薦！一次比較信用卡首刷禮、加碼回饋及刷卡金回饋，並排比較。</p>\n' +
+'    <h1>信用卡新戶活動推薦</h1>\n' +   // 站長 2026-11-29 由「信用卡新戶活動一覽」改；<title> 同步
+// 引言（站長 2026-11-29 定稿；原 2026-11-17 版「新戶辦卡推薦！一次比較…並排比較。」）。手機首屏要留給獎勵。
+// 「Top 5」寫死：站長推薦區固定 5 檔（pmcSelectPicks_）；改上榜數量時這句要一起改。
+'    <p class="promos-hero-lede">申辦信用卡懶人包！整理各家信用卡的首刷禮、回饋率加碼及刷卡金，一站比較卡片特色、一鍵收藏活動、一覽門檻條件。不知道要辦哪張？先看本月站長推薦 Top 5。</p>\n' +
 (o.trustLineHtml || '') +
 '  </section>\n' +
 '\n' +
@@ -3830,7 +3831,7 @@ function pmcPageShell_(o) {
 // 手抄件，不是共用元件；faq.html 又是抄 index.html 的 header-top，三邊都要手動
 // 同步（見 FAQ-README.md／promos.md 第 1 節）。
 // 站名刻意用 <span> 而非 <h1>：這頁真正的 SEO H1 是下面 hero 區塊的
-// 「信用卡新戶活動一覽」，同頁兩個 h1 對文件結構不利。
+// 「信用卡新戶活動推薦」（2026-11-29 由「…一覽」改名），同頁兩個 h1 對文件結構不利。
 // 右側原本試過頭像＋精簡 dropdown，站長裁定「副頁頭像做不到主站完整功能
 // （無法登出/管理），意義不大」，退回「返回首頁」鈕（同款 faq.html 的
 // .back-home-btn，這裡用 promos- 前綴）。
