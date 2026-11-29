@@ -2371,7 +2371,7 @@ input[type="number"]:focus {
 }
 
 .parking-merchants-highlight {
-    color: #2563eb;
+    color: #3b82f6;
     font-weight: 700;
 }
 
@@ -4604,11 +4604,6 @@ input[type="number"]:focus {
 .cd-apply-btn:hover { filter: brightness(1.03); }
 .cd-apply-btn:active { transform: scale(0.96); }
 .cd-apply-btn[hidden] { display: none !important; }
-.cd-apply-header-btn {
-    display: none;            /* 手機（≤768px）用 .cd-fab */
-    padding: 5px 14px;
-    font-size: var(--ui-text-13);
-}
 
 /* --- 摘要（手機：藍底、跟著捲走；桌機：左欄白卡） --- */
 .cd-sum {
@@ -4991,8 +4986,7 @@ input[type="number"]:focus {
     clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
 @media (min-width: 769px) {
-    .cd-fab { display: none; }
-    .cd-apply-header-btn { display: inline-flex; }
+    .cd-fab { display: none; }   /* 桌機不放常駐申辦鈕（頁首黃鈕 2026-11-29 站長要求移除）；申辦走「新戶活動」頁籤 */
 }
 
 /* --- 平板（769–1024px）：維持手機的單欄＋四頁籤，只放寬頁籤與內容的寬度上限 --- */
@@ -9841,7 +9835,7 @@ html.pmc-onboard #search-hints-container {
 .sp-row { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid #f0f1f3; font-size: 13.5px; line-height: 1.55; }
 .sp-k { flex: none; width: 4.5em; font-size: 12.5px; color: var(--ui-ink-3); }
 .sp-v { flex: 1; min-width: 0; color: var(--ui-ink-1); font-variant-numeric: tabular-nums; }
-.sp-v.is-ch .sp-clamp { color: #2563eb; font-weight: 700; }
+.sp-v.is-ch .sp-clamp { color: #3b82f6; font-weight: 700; }
 .sp-clamp.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .sp-clamp.clamped[data-lines="2"] { -webkit-line-clamp: 2; }
 /* 「展開」：同詳情頁條件列的灰色白底小膠囊 */
