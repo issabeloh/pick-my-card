@@ -1653,7 +1653,7 @@
     var card = document.querySelector('.promo-card[data-card-id="' + cardId + '"]');
     var name = (card && card.getAttribute('data-card-name')) || '';
     gsModal.querySelector('.pmc-gs-sub').textContent =
-      (name ? name + '・' : '') + '刷以下項目，將拿不到任何回饋';
+      (name ? name + '・' : '') + '刷以下項目，沒有基本回饋';
     // 文案站長 2026-11-30 定稿
     gsModal.querySelector('.pmc-gs-note').textContent = '列入此清單的項目，仍然有可能被列入信用卡指定回饋通路。';
     var link = gsModal.querySelector('.pmc-gs-detail');
