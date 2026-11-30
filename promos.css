@@ -1441,9 +1441,9 @@ a {
   white-space: nowrap;
 }
 
-/* 回到頂部浮標（抄自 styles.css .back-to-top-btn，2026-07-16 新增）：手機限定
-   （見下方 Responsive 區塊的 .is-visible 規則），捲動超過門檻才顯示，行為邏輯
-   在 promos.js setupBackToTopButton。 */
+/* 回到頂部浮標（抄自 styles.css .back-to-top-btn，2026-07-16 新增）：捲動超過門檻
+   （300px）才顯示，行為邏輯在 promos.js setupBackToTopButton。
+   原本手機限定；2026-11-30 站長要求桌機也要有（清單一路往下很長），改成全寬度顯示。 */
 .promos-back-to-top-btn {
   position: fixed;
   bottom: 16px;
@@ -1461,8 +1461,13 @@ a {
   backdrop-filter: blur(8px);
   z-index: 999;
   transition: all 0.2s ease;
-  /* 桌機隱藏；手機顯示由 Responsive 區塊的 .is-visible 規則接手 */
-  display: none;
+  display: none;   /* 捲過門檻、JS 加上 .is-visible 才顯示 */
+}
+.promos-back-to-top-btn.is-visible { display: flex; }
+@media (min-width: 769px) {
+  .promos-back-to-top-btn { right: 24px; bottom: 24px; }
+  .promos-back-to-top-btn:hover { background: rgba(107, 114, 128, 0.25); }
+  .promos-back-to-top-btn:focus-visible { outline: 2px solid var(--pmc-blue-deep); outline-offset: 2px; }
 }
 
 .promos-back-to-top-btn:active {
@@ -1722,13 +1727,6 @@ a {
     font-size: 12.5px;
   }
 
-
-  /* 回到頂部浮標：手機限定顯示，行為與 index.html／faq.html 一致（見 promos.js
-     setupBackToTopButton）。桌機維持 display:none（基礎樣式），這裡只在達到
-     捲動門檻時才 display:flex。 */
-  .promos-back-to-top-btn.is-visible {
-    display: flex;
-  }
 }
 
 /* ═══ 申辦按鈕光影（2026-07-19 站長定案，mockup 代號 H4「糖衣變厚」：
@@ -3751,6 +3749,8 @@ mark.promos-search-hl {
 body.has-fav-bar { padding-bottom: 76px; }
 body.has-fav-bar .promos-back-to-top-btn { bottom: 84px; }
 @media (min-width: 769px) {
+  /* 口袋名單在這個寬度是置中 460px，不會碰到右下角的回到頂部鈕，不必讓位 */
+  body.has-fav-bar .promos-back-to-top-btn { bottom: 24px; }
   .pmc-fav-bar { left: 50%; right: auto; width: 460px; transform: translateX(-50%); bottom: 16px; }
 }
 

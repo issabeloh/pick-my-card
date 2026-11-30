@@ -1040,7 +1040,7 @@
     });
   }
 
-  // 回到頂部浮標（手機版，2026-07-16 新增）：比照 js/home-ui.js 的 setupBackToTopButton()
+  // 回到頂部浮標（2026-07-16 新增；2026-11-30 起桌機也顯示）：比照 js/home-ui.js 的 setupBackToTopButton()
   // ——捲動超過 300px 才顯示，點擊平滑捲回頂部。
   function setupBackToTopButton() {
     var btn = document.getElementById('promos-back-to-top-btn');

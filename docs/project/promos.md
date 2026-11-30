@@ -70,7 +70,7 @@
   同一輪還加了：可見麵包屑（hero 上方一行小字，`.promos-breadcrumb`／`.faq-breadcrumb`）＋
   `<head>` 內的 BreadcrumbList JSON-LD（`pmcBuildBreadcrumbJsonLd_()`，與既有 ItemList/FAQPage
   JSON-LD 並存）、浮動「回到頂部」鈕（`.promos-back-to-top-btn`／faq 重用 styles.css 既有
-  `.back-to-top-btn`，手機限定、捲動 >300px 顯示，行為同主站）、手機抽屜工具卡改色（promos
+  `.back-to-top-btn`，捲動 >300px 顯示，行為同主站；原本手機限定，2026-11-30 起 promos 桌機也顯示，≥769px 位置 right/bottom 24px）、手機抽屜工具卡改色（promos
   側 `.promos-sidebar-tool-card` 改糖果薄荷色＋💳 emoji，與 FAQ 卡區隔）、FAQ 側手機抽屜的
   「新戶活動一覽」卡（`.sidebar-promos-banner`）在 `faq.css` override 壓平立體感（不改
   `styles.css`，`index.html` 自己的抽屜不受影響）。
