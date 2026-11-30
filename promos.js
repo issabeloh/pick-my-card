@@ -690,6 +690,8 @@
       // 活動宣傳圖縮圖在 row 內，點它是要看大圖、不是展開詳情（見 setupGiftLightbox）。
       // 附屬列的小獎品圖（.promo-sub-thumb--gift）同理。
       if (e.target.closest('.promo-act-thumb--gift, .promo-sub-thumb--gift')) return;
+      // 活動文字裡可點的「一般消費」（setupGeneralSpend）是開清單，不是展開詳情
+      if (e.target.closest('.pmc-gs-term')) return;
       var row = e.target.closest('.promo-act-row');
       if (!row) return;
       var card = row.closest('.promo-card');
@@ -1040,7 +1042,7 @@
     });
   }
 
-  // 回到頂部浮標（手機版，2026-07-16 新增）：比照 js/home-ui.js 的 setupBackToTopButton()
+  // 回到頂部浮標（2026-07-16 新增；2026-11-30 起桌機也顯示）：比照 js/home-ui.js 的 setupBackToTopButton()
   // ——捲動超過 300px 才顯示，點擊平滑捲回頂部。
   function setupBackToTopButton() {
     var btn = document.getElementById('promos-back-to-top-btn');
@@ -1438,6 +1440,269 @@
     if (card && ended && card.getAttribute('data-expired') === '1') ended.hidden = false;
   }
 
+  // ---------- 一般消費定義（2026-11-30，站長選 E3）----------
+  // 很多新戶活動用「一般消費」定門檻，但哪些不算一般消費（超商、儲值、繳稅…）只寫在主站詳情頁。
+  // 這裡把活動文字（摘要、附屬列、展開後的詳情）裡的「一般消費」四個字變成可點，
+  // 打開那張卡的排除清單：上面「查查看」、下面分類列出。
+  // ⚠️ 清單是**卡片層級**（cards.data 的 basicExclusions），不是每檔活動自己的辦法——
+  //    所以查不到時只說「清單上沒有」，用中性灰、不用綠色打勾，並提醒以活動辦法為準（站長 2026-11-30）。
+  //    不顯示任何「共 N 項」（站長：不重要）。
+  // 資料由 tools/build-promos-features.js 部署時注入（#pmc-genspend）；沒注入就什麼都不做。
+  // ⚠️ 摘要在 <button class="promo-act-row"> 裡面，裡面的字不能再當按鈕（巢狀互動元素）：
+  //    那裡的「一般消費」只吃滑鼠／觸控點擊，鍵盤使用者走展開後詳情裡的同一個詞（有 role=button）。
+  var GS_TERM = '一般消費';
+  var GS_SKIP = '.promo-act-reward, .promo-act-badges, .pmc-gs-term, .promo-type-badge';
+  var GS_COLLAPSE_OVER = 20;   // 一類超過這麼多項才先收起來（歐洲 28～31 國實體消費那種）；上面有查查看，不必全攤開
+  var GS_COLLAPSE_SHOW = 12;
+  // 分類是依關鍵字自動分的，比對順序就是優先順序（「電子支付儲值金」要先進儲值、「繳納各項監理資費」要先進繳稅）。
+  // 對不到的進「其他」。2026-11-30 用當時 30 張卡的清單調過：「其他」最多剩個位數。
+  // 新增常見排除項時，先看它落在哪一類合不合理。
+  var GS_CATS = [
+    { name: '儲值・電子支付', re: /儲值|加值|電子支付|eTag|悠遊|一卡通|icash|電子票證|全支付|歐付寶|TWQR/i },
+    { name: '超商・量販', re: /全聯|PX ?Pay|PXGo|便利商店|超商|7-11|7-ELEVEN|全家|萊爾富|小額支付|大潤發|好市多|Costco|家樂福/i },
+    { name: '保費', re: /保費|保單|人壽|保險/ },
+    { name: '繳稅・規費・罰款', re: /稅|規費|罰|監理|政府|公務機關|公部門|繳費平|養管|i繳費|標號|選號|換照/ },
+    { name: '學費・醫療', re: /學費|學雜費|醫療|醫指付|醫院|診所|掛號/ },
+    { name: '數位訂閱・App', re: /Apple|iTunes|iCloud|App Store|Game Center|Google|YouTube|Spotify|TikTok|抖音|影音服務/i },
+    { name: '水電電信・生活繳費', re: /電費|水費|瓦斯|電力|自來水|電信|有線電視|網路通訊|停車|管理費|公用事業|公共事業|事業單位|國營事業|e-Bill|繳費|繳納|保全/i },
+    { name: '投資・匯兌・博弈', re: /基金|證券|投資|匯兌|換匯|匯轉|Wise|Revolut|eToro|MCO|旅行支票|貨幣|Binance|幣安|股票|黃金|賭|籌碼|博奕|博弈/i },
+    { name: '銀行費用・借貸', re: /預借現金|提領現金|分批取|代償|利息|延滯息|違約金|年費|手續費|分期|輕鬆分|代收|貸款|替代卡|帳務/ },
+    { name: '退款・爭議・異常交易', re: /退貨|退費|退款|爭議|取消交易|非持卡人|遺失|被竊|偽卡|風險性交易|紅利點數抵扣/ },
+    { name: '捐款・會費', re: /捐款|公益|慈善|賑災|會費/ },
+    { name: '海外實體消費', re: /實體消費|實體商店/ }
+  ];
+
+  var gsData = null;
+  var gsModal = null;
+  var gsCardId = '';
+  var gsExpanded = {};
+  var gsLastFocus = null;
+
+  function gsEsc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function gsNorm(s) {
+    return String(s || '').toLowerCase().replace(/[\s　]+/g, '');
+  }
+
+  function readGenSpendData() {
+    var el = document.getElementById('pmc-genspend');
+    if (!el) return null;
+    try {
+      var d = JSON.parse(el.textContent || '{}');
+      return d && typeof d === 'object' ? d : null;
+    } catch (err) {
+      console.error('❌ promos.js 一般消費定義資料解析失敗:', err);
+      return null;
+    }
+  }
+
+  function makeGsTerm(cardId, inButton) {
+    var s = document.createElement('span');
+    s.className = 'pmc-gs-term';
+    s.setAttribute('data-gs-card', cardId);
+    s.textContent = GS_TERM;
+    if (!inButton) {
+      s.setAttribute('role', 'button');
+      s.setAttribute('aria-haspopup', 'dialog');
+      s.tabIndex = 0;
+    }
+    return s;
+  }
+
+  function wrapGsTerms(root, cardId) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var targets = [];
+    var node;
+    while ((node = walker.nextNode())) {
+      if (!node.nodeValue || node.nodeValue.indexOf(GS_TERM) === -1) continue;
+      var parent = node.parentElement;
+      if (!parent || parent.closest(GS_SKIP)) continue;
+      targets.push(node);
+    }
+    targets.forEach(function (textNode) {
+      var inButton = !!textNode.parentElement.closest('button');
+      var parts = textNode.nodeValue.split(GS_TERM);
+      var frag = document.createDocumentFragment();
+      parts.forEach(function (part, i) {
+        if (i > 0) frag.appendChild(makeGsTerm(cardId, inButton));
+        if (part) frag.appendChild(document.createTextNode(part));
+      });
+      textNode.parentNode.replaceChild(frag, textNode);
+    });
+  }
+
+  function gsGroups(items) {
+    var groups = GS_CATS.map(function (c) { return { name: c.name, items: [] }; });
+    var other = { name: '其他', items: [] };
+    items.forEach(function (it) {
+      for (var i = 0; i < GS_CATS.length; i++) {
+        if (GS_CATS[i].re.test(it)) { groups[i].items.push(it); return; }
+      }
+      other.items.push(it);
+    });
+    groups.push(other);
+    return groups.filter(function (g) { return g.items.length > 0; });
+  }
+
+  function gsHits(items, q) {
+    var n = gsNorm(q);
+    if (!n) return [];
+    return items.filter(function (it) {
+      var m = gsNorm(it);
+      return m.indexOf(n) !== -1 || (m.length >= 2 && n.indexOf(m) !== -1);
+    });
+  }
+
+  function ensureGsModal() {
+    if (gsModal) return;
+    gsModal = document.createElement('div');
+    gsModal.className = 'pmc-gs-modal';
+    gsModal.setAttribute('role', 'dialog');
+    gsModal.setAttribute('aria-modal', 'true');
+    gsModal.setAttribute('aria-labelledby', 'pmc-gs-title');
+    gsModal.innerHTML =
+      '<div class="pmc-gs-panel">' +
+      '<div class="pmc-gs-head">' +
+      '<div class="pmc-gs-head-top"><div class="pmc-gs-heading">' +
+      '<h2 class="pmc-gs-title" id="pmc-gs-title">一般消費排除項目</h2>' +
+      '<p class="pmc-gs-sub"></p></div>' +
+      '<button type="button" class="pmc-gs-close" aria-label="關閉一般消費定義">&times;</button></div>' +
+      '<label class="pmc-gs-search"><span class="pmc-gs-sr">查查看是不是一般消費</span>' +
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5" stroke-linecap="round"/></svg>' +
+      '<input type="search" class="pmc-gs-input" placeholder="查查看：輸入店家或項目" autocomplete="off" enterkeyhint="search"></label>' +
+      '<div class="pmc-gs-result" role="status" aria-live="polite" hidden></div>' +
+      '</div>' +
+      '<div class="pmc-gs-body"></div>' +
+      '<div class="pmc-gs-foot"><p class="pmc-gs-note"></p>' +
+      '<a class="promo-feat-all pmc-gs-detail" href="/">看完整卡片詳情 ›</a></div>' +
+      '</div>';
+    document.body.appendChild(gsModal);
+    var input = gsModal.querySelector('.pmc-gs-input');
+    input.addEventListener('input', function () { renderGs(input.value); });
+    // 送出（Enter／離開欄位）才記一次，不是每打一個字就記
+    input.addEventListener('change', function () {
+      var q = input.value.trim();
+      if (!q) return;
+      track('promos_genspend_search', {
+        card_id: gsCardId,
+        search_term: q.slice(0, 40),
+        excluded: gsHits(gsData[gsCardId] || [], q).length ? 1 : 0
+      });
+    });
+    gsModal.addEventListener('click', function (e) {
+      var more = e.target.closest('.pmc-gs-more');
+      if (more) {
+        gsExpanded[more.getAttribute('data-gs-cat')] = true;
+        renderGs(input.value);
+        return;
+      }
+      // 「看完整卡片詳情」：setupCardDetailOverlay 的 document 委派會接手開內嵌詳情，這裡只負責先關掉自己
+      if (e.target.closest('.pmc-gs-detail')) { closeGsModal(false); return; }
+      if (e.target === gsModal || e.target.closest('.pmc-gs-close')) closeGsModal(true);
+    });
+  }
+
+  function renderGs(q) {
+    var items = (gsData && gsData[gsCardId]) || [];
+    var hits = gsHits(items, q);
+    var groups = gsGroups(items);
+    var hitSet = {};
+    hits.forEach(function (h) { hitSet[h] = true; });
+    var hasHit = function (g) { return g.items.some(function (it) { return hitSet[it]; }); };
+    // 有命中的類別排到最上面，不用往下捲找
+    if (hits.length) groups = groups.filter(hasHit).concat(groups.filter(function (g) { return !hasHit(g); }));
+
+    var result = gsModal.querySelector('.pmc-gs-result');
+    var trimmed = String(q || '').trim();
+    if (!trimmed) {
+      result.hidden = true;
+      result.innerHTML = '';
+    } else if (hits.length) {
+      result.hidden = false;
+      result.className = 'pmc-gs-result is-out';
+      result.innerHTML = '<b>「' + gsEsc(trimmed) + '」不算一般消費</b>' +
+        '<small>清單上有：' + gsEsc(hits.slice(0, 5).join('、')) + (hits.length > 5 ? '…' : '') + '</small>';
+    } else {
+      result.hidden = false;
+      result.className = 'pmc-gs-result is-none';
+      result.innerHTML = '<b>清單上沒有「' + gsEsc(trimmed) + '」</b>' +
+        '<small>通常算一般消費，但個別活動可能另有排除，以活動辦法為準。</small>';
+    }
+
+    gsModal.querySelector('.pmc-gs-body').innerHTML = groups.map(function (g) {
+      var collapse = g.items.length > GS_COLLAPSE_OVER && !gsExpanded[g.name] && !hasHit(g);
+      var shown = collapse ? g.items.slice(0, GS_COLLAPSE_SHOW) : g.items;
+      return '<section class="pmc-gs-cat"><h3>' + gsEsc(g.name) + '</h3><div class="pmc-gs-chips">' +
+        shown.map(function (it) {
+          return '<span class="pmc-gs-chip' + (hitSet[it] ? ' is-hit' : '') + '">' + gsEsc(it) + '</span>';
+        }).join('') +
+        (collapse ? '<button type="button" class="pmc-gs-more" data-gs-cat="' + gsEsc(g.name) + '">…展開全部</button>' : '') +
+        '</div></section>';
+    }).join('');
+  }
+
+  function openGsModal(cardId, trigger) {
+    if (!gsData || !gsData[cardId]) return;
+    ensureGsModal();
+    gsCardId = cardId;
+    gsExpanded = {};
+    var card = document.querySelector('.promo-card[data-card-id="' + cardId + '"]');
+    var name = (card && card.getAttribute('data-card-name')) || '';
+    gsModal.querySelector('.pmc-gs-sub').textContent =
+      (name ? name + '・' : '') + '刷以下項目，沒有基本回饋';
+    // 文案站長 2026-11-30 定稿
+    gsModal.querySelector('.pmc-gs-note').textContent = '列入此清單的項目，仍然有可能被列入信用卡指定回饋通路。';
+    var link = gsModal.querySelector('.pmc-gs-detail');
+    link.setAttribute('href', '/?start&card=' + encodeURIComponent(cardId));
+    link.setAttribute('data-card-id', cardId);
+    var input = gsModal.querySelector('.pmc-gs-input');
+    input.value = '';
+    renderGs('');
+    gsModal.querySelector('.pmc-gs-body').scrollTop = 0;
+    gsModal.classList.add('is-open');
+    gsLastFocus = trigger && trigger.tabIndex >= 0 ? trigger : document.activeElement;
+    // 焦點給關閉鈕而不是搜尋框：手機一開就跳鍵盤會把清單整個蓋掉
+    gsModal.querySelector('.pmc-gs-close').focus();
+    track('promos_genspend_open', { card_id: cardId });
+  }
+
+  function closeGsModal(restoreFocus) {
+    if (!gsModal || !gsModal.classList.contains('is-open')) return;
+    gsModal.classList.remove('is-open');
+    if (restoreFocus && gsLastFocus && typeof gsLastFocus.focus === 'function') gsLastFocus.focus();
+    gsLastFocus = null;
+  }
+
+  function setupGeneralSpend() {
+    gsData = readGenSpendData();
+    if (!gsData) return;
+    document.querySelectorAll('.promo-card[data-card-id]').forEach(function (card) {
+      var id = card.getAttribute('data-card-id');
+      if (!gsData[id] || !gsData[id].length) return;
+      card.querySelectorAll('.promo-act').forEach(function (act) { wrapGsTerms(act, id); });
+    });
+    document.addEventListener('click', function (e) {
+      var term = e.target.closest('.pmc-gs-term');
+      if (!term) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openGsModal(term.getAttribute('data-gs-card'), term);
+    });
+    document.addEventListener('keydown', function (e) {
+      var t = e.target;
+      if ((e.key === 'Enter' || e.key === ' ') && t && t.classList && t.classList.contains('pmc-gs-term')) {
+        e.preventDefault();
+        openGsModal(t.getAttribute('data-gs-card'), t);
+        return;
+      }
+      if (e.key === 'Escape' || e.key === 'Esc') closeGsModal(true);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     setupSidebarDrawer();
     setupBackToTopButton();
@@ -1456,6 +1721,7 @@
     setupCardPage();
     setupFavorites();
     setupCardIndexTracking();
+    setupGeneralSpend();
   });
 
   // 依卡片找（2026-11-22）：內容由 tools/build-promos-card-index.js 部署時注入，沒注入就沒有這區、這裡什麼都不做。
