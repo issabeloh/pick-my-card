@@ -22,6 +22,12 @@
  *
  * 沒跑過這支腳本時容器是空的，promos.js 會把「卡片特色」按鈕一起藏起來，
  * 頁面其餘部分照常可用——不會壞掉，只是少一個區塊。
+ *
+ * 2026-11-30 起同一支也注入「一般消費定義」的資料（injectGenSpend）：頁面上每張卡的
+ * basicExclusions 清單，包成 </body> 前一段 <script type="application/json" id="pmc-genspend">，
+ * 前後夾 <!-- GENSPEND:START/END --> 標記（重跑先整段拿掉再放，冪等）。promos.js 的
+ * setupGeneralSpend() 讀它，把活動文字裡的「一般消費」變成可點、開分類清單＋查查看。
+ * 沒注入時頁面沒有這段，promos.js 什麼都不做。
  * ============================================================ */
 const fs = require('fs');
 const path = require('path');
@@ -351,9 +357,43 @@ function injectInto(html, c) {
   return { html: out.join(''), filled, empty, missing };
 }
 
+// ---------- 一般消費定義（2026-11-30，站長選 E3：活動文字裡的「一般消費」可點）----------
+// 資料是卡片層級的（cards.data 的 basicExclusions），只放這一頁上出現的卡。
+// ⚠️ JSON 放進 <script> 前把 < 換成 \u003c：資料裡萬一有 "</script>" 字樣也不會提早結束標籤。
+const GS_BLOCK_RE = /\n?<!-- GENSPEND:START -->[\s\S]*?<!-- GENSPEND:END -->/;
+const GS_CARD_RE = /<article class="promo-card[^"]*"[^>]*\bdata-card-id="([^"]+)"/g;
+
+function injectGenSpend(html, byId) {
+  html = html.replace(GS_BLOCK_RE, '');
+  const data = {};
+  let m;
+  GS_CARD_RE.lastIndex = 0;
+  while ((m = GS_CARD_RE.exec(html)) !== null) {
+    const card = byId[m[1]];
+    const list = Array.isArray(card && card.basicExclusions)
+      ? [...new Set(card.basicExclusions.map(s => String(s || '').trim()).filter(Boolean))] : [];
+    if (list.length) data[m[1]] = list;
+  }
+  const count = Object.keys(data).length;
+  if (!count) return { html, count };
+  const at = html.lastIndexOf('</body>');
+  if (at === -1) throw new Error('找不到 </body>，無法注入一般消費定義資料');
+  const json = JSON.stringify(data).replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  const block = '<!-- GENSPEND:START -->\n<script type="application/json" id="pmc-genspend">' +
+    json + '</script>\n<!-- GENSPEND:END -->\n';
+  return { html: html.slice(0, at) + block + html.slice(at), count };
+}
+
+function injectAll(html, c) {
+  const r = injectInto(html, c);
+  const gs = injectGenSpend(r.html, c.byId);
+  return Object.assign(r, { html: gs.html, gs: gs.count });
+}
+
 function build() {
   const c = makeContext();
-  const main = injectInto(fs.readFileSync(PAGE, 'utf8'), c);
+  const main = injectAll(fs.readFileSync(PAGE, 'utf8'), c);
   if (main.missing.length) {
     throw new Error('promos.html 有對不到 cards.data 的卡片 id：' + main.missing.join('、'));
   }
@@ -362,7 +402,7 @@ function build() {
   }
   // 單卡頁：「活動已結束」那種頁沒有容器，所以不檢查 filled；對不到 id 一樣擋
   const cards = cardPageFiles().map(file => {
-    const r = injectInto(fs.readFileSync(file, 'utf8'), c);
+    const r = injectAll(fs.readFileSync(file, 'utf8'), c);
     if (r.missing.length) throw new Error(path.relative(REPO, file) + ' 有對不到 cards.data 的卡片 id：' + r.missing.join('、'));
     return Object.assign({ file }, r);
   });
@@ -374,7 +414,8 @@ try {
   const targets = [Object.assign({ file: PAGE }, main)].concat(cards);
   const stale = targets.filter(t => t.html !== fs.readFileSync(t.file, 'utf8'));
   const cardFilled = cards.reduce((n, t) => n + t.filled, 0);
-  const cardNote = cards.length ? '；單卡頁 ' + cards.length + ' 頁（' + cardFilled + ' 組）' : '';
+  const cardNote = (cards.length ? '；單卡頁 ' + cards.length + ' 頁（' + cardFilled + ' 組）' : '') +
+    '；一般消費定義 ' + main.gs + ' 張卡';
   if (CHECK_ONLY) {
     if (stale.length) {
       console.error('❌ 卡片特色區塊與生成結果不一致：' + stale.map(t => path.relative(REPO, t.file)).join('、'));

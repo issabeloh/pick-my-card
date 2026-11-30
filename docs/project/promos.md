@@ -557,6 +557,26 @@ mockup 產生器：`docs/mockups/promos-mock-2026-11-17.js` 的 F、G 兩段。
 - 改 `cards-export.gs` 的生成邏輯要兩手都做：整份貼回 Sheets，**並且**用 `node tools/build-promos-page.js` 把 repo 的 `promos.html` 重生成與生成器輸出逐字一致；`sitemap.xml` 沒有本機重生腳本，要手動補成與 `cards-export.gs` 的 `generateSitemapXml_()` 輸出逐字一致（不一致會在下次匯出來回打架）。線上服務的是 repo 這份，改生成器不會讓線上立刻變；驗收是請站長觸發一次匯出後 grep 關鍵字（2026-09-02）
 - 生成器標記與 `promos.css` 一起改時，兩邊上線時間不同：`promos.css` merge 就上線，新標記要等貼回 Sheets、下一次匯出才換上（期間每次匯出都會蓋回舊標記）。`promos.css` 的新規則必須同時讓舊標記排得能看，兩種標記都要實測；新標記上線後再清相容規則（2026-10-21）
 
+## 10. 一般消費定義（2026-11-30，站長選 E3）
+
+很多新戶活動用「一般消費」定門檻（2026-11-30 時 54 檔中 30 檔），但哪些不算一般消費只寫在主站詳情頁、離活動很遠。
+
+- **入口＝活動文字裡的「一般消費」四個字本身**（`.pmc-gs-term`：虛線底線＋CSS 畫的小圓圈 i）。站長從 E1（品牌欄連結）／
+  E2（卡片底部資訊列）／E3 選 E3。已知取捨：活動文字沒提到一般消費的卡就沒有入口（當時 30 張卡中 8 張）。
+  `promos.js` 的 `setupGeneralSpend()` 在載入後走 `.promo-card .promo-act` 的文字節點包起來（略過獎勵大字與徽章）。
+  ⚠️ 摘要在 `<button class="promo-act-row">` 裡：那裡的詞**不加** `role=button`／`tabindex`（巢狀互動元素），
+  只吃點擊；`setupActToggle` 開頭排除 `.pmc-gs-term`，點它不會展開詳情。展開後詳情裡的同一個詞可用鍵盤
+- **視窗** `.pmc-gs-modal`（手機底部滑出）：查查看搜尋框＋依關鍵字自動分類的清單＋頁尾「本站整理、以活動辦法為準」＋「看完整卡片詳情 ›」
+  （沿用 `.promo-feat-all`，由 `setupCardDetailOverlay` 開內嵌詳情）。
+  **不顯示任何項數**（站長：不重要）。查到＝紅色「不算一般消費」；查不到＝**中性灰**「清單上沒有…通常算，以活動辦法為準」——
+  清單是卡片層級（`basicExclusions`），活動可能另有排除，綠色打勾會讀成保證
+- **分類** `GS_CATS`（`promos.js`）：關鍵字比對、順序即優先序，對不到進「其他」。2026-11-30 用 30 張卡調過，「其他」每張最多 3 項。
+  超過 20 項的類別先收起只顯示 12 項＋「…展開全部」（實際上幾乎只有歐洲 28～32 國實體消費），搜尋命中的類別不收、排到最上面
+- **資料**：`tools/build-promos-features.js` 的 `injectGenSpend()` 部署時把頁上每張卡的清單包成 `</body>` 前的
+  `<script type="application/json" id="pmc-genspend">`，夾 `<!-- GENSPEND:START/END -->`（冪等）。清單頁與 `promos/*.html` 單卡頁都注入，
+  Apps Script 不用改。repo 一律 commit 沒注入的 promos.html（同卡片特色）；本機測試跑完 `git checkout promos.html`
+- GA4：`promos_genspend_open`（card_id）、`promos_genspend_search`（card_id、search_term、excluded 0/1；送出時記一次）
+
 ## 教訓記錄
 
 （格式：`- [YYYY-MM-DD] 症狀 → 根因 → 新規則`）
