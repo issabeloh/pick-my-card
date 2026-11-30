@@ -3620,17 +3620,19 @@ mark.promos-search-hl {
   order: 0;
   border-radius: 10px;
 }
+/* 「可以放大」的提示：2026-11-30 站長把「點圖放大」四個字換成放大圖示（兩支斜箭頭指右上／左下），減少畫面上的字。
+   第二條 content 帶替代文字（"" / "點圖放大"），螢幕閱讀器仍唸得出來；不支援這個語法的舊瀏覽器
+   會丟掉那一條、退回第一條的空字串，圖示照樣顯示。圖示是白線 SVG 疊在深色圓底上，任何宣傳圖上都看得到。 */
 .promo-card-main .promo-act-thumb--gift::after {
-  content: "點圖放大";
+  content: "";
+  content: "" / "點圖放大";
   position: absolute;
-  right: 5px;
-  bottom: 5px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(17, 24, 39, 0.72);
-  color: #fff;
-  font-size: 10.5px;
-  line-height: 1.5;
+  right: 6px;
+  bottom: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(17, 24, 39, 0.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
   pointer-events: none;
 }
 /* 有贈品圖的那一列，獎品名稱降一階。字級走 :root 那個變數（見檔頭說明），在這一列覆寫它。
@@ -3640,42 +3642,65 @@ mark.promos-search-hl {
 .promo-card-main .promo-act-row:has(> .promo-act-thumb--gift) { --promo-reward-gift-size: 15px; }
 
 /* ==========================================================================
-   主活動摘要整寬（2026-11-30，站長從 B「摘要在下」／C「摘要在上」選定 B）——只有桌機
-   摘要從「圖片右邊那一欄」移到圖片下方、橫跨整張卡：1440px 下那一欄只剩 153px（一行約 12 字），
-   移出來後約 284px。上半部仍是「圖｜徽章＋獎品名」。
+   主活動摘要整寬＋「活動摘要」外框（2026-11-30）
+   1) 版面（站長從 B「摘要在下」／C「摘要在上」選 B）：摘要從「圖片右邊那一欄」移到圖片下方、橫跨整張卡。
+      1440px 下那一欄只剩 153px（一行約 12 字），移出來後約 284px。上半部仍是「圖｜徽章＋獎品名」。
+      先做桌機，同日站長選 N3 時一起改到手機（手機那欄只有約 206px，框起來會更窄）——所以這段不包 media query。
+   2) 樣式（站長從 V1～V4、N1～N4 兩輪選 N3）：外框＋框線上的小標「活動摘要」，讓摘要自成一塊，
+      不再是散在卡片裡的一段字。標籤文字站長先後否決「怎麼拿」「活動簡介」，定稿「活動摘要」。
    做法：.promo-act-body 設 display: contents，讓它的四個子元素直接當 grid 項目排位置，
-   生成器（cards-export.gs）的 HTML 不用改。
+   生成器（cards-export.gs）的 HTML 不用改；標籤用 ::before，同樣不用改生成器。
    ⚠️ 沒選 C（摘要放最上面）：摘要多半是「條件 → 獎品」的寫法，放最上面等於還沒看到獎品就先讀門檻；
       也違反 2026-09-17「獎勵大字上面不放任何東西」。
    ⚠️ 第一欄是 auto、欄距用圖片的 margin-right 而不是 gap：圖片載入失敗被 onerror 藏掉時，
       第一欄縮成 0、不留空欄（「贈品圖放大」那段提醒的就是這件事）。
-   ⚠️ gap 必須是 0：桌機 .promo-act-row 有 gap: 11px，grid 會把它也套在上下列之間，
-      獎品名會跟徽章拉開 11px。第 2 列用 1fr：圖片比「徽章＋獎品名」高時，多出來的高度
+   ⚠️ gap 必須是 0：.promo-act-row 有 gap（手機 12px／桌機 11px），grid 會把它也套在上下列之間，
+      獎品名會跟徽章拉開。第 2 列用 1fr：圖片比「徽章＋獎品名」高時，多出來的高度
       全部給第 2 列，獎品名才會貼著徽章，不會被平均分配推到中間。
+   ⚠️ 標籤的白底是用來「切斷」框線的，必須跟主活動區的底色一樣（目前是白卡，主活動列沒有 hover 底色）。
+      哪天主活動區換底色，這裡要跟著改。
    ========================================================================== */
+.promo-act.is-main > .promo-act-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  align-items: start;
+}
+.promo-act.is-main > .promo-act-row > .promo-act-thumb {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  margin-right: 12px;
+}
+.promo-act.is-main .promo-act-body { display: contents; }
+.promo-act.is-main .promo-act-badges,
+.promo-act.is-main .promo-act-reward { grid-column: 2; }
+.promo-act.is-main .promo-act-summary,
+.promo-act.is-main .promo-act-more { grid-column: 1 / -1; }
+.promo-act.is-main .promo-act-summary {
+  position: relative;
+  margin-top: 18px;
+  padding: 13px 12px 10px;
+  border: 1px solid #dfe3e8;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--pmc-ink);
+}
+.promo-act.is-main .promo-act-summary::before {
+  content: "活動摘要";
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  padding: 0 6px;
+  background: var(--pmc-white);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  color: var(--pmc-muted);
+}
 @media (min-width: 1025px) {
-  .promo-act.is-main > .promo-act-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    gap: 0;
-    align-items: start;
-  }
-  .promo-act.is-main > .promo-act-row > .promo-act-thumb {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    margin-right: 11px;
-  }
-  .promo-act.is-main .promo-act-body { display: contents; }
-  .promo-act.is-main .promo-act-badges,
-  .promo-act.is-main .promo-act-reward { grid-column: 2; }
-  .promo-act.is-main .promo-act-summary,
-  .promo-act.is-main .promo-act-more { grid-column: 1 / -1; }
-  .promo-act.is-main .promo-act-summary {
-    margin-top: 10px;
-    font-size: 13px;
-    color: var(--pmc-ink);
-  }
+  .promo-act.is-main > .promo-act-row > .promo-act-thumb { margin-right: 11px; }
 }
 
 /* ==========================================================================
