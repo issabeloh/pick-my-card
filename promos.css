@@ -2076,12 +2076,12 @@ a {
   line-height: 1.5;
 }
 
-/* 摘要：刷卡金類要立刻看得到，最多兩行、截斷不補救（站長 2026-09-17） */
+/* 摘要＝「一句話看懂這檔活動」，一律完整顯示、不截斷（站長 2026-11-30）。
+   ⚠️ 2026-09-17 原本是「最多兩行、截斷不補救」，桌機展開詳情也不會攤開，
+      1440px 下首刷禮那欄只剩 153px 寬，熊本熊／星展 eco 的摘要被截掉後在頁面上完全看不到。
+   桌機版面（摘要移到圖片下方、整張卡寬）見檔尾「主活動摘要整寬」。 */
 .promo-act-summary {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
   margin-top: 8px;
   font-size: 13px;
   line-height: 1.55;
@@ -2351,15 +2351,8 @@ a {
         （這裡原本還有一條 column-gap: 10px 覆寫 base 的 12px，2026-09-21 實測
          390px 下列高／摘要行數／溢出數全部相同，等於沒作用，已移除。） */
 
-  /* 2. 主活動的摘要未展開多顯示一行、展開後整段攤開。
-        ⚠️ 附屬列的 .promo-sub-title 不在這裡——改成一列兩排（方案 B）之後，它的
-        兩行封頂與展開攤開已經寫進 base，兩個寬度共用同一組規則。 */
-  .promo-act-summary { -webkit-line-clamp: 3; }
-  .promo-act-row[aria-expanded="true"] .promo-act-summary {
-    display: block;
-    -webkit-line-clamp: none;
-    overflow: visible;
-  }
+  /* 2. （2026-11-30 移除）主活動摘要原本在這裡「3 行封頂、展開攤開」，現在 base 就不截斷。
+        附屬列的 .promo-sub-title 兩行封頂與展開攤開寫在 base，與這裡無關。 */
 }
 
 /* ---- 卡片特色：抽屜（刻意不是卡片：淺藍底、有框、無卡片陰影）---- */
@@ -3645,6 +3638,45 @@ mark.promos-search-hl {
    兩條分開寫——不支援 :has() 的瀏覽器會把整條選擇器清單一起丟掉。 */
 .promo-act-row--gift { --promo-reward-gift-size: 15px; }
 .promo-card-main .promo-act-row:has(> .promo-act-thumb--gift) { --promo-reward-gift-size: 15px; }
+
+/* ==========================================================================
+   主活動摘要整寬（2026-11-30，站長從 B「摘要在下」／C「摘要在上」選定 B）——只有桌機
+   摘要從「圖片右邊那一欄」移到圖片下方、橫跨整張卡：1440px 下那一欄只剩 153px（一行約 12 字），
+   移出來後約 284px。上半部仍是「圖｜徽章＋獎品名」。
+   做法：.promo-act-body 設 display: contents，讓它的四個子元素直接當 grid 項目排位置，
+   生成器（cards-export.gs）的 HTML 不用改。
+   ⚠️ 沒選 C（摘要放最上面）：摘要多半是「條件 → 獎品」的寫法，放最上面等於還沒看到獎品就先讀門檻；
+      也違反 2026-09-17「獎勵大字上面不放任何東西」。
+   ⚠️ 第一欄是 auto、欄距用圖片的 margin-right 而不是 gap：圖片載入失敗被 onerror 藏掉時，
+      第一欄縮成 0、不留空欄（「贈品圖放大」那段提醒的就是這件事）。
+   ⚠️ gap 必須是 0：桌機 .promo-act-row 有 gap: 11px，grid 會把它也套在上下列之間，
+      獎品名會跟徽章拉開 11px。第 2 列用 1fr：圖片比「徽章＋獎品名」高時，多出來的高度
+      全部給第 2 列，獎品名才會貼著徽章，不會被平均分配推到中間。
+   ========================================================================== */
+@media (min-width: 1025px) {
+  .promo-act.is-main > .promo-act-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 0;
+    align-items: start;
+  }
+  .promo-act.is-main > .promo-act-row > .promo-act-thumb {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    margin-right: 11px;
+  }
+  .promo-act.is-main .promo-act-body { display: contents; }
+  .promo-act.is-main .promo-act-badges,
+  .promo-act.is-main .promo-act-reward { grid-column: 2; }
+  .promo-act.is-main .promo-act-summary,
+  .promo-act.is-main .promo-act-more { grid-column: 1 / -1; }
+  .promo-act.is-main .promo-act-summary {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--pmc-ink);
+  }
+}
 
 /* ==========================================================================
    收藏（2026-11-18，站長同意 mockup F：卡名旁愛心＋底部口袋名單）
