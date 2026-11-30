@@ -1123,6 +1123,7 @@ function updateGA4Pages() {
 // ⚠️ 自訂參數要能用 Data API 查，必須先在 GA4 後台註冊成「自訂維度」。
 //   已註冊：card_id、card_name、merchant（2025/11/23）、button_type（2026/06/07）、
 //   has_match（2026/07/31）、surface（2026/08/20）——本檔多支查詢正在用這些維度。
+//   section（2026/11/30，promos_page_apply 的區塊 picks／luggage／list／card_page）：已註冊、本檔尚未使用。
 //   要加新的自訂參數，得先去 GA4「管理 → 自訂定義」註冊，
 //   且**註冊前的資料補不回來**（GA4 不回填），越早加越好。
 //   ⚠️ 用剛註冊的維度下判斷前先確認資料滿了沒：註冊日以前一律是 (not set)。
