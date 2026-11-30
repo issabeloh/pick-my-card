@@ -4098,25 +4098,32 @@ body.is-fav-only .pmc-dots { display: none !important; }
 }
 .pmc-gs-close:hover { background: #e5e7eb; }
 .pmc-gs-close:focus-visible { outline: 2px solid var(--pmc-blue-deep); outline-offset: 2px; }
-.pmc-gs-search { position: relative; display: block; margin-top: 12px; }
+.pmc-gs-search { position: relative; display: block; margin-top: 10px; }
 .pmc-gs-sr {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 }
 .pmc-gs-search svg {
-  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
-  width: 16px; height: 16px; color: #9ca3af; pointer-events: none;
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 14px; height: 14px; color: #9ca3af; pointer-events: none;
 }
+/* 搜尋框是輔助工具、不是重點（站長 2026-11-30：預覽字太大、框太高）：矮一點、提示字小一號。
+   ⚠️ 手機的輸入字級維持 16px——低於 16px，iOS 一點輸入框就自動放大整頁；只把 placeholder 縮小。 */
 .pmc-gs-input {
   width: 100%;
   box-sizing: border-box;
-  padding: 10px 12px 10px 36px;
-  border: 1.5px solid #d1d5db;
-  border-radius: 10px;
+  padding: 5px 10px 5px 31px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
   background: var(--pmc-white);
   font: inherit;
-  font-size: 16px;   /* 16px 以上 iOS 才不會一點就自動放大整頁 */
+  font-size: 16px;
+  line-height: 1.4;
   color: #111827;
+}
+.pmc-gs-input::placeholder { font-size: 13px; color: #9ca3af; }
+@media (min-width: 769px) {
+  .pmc-gs-input { font-size: 13px; }
 }
 .pmc-gs-input:focus { outline: none; border-color: var(--pmc-blue-deep); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
 .pmc-gs-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.55; }

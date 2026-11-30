@@ -1568,12 +1568,12 @@
       '<div class="pmc-gs-panel">' +
       '<div class="pmc-gs-head">' +
       '<div class="pmc-gs-head-top"><div class="pmc-gs-heading">' +
-      '<h2 class="pmc-gs-title" id="pmc-gs-title">一般消費不包含這些</h2>' +
+      '<h2 class="pmc-gs-title" id="pmc-gs-title">一般消費排除項目</h2>' +
       '<p class="pmc-gs-sub"></p></div>' +
       '<button type="button" class="pmc-gs-close" aria-label="關閉一般消費定義">&times;</button></div>' +
       '<label class="pmc-gs-search"><span class="pmc-gs-sr">查查看是不是一般消費</span>' +
       '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5" stroke-linecap="round"/></svg>' +
-      '<input type="search" class="pmc-gs-input" placeholder="查查看：輸入你要刷的店家或項目" autocomplete="off" enterkeyhint="search"></label>' +
+      '<input type="search" class="pmc-gs-input" placeholder="查查看：輸入店家或項目" autocomplete="off" enterkeyhint="search"></label>' +
       '<div class="pmc-gs-result" role="status" aria-live="polite" hidden></div>' +
       '</div>' +
       '<div class="pmc-gs-body"></div>' +
@@ -1653,9 +1653,9 @@
     var card = document.querySelector('.promo-card[data-card-id="' + cardId + '"]');
     var name = (card && card.getAttribute('data-card-name')) || '';
     gsModal.querySelector('.pmc-gs-sub').textContent =
-      (name ? name + '・' : '') + '刷這些不算一般消費，也沒有任何回饋';
-    gsModal.querySelector('.pmc-gs-note').textContent =
-      '這是本站整理的' + (name ? '「' + name + '」' : '') + '一般消費定義。個別活動另有排除時，以活動辦法為準。';
+      (name ? name + '・' : '') + '刷以下項目，將拿不到任何回饋';
+    // 文案站長 2026-11-30 定稿
+    gsModal.querySelector('.pmc-gs-note').textContent = '列入此清單的項目，仍然有可能被列入信用卡指定回饋通路。';
     var link = gsModal.querySelector('.pmc-gs-detail');
     link.setAttribute('href', '/?start&card=' + encodeURIComponent(cardId));
     link.setAttribute('data-card-id', cardId);
