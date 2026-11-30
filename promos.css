@@ -2257,22 +2257,19 @@ a {
   white-space: normal;
 }
 /* 下排：活動摘要。最長的一筆 79 個字，所以兩行封頂、其餘交給展開後的詳情。 */
+/* 附屬列的摘要（2026-11-30 站長選 S2）：左側一條灰色細線＋深色字、完整顯示，讓它讀得出是「活動摘要」。
+   ⚠️ 刻意不加「活動摘要」標籤也不加框：一張卡 4～5 檔時標籤重複 5 次很亂（站長看過示意圖否決），
+      主活動那一框寫過一次就夠了。原本是灰字、兩行封頂、展開才攤開。 */
 .promo-sub-title {
   grid-area: sum;
   min-width: 0;
+  display: block;
+  margin-top: 5px;
+  padding: 1px 0 1px 9px;
+  border-left: 2px solid #cbd5e1;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--pmc-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-/* 展開後摘要整段攤開（收合時的兩行封頂只是為了讓列高一致） */
-.promo-act-row.promo-sub-row[aria-expanded="true"] .promo-sub-title {
-  display: block;
-  -webkit-line-clamp: none;
-  overflow: visible;
+  color: var(--pmc-ink);
 }
 /* 獎品圖：掛在整列右側、跨三排垂直置中（站長 2026-09-21 指定掛右側）。
    點它放大看原圖（promos.js 的 setupGiftLightbox 會 stopPropagation，不會連帶展開詳情）。
@@ -2352,7 +2349,7 @@ a {
          390px 下列高／摘要行數／溢出數全部相同，等於沒作用，已移除。） */
 
   /* 2. （2026-11-30 移除）主活動摘要原本在這裡「3 行封頂、展開攤開」，現在 base 就不截斷。
-        附屬列的 .promo-sub-title 兩行封頂與展開攤開寫在 base，與這裡無關。 */
+        附屬列的 .promo-sub-title 寫在 base（2026-11-30 起也不截斷），與這裡無關。 */
 }
 
 /* ---- 卡片特色：抽屜（刻意不是卡片：淺藍底、有框、無卡片陰影）---- */
