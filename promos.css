@@ -4079,6 +4079,15 @@ body.is-fav-only .pmc-dots { display: none !important; }
 .pmc-gs-head { padding: 18px 20px 12px; border-bottom: 1px solid #eef0f3; }
 .pmc-gs-head-top { display: flex; align-items: flex-start; gap: 12px; }
 .pmc-gs-title { margin: 0; font-size: 17px; font-weight: 800; color: #111827; line-height: 1.4; }
+/* 標頭左邊卡圖、右邊三行：卡名（小）→ 標題 → 說明（站長 2026-12-01）。
+   有圖認卡，卡名就不必大；顏色用黑灰、不用藍（藍＝頁尾連結色，會被當成能點）。
+   卡圖有直式（如 sinopac-green），固定 56×36 的格子裡等比縮放置中，標題對齊不跳動 */
+.pmc-gs-thumb { flex: none; align-self: center; display: flex; align-items: center; justify-content: center; width: 56px; height: 36px; }
+.pmc-gs-thumb[hidden] { display: none; }
+.pmc-gs-thumb img { max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25); }
+.pmc-gs-heading { min-width: 0; }
+.pmc-gs-card { margin: 0 0 1px; font-size: 13px; font-weight: 700; color: #374151; line-height: 1.4; }
+.pmc-gs-card[hidden] { display: none; }
 .pmc-gs-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--pmc-muted); line-height: 1.5; }
 .pmc-gs-close {
   flex: none;
