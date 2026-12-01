@@ -1563,15 +1563,15 @@
     gsModal.className = 'pmc-gs-modal';
     gsModal.setAttribute('role', 'dialog');
     gsModal.setAttribute('aria-modal', 'true');
-    gsModal.setAttribute('aria-labelledby', 'pmc-gs-title');
+    gsModal.setAttribute('aria-labelledby', 'pmc-gs-card pmc-gs-title');
     gsModal.innerHTML =
       '<div class="pmc-gs-panel">' +
       '<div class="pmc-gs-head">' +
-      '<div class="pmc-gs-head-top"><div class="pmc-gs-heading">' +
-      // 卡名併進標題（站長 2026-12-01 選 C 方案：卡名要明顯）。兩段各自 inline-block，
-      // 折行時從分隔線斷開、不會把卡名或「一般消費排除項目」切成兩半
-      '<h2 class="pmc-gs-title" id="pmc-gs-title"><span class="pmc-gs-card"></span>' +
-      '<span class="pmc-gs-title-text">一般消費排除項目</span></h2>' +
+      // 卡圖＋卡名讓人一眼認出是哪張卡（站長 2026-12-01）。卡名刻意用黑灰、不用藍：
+      // 藍色是頁尾「看完整卡片詳情」連結的顏色，會被誤會成可以點
+      '<div class="pmc-gs-head-top"><span class="pmc-gs-thumb" hidden><img alt=""></span>' +
+      '<div class="pmc-gs-heading"><p class="pmc-gs-card" id="pmc-gs-card"></p>' +
+      '<h2 class="pmc-gs-title" id="pmc-gs-title">一般消費排除項目</h2>' +
       '<p class="pmc-gs-sub"></p></div>' +
       '<button type="button" class="pmc-gs-close" aria-label="關閉一般消費定義">&times;</button></div>' +
       '<label class="pmc-gs-search"><span class="pmc-gs-sr">查查看是不是一般消費</span>' +
@@ -1658,6 +1658,13 @@
     var cardEl = gsModal.querySelector('.pmc-gs-card');
     cardEl.textContent = name;
     cardEl.hidden = !name;
+    // 卡圖：缺圖就整格收起來（跟其他卡圖一樣缺圖自動隱藏）；視窗重複使用，每次開都重設
+    var thumb = gsModal.querySelector('.pmc-gs-thumb');
+    var thumbImg = thumb.querySelector('img');
+    thumb.hidden = true;
+    thumbImg.onload = function () { thumb.hidden = false; };
+    thumbImg.onerror = function () { thumb.hidden = true; };
+    thumbImg.src = '/assets/images/cards/' + encodeURIComponent(cardId) + '.png';
     gsModal.querySelector('.pmc-gs-sub').textContent = '刷以下項目，沒有基本回饋';
     // 文案站長 2026-11-30 定稿
     gsModal.querySelector('.pmc-gs-note').textContent = '列入此清單的項目，仍然有可能被列入信用卡指定回饋通路。';
