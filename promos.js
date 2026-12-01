@@ -1568,7 +1568,10 @@
       '<div class="pmc-gs-panel">' +
       '<div class="pmc-gs-head">' +
       '<div class="pmc-gs-head-top"><div class="pmc-gs-heading">' +
-      '<h2 class="pmc-gs-title" id="pmc-gs-title">一般消費排除項目</h2>' +
+      // 卡名併進標題（站長 2026-12-01 選 C 方案：卡名要明顯）。兩段各自 inline-block，
+      // 折行時從分隔線斷開、不會把卡名或「一般消費排除項目」切成兩半
+      '<h2 class="pmc-gs-title" id="pmc-gs-title"><span class="pmc-gs-card"></span>' +
+      '<span class="pmc-gs-title-text">一般消費排除項目</span></h2>' +
       '<p class="pmc-gs-sub"></p></div>' +
       '<button type="button" class="pmc-gs-close" aria-label="關閉一般消費定義">&times;</button></div>' +
       '<label class="pmc-gs-search"><span class="pmc-gs-sr">查查看是不是一般消費</span>' +
@@ -1652,8 +1655,10 @@
     gsExpanded = {};
     var card = document.querySelector('.promo-card[data-card-id="' + cardId + '"]');
     var name = (card && card.getAttribute('data-card-name')) || '';
-    gsModal.querySelector('.pmc-gs-sub').textContent =
-      (name ? name + '・' : '') + '刷以下項目，沒有基本回饋';
+    var cardEl = gsModal.querySelector('.pmc-gs-card');
+    cardEl.textContent = name;
+    cardEl.hidden = !name;
+    gsModal.querySelector('.pmc-gs-sub').textContent = '刷以下項目，沒有基本回饋';
     // 文案站長 2026-11-30 定稿
     gsModal.querySelector('.pmc-gs-note').textContent = '列入此清單的項目，仍然有可能被列入信用卡指定回饋通路。';
     var link = gsModal.querySelector('.pmc-gs-detail');
