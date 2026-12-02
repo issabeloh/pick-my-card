@@ -1873,6 +1873,9 @@ function setupSearchClearButtons() {
 }
 
 // Setup event listeners
+// 搜尋結果裡「打開卡片詳情」的觸發元素：卡名連結（2026-12-02 起四種結果卡都用這個）＋舊的 ⓘ 詳情鈕（保險，現在結果卡已不產生）
+const RESULT_DETAIL_TRIGGER = '.card-name-link, .card-detail-peek-btn';
+
 function setupEventListeners() {
     setupSearchClearButtons();
 
@@ -2014,12 +2017,27 @@ function setupEventListeners() {
     // 「未達門檻」區的卡片是同一種結果卡（createCardResultElement），按鈕行為要一樣，兩個容器掛同一支
     const resultsContainer = document.getElementById('results-container');
     const thresholdResultsContainer = document.getElementById('threshold-results-container');
+    // 搜尋結果點卡名進詳情頁（2026-12-02）：卡名 .card-name-link 是 role=button 的 div/span，
+    // 鍵盤的 Enter／空白鍵要自己接（全站 Enter＝計算在 role=button 上會讓路，見 ui-display.md 1q）
+    [resultsContainer, thresholdResultsContainer,
+     document.getElementById('cardholder-promos-container'),
+     document.getElementById('coupon-results-container')].filter(Boolean).forEach(container => {
+        container.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            if (e._pmcNameKeyHandled) return;   // 巢狀容器只處理一次
+            const nameLink = e.target.closest('.card-name-link');
+            if (!nameLink || nameLink !== e.target) return;
+            e._pmcNameKeyHandled = true;
+            e.preventDefault();
+            showCardDetail(nameLink.dataset.cardId);
+        });
+    });
     [resultsContainer, thresholdResultsContainer].filter(Boolean).forEach(container => {
         container.addEventListener('click', async (e) => {
             // 未達門檻區嵌在 #results-container 裡時，同一個點擊會冒泡經過兩個容器——只處理一次
             if (e._pmcResultClickHandled) return;
             e._pmcResultClickHandled = true;
-            const peekBtn = e.target.closest('.card-detail-peek-btn');
+            const peekBtn = e.target.closest(RESULT_DETAIL_TRIGGER);
             if (peekBtn) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -2067,7 +2085,7 @@ function setupEventListeners() {
     const cardholderPromosContainer = document.getElementById('cardholder-promos-container');
     if (cardholderPromosContainer) {
         cardholderPromosContainer.addEventListener('click', (e) => {
-            const peekBtn = e.target.closest('.card-detail-peek-btn');
+            const peekBtn = e.target.closest(RESULT_DETAIL_TRIGGER);
             if (peekBtn) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -2079,7 +2097,7 @@ function setupEventListeners() {
     // 領券型活動卡片的 ⓘ 詳情按鈕（搜尋結果）
     if (couponResultsContainer) {
         couponResultsContainer.addEventListener('click', (e) => {
-            const peekBtn = e.target.closest('.card-detail-peek-btn');
+            const peekBtn = e.target.closest(RESULT_DETAIL_TRIGGER);
             if (peekBtn) {
                 e.preventDefault();
                 e.stopPropagation();
