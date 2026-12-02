@@ -39,7 +39,7 @@
 - **`.card-detail-nav` 的 `top` ＝ `var(--pmc-detail-header-h)`**，才會黏在標題底下而不是蓋住它。這個變數由 `setupCardDetailNav()` 的 `syncHeaderHeight()`（`js/results-display.js`）寫入，且**掛了 ResizeObserver 持續同步**：卡圖是 `height:36px; width:auto`，圖片 load 完才開始佔寬度，窄螢幕上會把卡名擠成兩行（320px ×「中信 Uniopen 聯名卡」實測 57→75px），只量開啟當下的話 nav 會蓋掉半條標題。ResizeObserver 順帶涵蓋轉向與視窗縮放。
 - **捲動落點 `stickyOffset()` 用 `getComputedStyle(...).position === 'sticky'` 判斷**，不寫死斷點——CSS 改斷點不必動 JS。
 
-**申辦 CTA（2026-07-15 新增）**：`cardsData.cardApplyCtas[card.id]` 有 `link` 時，`showCardDetail()` 同步填入兩個常駐按鈕（無 link 時兩者都明確 `hidden = true`，防止上一張卡狀態沿用）——`#card-detail-apply-header-btn`（桌機，卡名旁，`≤768px` 隱藏）與 `#card-detail-apply-bar`（手機，`.modal-content` 捲動容器內最後一個子節點、`position: sticky; bottom: 0`，`≥769px` 隱藏）；bar 的文字來自 `applyCta.text`（空字串則只留按鈕）。兩者 href 都走 `sanitizeUrl()`，click 落入 GA4 delegation（`detail_header_apply` / `detail_sticky_apply`）。
+**申辦 CTA（2026-07-15 新增）**：`cardsData.cardApplyCtas[card.id]` 有 `link` 時，`showCardDetail()` 同步填入常駐申辦鈕（無 link 時明確 `hidden = true`，防止上一張卡狀態沿用）——`#card-detail-apply-bar`（手機，`.modal-content` 捲動容器內最後一個子節點、`position: sticky; bottom: 0`，`≥769px` 隱藏）；bar 的文字來自 `applyCta.text`（空字串則只留按鈕）。兩者 href 都走 `sanitizeUrl()`，click 落入 GA4 delegation（`detail_sticky_apply`）。原本還有桌機頁首鈕 `#card-detail-apply-header-btn`（`detail_header_apply`），2026-11-29 站長要求移除：桌機不放常駐申辦鈕，申辦走「新戶活動」頁籤的申辦列。
 
 **近期異動（2026-08-01 新增，issue #375 PR-2）**：位在**「指定通路回饋」上方**（`#card-changelog-section`，nav 也多一顆「近期異動」鈕），資料來自 `card.changelog`（Apps Script「變動紀錄」表匯出，最多 5 筆、由新到舊；來源與發布流程見 `apps-script/README.md`「發布變動紀錄」）。每列「日期 ＋ 一句話」，日期由 ISO 轉斜線顯示（`formatChangelogDate`）。
 - **版位理由**：權益剛變過是讀下面那些回饋數字時的前提，所以擺在回饋內容之前。但它只是補充資訊、不該搶視線——所以不用 `.cashback-detail-item` 的卡片框。
@@ -64,7 +64,7 @@
 
 **Embed 模式（2026-07-16 新增，方案 A：新戶活動頁 iframe 內嵌詳情彈窗）**：
 - 觸發：URL 帶 `?embed=1`。index.html pre-paint script（`<head>` 內，Grep "pmc-embed"）在首屏前於 `<html>` 加 `pmc-embed` class，避免閃一下完整工具介面；styles.css 對應規則（Grep "html.pmc-embed"）只留 `#card-detail-modal` 可見，其餘全站 UI（header/sidebar/main/其他 modal/footer/回報鈕/回頂鈕/spotlight/推薦比較工具列/boot loader）一律 `display:none !important`，`body`/`.container` 背景轉透明——`#card-detail-modal` 本身是 `position:fixed` 全螢幕深色遮罩，天生蓋滿 iframe viewport，不用另外改它的樣式。
-- postMessage 協定（script.js 主 `DOMContentLoaded` 尾端，Grep "pmc-embed-ready"；origin 兩端都檢查 `location.origin`，非 embed 模式完全不掛 listener、不送訊息）：
+- postMessage 協定（`js/home-ui.js` 主 `DOMContentLoaded` 尾端，Grep "pmc-embed-ready"；origin 兩端都檢查 `location.origin`，非 embed 模式完全不掛 listener、不送訊息）：
   - iframe → 父頁：`{type:'pmc-embed-ready'}`（初始化完成，可以開卡了）；`{type:'pmc-detail-closed'}`（modal 被關閉——關閉鈕與點遮罩兩條路徑共用 `showCardDetail()` 內定義的 `closeModal`，勾子加在那裡，不是複製一份關閉邏輯）
   - 父頁 → iframe：`{type:'pmc-open-card', cardId, section}`（開/換卡；`section` 選填，見下方入口鈕段，`showCardDetail()` 本身的 `wasAlreadyOpen` guard 已處理「modal 已開啟時換卡」不重複上鎖的問題，這裡不用額外處理）
   - 也支援直接開 `/?start&embed=1&card=<id>`——沿用既有的 `?card=` 深連結機制（2026-07-16 稍早新增），不需要 postMessage 往返
@@ -235,7 +235,7 @@ Grep `titleParts`）：
 
 站長要求：詳情頁每一筆回饋（`.cashback-detail-item`）的資料排版要跟搜尋結果卡片一樣，用戶讀過一種就會讀另一種（產品目標「省腦力」）。差別只有少了「回饋金額」。
 
-- **唯一產生器** `renderRateCard(o)`（`js/card-detail.js`；2026-10-05 初版放在 cards-modals.js，10-06 搬回詳情頁模組）＋ `formatRateCardCap(cap)`。詳情頁七條路徑全走它：一般回饋（國內／海外／國內加碼／海外加碼）、分級卡 `renderCashbackRatesIndividually()`、分級卡 specialItems 區塊與無 cashbackRates 的級別卡、非分級卡、即將開始、領券、CUBE 四個區塊。**要加欄位改這支，不要在呼叫端拼 HTML**——之前就是七份各自拼的 HTML，順序與字樣各不相同
+- **唯一產生器** `renderRateCard(o)`（`js/card-detail.js`；2026-10-05 初版放在 cards-modals.js，10-06 搬回詳情頁模組）＋ `formatRateCardCap(cap)`。詳情頁七條路徑全走它：一般回饋（國內／海外／國內加碼／海外加碼）、分級卡 `renderCashbackRatesIndividually()`、無 cashbackRates 的級別卡、非分級卡、即將開始、領券、CUBE 四個區塊。**要加欄位改這支，不要在呼叫端拼 HTML**——之前就是七份各自拼的 HTML，順序與字樣各不相同
 - **對應關係**：卡名 → 活動類別（category；一般回饋用「國內一般消費」「海外加碼」等名稱，沒有類別就不長標題列）；右上徽章 → 「即將開始」；三欄 → 兩欄「回饋率｜回饋消費上限」；`✔ 單筆滿 NT$X`（`.spend-threshold-note`，同一個 class）；「匹配項目／活動期間／條件／登錄連結」→「適用通路／活動期間／條件／登錄連結」，順序相同；「即將結束」接在活動期間後面（同搜尋結果）
 - **CSS 直接沿用搜尋結果的 class**（`.card-details` `.detail-item` `.detail-label` `.detail-value` `.matched-merchant` `.spend-threshold-note`），`.rate-card*` 只補差異：2 欄、標題列、回饋率改用綠色（搜尋結果的綠色主角是回饋金額，這裡沒有那欄，由回饋率接手）、把 `.cashback-condition` 調成 `.matched-merchant` 字樣。規則放在 `.show-more-btn` 之後、檔尾密度區塊之前
 - **連帶改變**：加碼沒填 cap 時以前整行不顯示，現在固定顯示「無上限」（與 `resolveBonusComponent` 計算一致）；上限一律取整（iLEO 海外加碼由 NT$33,333.333 變 NT$33,333，同搜尋結果）；條件一律用 `renderConditionLine()` 可收合列，基本回饋與即將開始區也補呼叫 `initConditionClamps()`；類別、通路、期間改經 `escapeHtml()`（鐵則 3；通路展開走 textContent，不影響顯示）
@@ -336,11 +336,11 @@ Grep `titleParts`）：
 - **頁籤**（`setupCardDetailNav`／`refreshCardDetailTabs`／`selectCardDetailTab`，`js/results-display.js`）：回饋（指定通路＋即將開始＋一般回饋）／領券・停車／新戶活動／個人設定；帶筆數（個人設定不帶；「回饋」是回饋率列數，見 1n）。第一個頁籤的顯示文字 2026-11-22 站長改成「刷卡回饋」（文件與註解仍簡稱「回饋」頁籤）；底下沒內容就不顯示（依各區 computed display＋textContent 判斷，**不依賴尺寸**——沒選中的窗格是 display:none，量到的尺寸是 0）。個人設定的區塊本身就是窗格（沒選中時有 `hidden`），所以固定視為有內容，不用 display 判斷（2026-11-17 曾因此整個頁籤不出現）。條件列「展開」鈕要等窗格顯示後才量得到，`selectCardDetailTab` 會對剛顯示的窗格重跑 `initConditionClamps`
 - **「落在某區塊」一律走 `cardDetailGoToSection(sectionId)`**（找出包含該區塊的頁籤、切過去、扣掉 sticky 高度捲到位；`card-changelog-section` 會同時展開異動清單，並把側欄顯示的那一則標成白底小卡＋句子加粗 `.is-arrived`（站長 2026-11-22 從四種做法選定；淡黃底＋黃條已否決），`markCardDetailChangelogArrival`）。呼叫端：側欄「最近異動」（`openCardDetailAtChangelog`）、embed 的 `pmc-open-card` 的 `section`（`js/home-ui.js`）。舊的「用 section id 去點導覽鈕」已不存在
 - **摘要三格**：最高回饋＝`#card-special-cashback` 內最大的 `.cd-rate`（2026-11-17 起另含搬到一般回饋區的特列項目列）、一般消費＝`#card-basic-cashback` 內 `data-role="basic"` 那一列的 `.cd-rate`（原為 `.rate-card-rate`，見 1n），都是**讀畫面上已畫好的回饋卡**（`updateCardDetailFacts()`，與回饋卡用同一份 `getDisplayRate` 結果，不另寫算法；CUBE 切級別後 `updateCubeSpecialCashback` 會重算）。年費（2026-11-19 改短版）＝`summarizeAnnualFee()` 把 `annualFee` 整理成大字＋一行小字：開頭「首年免年費」→「首年免」＋「次年 NT$X」（取第一個金額）；`(正卡)(年費)NT$X` →「NT$X」＋「每年」（金額大字縮成 17px、<360px 再縮成 15px，否則放不下）；整理不了 → 加 `.is-raw` 顯示原文小字三行，絕不猜。完整原文在 `title`。Sheets 的年費欄**不用改寫法**；新寫法整理不了只會退回原文。免年費條件與「我已過免年費門檻」勾選搬到個人設定最下面（id、儲存邏輯不動）
-- **申辦**（`setupCardDetailApply`／`refreshCardDetailApply`，`js/card-detail.js`）：手機（≤768px）白底膠囊（亮黃禮物圖示＋文字＋「立即申辦」），捲過 150px 縮成右下角；桌機頁首亮黃鈕。文字＝第一筆新戶活動（`{promo_types[0]} NT$金額`／`{promo_types[0]} 回饋率`／`{promo_types[0]}`），沒有新戶活動用 `applyCta.text`。**持卡人（`myOwnedCards` 含這張卡）兩者都不顯示**——預設先顯示，`loadMyOwnedCards` 完成後（`js/auth-user-data.js` 兩處呼叫端）與「我的信用卡」增刪卡後（`pmc:mappings-data-changed`）重新判斷；沒有 `applyCta.link` 的卡每次 `showCardDetail` 都明確重設為隱藏。GA4 `button_type` 沿用 `detail_header_apply`／`detail_sticky_apply`，選擇器改成 `.cd-apply-header-btn`／`.cd-fab-btn`
+- **申辦**（`setupCardDetailApply`／`refreshCardDetailApply`，`js/card-detail.js`）：手機（≤768px）白底膠囊（亮黃禮物圖示＋文字＋「立即申辦」），捲過 150px 縮成右下角；桌機不放常駐申辦鈕（頁首亮黃鈕 2026-11-29 移除）。文字＝第一筆新戶活動（`{promo_types[0]} NT$金額`／`{promo_types[0]} 回饋率`／`{promo_types[0]}`），沒有新戶活動用 `applyCta.text`。**持卡人（`myOwnedCards` 含這張卡）不顯示**——預設先顯示，`loadMyOwnedCards` 完成後（`js/auth-user-data.js` 兩處呼叫端）與「我的信用卡」增刪卡後（`pmc:mappings-data-changed`）重新判斷；沒有 `applyCta.link` 的卡每次 `showCardDetail` 都明確重設為隱藏。GA4 `button_type` 沿用 `detail_sticky_apply`，選擇器 `.cd-fab-btn`
   - **2026-11-22 站長三項調整**：①手機膠囊在「個人設定」頁籤隱藏（`selectCardDetailTab` 切 `.is-off-tab`；不用 `hidden`，`hidden` 歸 `refreshCardDetailApply` 管）。②膠囊左側文字是按鈕 `#card-detail-apply-bar-info`，金色虛線底線，點了在下一行展開信任文字，再點收回；捲動縮成右下角時自動收回。③桌機新戶活動頁籤上方的 `.card-apply-cta` 從淡黃框＋箭頭＋糖衣按鈕改成比照手機膠囊的白底膠囊（`.cd-gift`＋`applyCta.text`＋`.cd-apply-btn`），信任文字固定顯示在膠囊下方。文字刻意用 `applyCta.text`，不用手機的「首刷禮 NT$500」，因為正下方票券已寫了金額。按鈕仍掛 `card-apply-cta-btn`（GA4 `card_apply`）
   - **去向文字依連結網域決定，寫法與 /promos 一致**（`cdApplyTrustText`，`js/card-detail.js`，邏輯照抄 `apps-script/cards-export.gs` 的 `pmcApplyDest_()`，**改一邊要兩邊同步**）：合作平台網域 →「經 Money101 合作連結前往銀行官網」；與該卡 `website` 同品牌網域 →「直達銀行官網・ctbcbank.com」；其餘 →「前往 <完整網域>」。2026-11 只有約三分之一的卡走 Money101，**不要寫死成一句**
   - 桌機膠囊文字太長時換行（`overflow-wrap: anywhere`、圓角 28px，兩行時不變橄欖形），不截成「…」。實測 769px 最窄桌機版，最長的 16 字文字仍是一行
-- **返回鍵**：開啟時 `pushState`（網址不變）、`popstate` 關閉、按返回箭頭關閉時若這次 push 過就 `history.back()`（`_cdPushed`／`_cdExpectPop`，寫法照 `js/mappings-page.js`）。**embed 模式不 push**。關閉的兩條路徑共用 `showCardDetail` 內的 `closeModal`（embed 的 `pmc-detail-closed` 掛在那裡）。疊在選卡 modal／配卡組合頁上開啟時，網址沒變，返回只關詳情頁。`popstate` 監聽掛在 `DOMContentLoaded` 裡，因為 `tools/lib/merchant-cards.js` 的 vm 沙箱 `window` 沒有 `addEventListener`
+- **返回鍵**：開啟時 `pushState`（網址不變）、`popstate` 關閉、按返回箭頭關閉時若這次 push 過就 `history.back()`（`_cdPushed`／`_cdExpectPop`，寫法照 `js/mappings-page.js`）。**embed 模式不 push**。關閉的兩條路徑共用 `showCardDetail` 內的 `closeModal`（embed 的 `pmc-detail-closed` 掛在那裡）。疊在「我的信用卡」／配卡組合頁上開啟時，網址沒變，返回只關詳情頁。`popstate` 監聽掛在 `DOMContentLoaded` 裡，因為 `tools/lib/merchant-cards.js` 的 vm 沙箱 `window` 沒有 `addEventListener`
 - **近期異動**：「回饋」頁籤最上面一行通知（最新一筆日期＋文字＋「共 N 則」），點了展開完整清單；仍用 `textContent`。顯示用 `style.display = ''`（不是 `'block'`），桌機 CSS 對它設了 `display:contents`
 - **搜尋**：`filterCashbackItems` 仍過濾四區；「回饋」頁籤（指定通路／即將開始／一般）沒命中、領券區有命中時，顯示 `#cashback-search-hint` 一行可點的提示切到「領券・停車」。注意 `filterDetailCards` 會自動展開被截斷的通路清單，所以「Expedia」這種字可能同時命中回饋頁籤（CUBE 秋日遊的完整通路清單裡有它），不會出提示
 - **重繪同一張卡**（非 CUBE 切級別會重呼叫 `showCardDetail`）：`keepView` 保留目前頁籤與捲動位置；開新卡／換卡回到「回饋」頁籤最上面
@@ -368,7 +368,13 @@ Grep `titleParts`）：
 - 算法：全部放得下就不長鈕；否則二分搜尋最多能列幾個通路名（含「… 顯示全部N個」鈕算在三行內），至少留一個。通路完整清單記在元素的 JS 屬性 `_cdFull`（`strong._fullText` 是搜尋 `condenseMerchantList` 暫存的原文，優先取它），不放 data-* 屬性
 - 「顯示全部」走委派點擊 `cdToggleChannel`（行為同 `toggleMerchants`：展開成全文、鈕變「收起」，收起時重收），不再用 inline `onclick`；`toggleMerchants` 只剩排除卡用。條件「展開」只在真的被截斷時才長出來
 
-**計算條件列**（`#card-calc-cond`，index.html 在「指定通路回饋」`h4` 下；`updateCardCalcConditions(card)`）：分級卡才有；灰字「計算條件」＋各值灰底小標籤（級別；CUBE 另有發卡組織。「童樂匯」2026-11-20 起不顯示在這裡，站長決定）＋「變更 ›」小膠囊。值**讀個人設定欄位的目前值**（`#card-level-select`／`#cube-issuer-select`），不另存一份；`showCardDetail` 結尾、`updateCubeSpecialCashback`、發卡組織與童樂匯的 `onchange` 都會重呼叫，所以設定一改標籤即時更新。「變更」→ 手機 `selectCardDetailTab('set')`，桌機（個人設定常駐左欄）捲到左欄並聚焦級別下拉。搜尋中隱藏（`filterCashbackItems`）。⚠️ 不得為了這條新增 `saveCardLevel` 呼叫（鐵則 1）——這裡只讀不寫
+**級別列**（`#card-calc-cond`，舊稱「計算條件列」；`updateCardCalcConditions(card)`）：⚠️ 2026-11-24 改版（站長從兩輪選項頁選定「窗格標題列」）。
+- **位置**：`.cd-bar` 裡，近期異動通知列之後、搜尋框之前（舊位置在「指定通路回饋」`h4` 下，看起來只管指定通路；級別同時影響一般回饋）
+- **內容**：整列一個按鈕 `.cd-cc-btn`：「以下回饋依〔級別〕計算」＋右側「變更 ›」。用整句取代「計算條件」標籤，不需要另外的說明字。級別值 `.cd-cc-v` 用灰色虛線底線（同可點回饋率）。**只放級別**：CUBE 的發卡組織不帶入（站長 2026-11-24：目前沒有發卡組織專屬活動，以後有再說），「童樂匯」也不顯示（2026-11-20）
+- **外觀**：沒有框、沒有底色、下方一條細線，跟近期異動通知列同一套（手機整條橫跨、桌機內容寬）。否決過：灰字標籤＋灰底小標籤＋白膠囊拼在一起（雜亂、像突然冒出來）、白框或淺灰底提示條（跟回饋卡同一種 UI，會誤導）、併進搜尋列（像搜尋篩選條件）、就地下拉（已有個人設定頁）、淡藍資訊帶、放進藍色頁首
+- **「變更」與近期異動的「共 N 則」**（2026-11-24 站長）：都是灰色白底小膠囊（`.cd-pill`，跟條件列「展開」同一種），**緊跟在文字後面**、不推到最右邊；文字太長時文字先截成「…」，膠囊 `flex:none` 永遠看得到。「共 N 則」的箭頭是 `CD_CHEV_SVG`，展開時轉 180°（原本是藍字＋▲▼ 偽元素）
+- **搜尋中不隱藏**（舊版會藏）：它在搜尋框上方，藏起來會讓搜尋框在打字時往上跳
+- 值**讀 `#card-level-select` 的目前值**，不另存一份；`showCardDetail` 結尾與 `updateCubeSpecialCashback` 重呼叫。點了 → `cdGoToPersonalSettings()`（委派在 `setupCardDetailFit`，認 `.cd-cc-chg`）：手機 `selectCardDetailTab('set')`，桌機捲到左欄並聚焦級別下拉。非分級卡整列 `hidden`。⚠️ 不得為了這條新增 `saveCardLevel` 呼叫（鐵則 1）：這裡只讀不寫
 
 **搜尋**（`filterDetailCards`）：同方案卡以「列」為單位——命中的列留、沒命中的列藏，卡內全部列都沒命中整張藏；標題列（標題／註記／上限／期間）本身命中就整張的列都留（搜「慶生月」看得到整個方案）；清空全部恢復。其他卡（排除卡、領券、停車、說明）整張比對。自動展開被截斷的通路（`syncMerchantListsForSearch` 也認 `.cd-more`）、命中字高亮、只在領券區命中的提示（`#cashback-search-hint`）都照舊
 
@@ -387,7 +393,7 @@ Grep `titleParts`）：
 ### 個人設定：統一自動儲存＋常駐儲存狀態列＋兩組一欄一列
 
 **結構**（`index.html` 的 `#card-personal-section` 註解有全圖；命名 `cd-` 前綴）：`h4.cd-set-h`「個人設定」（只在桌機左欄顯示，手機本身就是頁籤）→ 儲存狀態列 `#cd-save-status` → `#cube-level-section`（分級卡才有的「計算條件」組，`showCardDetail()` 注入）→「我的紀錄」組（靜態標記）→ 灰字「所有卡片的設定可以在「我的信用卡」一次看。」（2026-11-22 起是新文字，見 1q）。⚠️ 2026-11-22 起這一整區也是「我的信用卡」單卡面板的編輯介面（同一份 DOM 搬過去，見第 5 節），填值與接線在 `renderCardPersonalSettings()`、不在 `showCardDetail()` 裡；控制項 CSS 掛 `#card-personal-section`（不是 `#card-detail-modal`）。每組＝`.cd-set-sec`（標題＋灰字副標）＋`.cd-set-box`（白底灰框盒子，內含多列 `.cd-st-r`）。一列＝標籤左 `.cd-st-l`／控制項右 `.cd-st-c`／說明小字 `.cd-st-s`（下一行、跨兩欄，空的不佔位）。下拉 `.cd-st-sel` 與輸入 `.cd-st-inp` 同高 36px、寬 132px、靠右、同框色；筆記是整列寬的 `textarea.cd-st-ta`。列由 `cdSettingRowHtml(labelHtml, controlHtml, subText)` 組（`js/card-detail.js`）。
-- **兩組**：「計算條件」（2026-11-23 起不顯示小標，只有一行灰字說明「搜尋結果將依照以下條件顯示」）＝選擇級別（標籤後面跟「i」說明窗按鈕）、發卡組織、我的生日月份、我符合「童樂匯」權益（後三項只有 CUBE）；「我的紀錄」（副標：只有你看得到）＝我的額度、結帳日、繳款截止日（2026-11-22 補上，見第 5 節）、我已過免年費門檻（說明小字＝`feeWaiver` 原文，`#card-fee-waiver`）、我的筆記。非分級卡只有「我的紀錄」
+- **兩組**：「計算條件」（2026-11-23 起不顯示小標，只有一行灰字說明「首頁的查詢結果將依照以下條件顯示」（2026-11-24 前是「搜尋結果將依照以下條件顯示」））＝選擇級別（標籤後面跟「i」說明窗按鈕）、發卡組織、我的生日月份、我符合「童樂匯」權益（後三項只有 CUBE）；「我的紀錄」（副標：只有你看得到）＝我的額度、結帳日、繳款截止日（2026-11-22 補上，見第 5 節）、我已過免年費門檻（說明小字＝`feeWaiver` 原文，`#card-fee-waiver`）、我的筆記。非分級卡只有「我的紀錄」
 - **開關**：勾選一律是 `input type="checkbox" role="switch" class="cd-sw"`（`appearance:none` 畫外觀；id 不變、Tab 可聚焦、空白鍵切換、`:focus-visible` 有 2px 外框）。舊的 `.fee-waiver-checkbox`／`.checkmark` 已刪
 - **訪客的生日月份**仍是 disabled 下拉（只有「需先登入」一個選項）——一眼看出「這裡可以選，但要先登入」。文字別寫長：16px 下 132px 放不下「登入後即可設定」（會被截成「登入後即可設」）
 
@@ -445,6 +451,9 @@ Grep `titleParts`）：
 **自動化**：`card-detail-test.js` 的 390px 不變式多驗「有組成的回饋率是帶虛線的按鈕（aria、沒有圖示）、沒組成的是純文字、字重 800」；`card-settings-promo-test.js` 多了標題列／新文字檢查與 D 段桌機版面（1440×900、1100×800 取像素驗白欄、框線、右欄灰底、捲動右欄左欄不動、頁籤對齊）。基準（`baseline.json`／`card-detail-baseline.json`）**沒有重拍**：兩支測試抓的是文字欄位，計算機鈕與回饋率按鈕的差別不在文字裡，13 組＋33 張卡 × 2 日期逐字一致就是「回饋率、金額、上限、通路、條件文字完全沒變」的證據。
 
 - **桌機個人設定是一個區塊**（2026-11-23 站長：只用細線分段看起來零散）：`.cd-side #card-personal-section` 是淺灰底（#f9fafb）圓角面板，兩組設定是面板裡的白色小盒子；控制項 32px 高、120px 寬、字 14px。推翻 1q 節原本「左欄內不要白框、只用細線分段」那條。手機不變
+- **設定清單（2026-11-24 站長從選項頁選定，取代上面「控制項 32px 高、120px 寬」與當天稍早的「字級主次」）**：像手機「設定」App 的一張白色清單。標籤一般字重（手機 14px、≥769px 13px）；下拉／輸入框**沒有框**，右側灰字＋小箭頭（背景圖 SVG），滑過／聚焦淡灰底；下拉 `appearance:none`、寬度＝最長選項，輸入框 120px；列高手機 44px、≥769px 38px；開關 36×20。分級卡的兩個盒子接成一張清單（`#card-personal-section.cd-has-lv`，`renderCardPersonalSettings` 切），中間一條較深的線 #d9dce1。「我的額度」標籤改「我的額度（NT$）」，拿掉說明小字「單位 NT$。會計入刷卡小抄的額度合計」。詳情頁與「我的信用卡」單卡面板共用（樣式掛 `#card-personal-section`）。⚠️ 控制項不要用負 margin 對齊右緣：格線欄寬會跟著變窄，最長選項的最後一個字被切掉（2026-11-24 踩過）。**點下去之後也是清單的行為**（同日站長：第一版點了又出現舊的藍框＋光暈，很怪）：控制項聚焦時不畫框（`outline: none !important` 蓋過全站 `:focus-visible` 藍框），改成整列淡灰底（`.cd-st-r:has(...:focus)`）＋鍵盤／打字時左側 2px 藍線；額度輸入框打字時拿掉箭頭。整列可點：`setupCardSettingRowTap()`（`js/card-detail.js`，委派在 `#card-personal-section` 上、綁一次），點列上空白處或下拉的標籤＝聚焦控制項，下拉再 `showPicker()` 直接打開選單（不支援就只聚焦）
+- **手機輸入框 14px 靠 iOS 專用 viewport**：`index.html` `<head>` 的小 script 只在 iPhone／iPad（含自稱 MacIntel＋觸控的 iPadOS）把 viewport 改成加 `maximum-scale=1.0`，iOS Safari 就不會在聚焦小於 16px 的輸入框時自動放大；iOS 10 起使用者仍可雙指放大，所以沒有無障礙損失。Android 不加（它不會自動放大，加了反而鎖住雙指放大）。所以個人設定在手機可以用 `font-size: 14px !important` 蓋過檔尾全站 16px 規則。其他區塊仍是 16px，日後要縮也是同一個做法
+- **白欄漸層用 `background-attachment: local`（2026-11-24）**：原本 `scroll` 時，Chrome 把漸層的 100% 算成含捲軸的寬度，`.cd-layout` 置中卻用不含捲軸的寬度；視窗比 `--page-w` 寬、又有實體捲軸（Windows）時，白欄多出半條捲軸寬（約 8px）蓋進右欄灰底，左欄捲軸＋框線緊貼右欄內容（站長：「左邊空間好細」，縮到約 1200px 以下 gutter 為 0 時才正常）。headless Chromium 預設浮動捲軸重現不出來，驗證要 `chromium.launch({ignoreDefaultArgs:['--hide-scrollbars']})`＋視窗夠矮讓頁面能捲
 
 - **卡片用途 `#card-use-case` 是引言**（2026-11-23 站長從設計 4／4-A／4-B 選 4-B）：拿掉左側色條與半透明框（色條＋圓角框是範本樣式），中文引號「」用 CSS `::before/::after` 加上，下一行靠右小字署名 `#card-use-case-cite`「— 大師點評」。兩個節點由 `showCardDetail()` 一起設 `hidden`。手機白字在藍色頁首裡；桌機深灰字、引號品牌藍。/promos 單卡頁的卡片特色 2026-11-22 跟著改成同款引言（見 promos.md 第 7 節）；清單頁 modal 的 `.promo-feat-usage` 仍是舊的色條樣式
 
@@ -483,19 +492,26 @@ Grep `titleParts`）：
 - SEO：首頁 JSON-LD 有 `WebSite`（站名「信用卡回饋大師」）＋`Organization.logo`＝`assets/images/icon-pickmycard.png`（512 透明底主要版本），faq 的 publisher 同一張——**這個檔名／網址別改**，Google 是照網址抓品牌標誌；所有頁的 og:image 帶 `og:image:width/height/alt`；header／landing 的標誌 `<img>` 帶 width/height 屬性（只為寬高比，防版面跳動，實際大小仍由 CSS 高度決定）
 - 禁止：改傾角、拿掉間隙、換色、拉伸、加陰影、放在低對比底上（規範第 08 節）
 
-## 3. 選卡 modals（我的信用卡／管理加入比較的卡片）
+## 3. 選卡 modals（管理我的信用卡／管理加入比較的卡片／管理我的行動支付）
 
-- 共用渲染 `_renderCardSelectionModal(config)`——一份程式碼餵兩個 modal（不同 selectionId、tagFilterChipsId）
-- `.card-checkbox` 是 column flex：上排 checkbox+卡名+ⓘ，下排卡圖（左對齊卡名）
-- 卡名粗體只限 `#cards-selection`/`#owned-cards-selection` 的 `.card-checkbox-label`（不影響行動支付 modals 共用的同 class）
-- Grid：`repeat(auto-fit, minmax(200px, 1fr))`
+**2026-11-26 改版**（站長：手機直立空間要善用、比照最新 UI；從選項頁四種排法選 A「單欄清單列」）。舊版是兩欄大格＋卡名旁「ⓘ 詳情」鈕＋底部「已變更 N 張　取消　儲存設定」儲存列，第一張卡在手機視窗第 509px 才出現；改版後 390×844 第一個畫面完整看得到 10 張。
+
+- 共用渲染 `_renderCardSelectionModal(config)`——一份程式碼餵兩個選卡 modal（不同 selectionId、tagFilterChipsId）；行動支付是 `openManagePaymentsModal`（`js/levels-payments.js`）自己畫，但 DOM 與 class 相同。三個 `.modal-content` 都掛 `.sel-modal`，樣式在 `styles.css` 檔尾「選卡 modal」區塊
+- **仍是浮動視窗，不改全螢幕**（站長否決全螢幕：上一層「我的信用卡」是 modal，設定變全螢幕很怪）。手機（≤768px）高度從全站的 75dvh 放寬到 90dvh
+- **頂端固定 `.sel-top`**＝標題列（標題＋「儲存」`.sel-save`＋×）＋搜尋框，`position: sticky` 在 `.modal-content` 捲動容器頂端。**× 就是取消**：不存直接關（三個 modal 的「取消」鈕與 `#cancel-*-btn` 都拿掉了）
+- **「儲存」有改動才可按**：`updateSelectionDirtyState(selectionId)` 數「跟打開當下不同的勾選」，0 → `.sel-save` disabled（灰），≥1 → 藍色可按；有「已選 N」（`.sel-count`）時順便更新數字。比較基準在 `_renderCardSelectionModal` 存成 `cardsSelection._initialSelection`（只算現有資料裡的卡）、行動支付由 `openManagePaymentsModal` 設在 `#payments-selection`。勾選框的 change 會自動更新；**用程式改勾選的地方要自己呼叫它**（兩個「全選」、「套用我的信用卡」），新增這類按鈕時別漏。「已變更 N 張」說明已拿掉（站長 2026-11-26），別加回來；更早的上方儲存鈕（`#save-owned-cards-btn-top`、`#save-cards-btn-quick`）也別加回來。⚠️ 舊的 `#save-cards-btn`／`#save-payments-btn` id 藍底規則已刪，id 保留給 JS
+- **工具列 `.sel-tools`（不固定，會跟著捲走——站長要求篩選不要固定）**：前面是動作鈕 `.sel-chip`，後面是篩選標籤 `.tag-filter-chip`（`<button>`，`aria-pressed`），手機單行橫向滑動（不顯示捲軸），≥769px 換行（滑鼠不好橫向捲）。篩選標籤不再有收合鈕。工具列的動作鈕寫死在 HTML，`_renderCardSelectionModal` 每次只換掉 `.tag-filter-chip`
+  - 管理我的信用卡：**沒有「全選」**（沒有人持有全部的卡），改成「已選 N」`#owned-only-selected`，點了只看勾起來的卡（`aria-pressed`；每次打開回到看全部）
+  - 管理加入比較的卡片：「套用我的信用卡」`#apply-owned-cards-btn`（沒持有卡時 disabled）＋「全選／全不選」`#toggle-all-cards`
+  - 管理我的行動支付：只有「全選／取消全選」`#toggle-all-payments`，沒有篩選標籤
+- **清單列 `.sel-row`**：整列是 `<label class="card-checkbox sel-row">`，點哪裡都能勾＝小卡面 `.sel-face`（64px，8:5，`object-fit: contain`；缺圖 `.is-missing` 留空框、直式卡圖 `.is-portrait` 轉橫式）＋卡名 `.card-checkbox-label`（14.5px 粗體）＋圓形勾選 `input.sel-check`（`appearance: none`，勾了是藍底白勾）。input 是 label 的直接子層，`全選`／`套用` 的 `checkbox.parentElement.classList` 靠這個找到列。行動支付列沒有卡面。全站 `label { margin-bottom: 14px }` 要在 `.sel-row` 歸零。鍵盤：Tab 到勾選框、空白鍵切換，列有 `:has(.sel-check:focus-visible)` 外框
+- **沒有「ⓘ 詳情」鈕**（站長 2026-11-26 移除）：選卡 modal 裡開詳情頁的入口已不存在，要看詳情從搜尋結果或「我的信用卡」單卡面板進
+- **打開時已勾選的排最前面**（各自再照卡名排；行動支付照資料順序）。只在打開時排，勾選中不跳位
+- 清單 `grid-template-columns: repeat(auto-fill, minmax(280px, 1fr))`：660px 寬的「管理我的信用卡」桌機自動兩欄，500px 的另兩個與手機一欄
 - **Body scroll lock 是 refcount**（`bodyScrollLockDepth`）：疊層 modal 關掉上層不會誤放開捲動鎖。改 modal 開關邏輯時必須維持 disableBodyScroll/enableBodyScroll 成對呼叫
 
-- **「ⓘ 詳情」鈕全站只有一組樣式**（2026-11-16 站長要求一致化）：`.card-detail-peek-btn` 白底灰框膠囊、26px 高（桌機 ≥1025px 是 23px，縮小值在 styles.css 檔尾「結果卡次行按鈕」）。搜尋結果卡、領券卡、兩個選卡 modal、推薦活動 modal 的「卡片詳情」都吃同一條基底規則，**不要再依所在位置另開顏色或尺寸覆寫**（之前選卡 modal 是淺藍 22px、結果卡是白底 26px，同一顆鈕兩種長相）。推薦活動卡上的方形 ⓘ（`.spotlight-info-btn`，開的是活動詳情）站長裁定先維持現狀，不在此列
-- **手機版卡片勾選列**（2026-10-14）：≤768px 時「詳情」鈕換到卡名下一行（`.card-checkbox-row` flex-wrap，鈕縮排 22px 對齊卡名）——擠在旁邊會把卡名壓成一字一行
-- **儲存列：有改動才出現、固定在底部**（2026-11-22 站長要求，兩個選卡 modal 與「管理我的行動支付」都是；行動支付的儲存列 `data-unit="個"` →「已變更 N 個」，比較基準由 `openManagePaymentsModal` 設在 `#payments-selection`）：`.modal-footer.sel-footer`（「已變更 N 張　取消　儲存設定」）預設 `hidden`，`updateSelectionDirtyState(selectionId)` 數「跟打開當下不同的勾選」有幾張，0 就藏、≥1 就顯示；`position: sticky; bottom: 0` 黏在 `.modal-content` 捲動容器底部，不用上下捲去找。比較基準在 `_renderCardSelectionModal` 存成 `cardsSelection._initialSelection`（只算現有資料裡的卡）。勾選框的 change 會自動更新；**用程式改勾選的地方要自己呼叫它**（點卡圖、兩個「全選」、「套用我的信用卡選項」），新增這類按鈕時別漏。原本「全選」旁的上方儲存鈕（`#save-owned-cards-btn-top`、`#save-cards-btn-quick`）已拿掉，別加回來
+- **「ⓘ 詳情」鈕全站只有一組樣式**（2026-11-16 站長要求一致化）：`.card-detail-peek-btn` 白底灰框膠囊、26px 高（桌機 ≥1025px 是 23px，縮小值在 styles.css 檔尾「結果卡次行按鈕」）。搜尋結果卡、領券卡、推薦活動 modal 的「卡片詳情」都吃同一條基底規則，**不要再依所在位置另開顏色或尺寸覆寫**。推薦活動卡上的方形 ⓘ（`.spotlight-info-btn`，開的是活動詳情）站長裁定先維持現狀，不在此列
 - **「管理我的信用卡」與「我的信用卡」同寬 660px**（2026-11-22）：前者疊在後者上面，寬度不同時桌機會從左右露出後面那層
-- **「全選／全不選」鈕**（`.toggle-all-btn`）任何寬度都一行（nowrap＋不縮），由搜尋框縮（`.modal-controls` 子層 min-width:0）
 - **詳情頁卡片標籤**（`.card-tags-container`）2026-10-14 起先用 CSS 藏起來（`#card-detail-modal .card-tags-container`），`renderCardTags` 程式保留
 - **所有 modal 每次打開都從最上方**（2026-10-14，`setupModalScrollReset`，`js/core-utils.js`）：MutationObserver 看 `.modal` 由關變開的那一刻，把 modal 與裡面捲過的區塊歸零；新 modal 只要掛 `.modal` class 就自動適用。開啟後才捲到指定區塊的功能（`openCardDetailAtChangelog` 等）都在下一幀才捲，不受影響。測試在 `merchant-suggest-test.js`
 
@@ -505,9 +521,9 @@ Grep `titleParts`）：
 
 **位置（重要）**：`#spotlight-section` 不在 `<main>` 內，是 `.container` 直系子節點、緊接 `.app-layout` 之後——跨 sidebar+main 兩欄的全寬橫帶，位於所有搜尋結果之下。**例外（2026-11-16，桌機空狀態）**：≥1025px 且畫面上沒有任何搜尋結果時，`placeSpotlightSection()`（`js/home-ui.js`）把同一個節點搬進 `<main>` 的 `#spotlight-empty-slot`（搜尋框正下方，加 class `in-main`）；按下計算的當下同步搬回原位（`beginSpotlightCalc()`，由 `calculateCashback()` 呼叫——不能等結果出現才搬，會讓 `displayResults()` 的捲動捲過頭），結果收起時由 MutationObserver 搬回主欄。新增結果區塊時放在 `#view-search` 底下當直系 `<section>` 並用 inline `display` 開關，這套判斷才認得到。`box-sizing: border-box; width: 100%; padding: 24px 30px 30px`（2026-09-03 拿掉 `border-top`：站長認為 main 與推薦活動之間不需要分隔線）。
 
-**資料**：Google Sheets `Highlights` 工作表 → `cardsData.spotlights`。欄位：merchant, rate(數字), description, card_name, card_id, order(數字), active(布林), featured(布林，2026-09-03 新增；**前端不讀**——主打卡程式 2026-10-02 已移除，見下方「版位與分頁」)。
+**資料**：Google Sheets `Highlights` 工作表 → `cardsData.spotlights`。欄位：merchant, rate(數字), description, card_name, card_id, order(選填，1–3＝置頂), active(布林), featured(布林，2026-09-03 新增；**前端不讀**——主打卡程式 2026-10-02 已移除，見下方「版位與分頁」)。
 
-**order 防呆（2026-10-11，只警告不擋）**：前端依 `order` 排序（`js/home-ui.js renderSpotlights`），重複時同號依試算表列順序、0／空白被當 999 排最後。匯出前（`validateSpotlightOrder_`，`cards-export.gs`）與 `tools/check-spotlights.js`（preflight 4c）都只對 active 的列提醒，規則兩邊一致；前端不改排序。
+**排序：置頂＋隨機（2026-11-24 站長要求，取代原本的純 order 排序）**：`order` 是**選填的置頂**。填 1–3 的照號碼排最前面（同號依試算表列順序）；空白、0、其他值每次開頁隨機排（`orderSpotlights()`，`js/home-ui.js`）。都不填＝全部隨機。隨機鍵每則活動整個頁面只抽一次（`spotlightShuffleKeys`）：`showToolSections()` 在登入／登出時會再呼叫 `renderSpotlights()`，每次重洗的話正在看的輪播會整個換掉。防呆只警告不擋：匯出前（`validateSpotlightOrder_`，`cards-export.gs`）與 `tools/check-spotlights.js`（preflight 4c）只對 active 的列提醒「填了 1–3 以外的值」與「置頂號碼重複」，規則三處一致。
 
 **Highlights 只存「編輯決定」（2026-09-30 起）**：`cap`／`deadline`／`category` 三欄已從工作表刪除——它們與卡片真實資料重複，實測 20 則有 2 則上限、3 則期限對不上。現在：
 - **`rate` 是選擇器**：`resolveSpotlightPick(item, card)` 把「活動 × 級別」逐一試算，取回饋率等於 rate 的組合（多個相等取上限最大）。它同時表達站長選的級別（分級卡有時推中間、有時推最高）與活動（同通路多個活動時，例如夢時代 3%/7%/11%/7%）。**不能改成 level 欄**——level 表達不了「選哪個活動」。
@@ -533,11 +549,17 @@ Grep `titleParts`）：
 - 欄數與每頁張數：**手機（≤768px）2 欄 4 則、平板（769–1024px）3 欄 3 則、桌機（≥1025px）4 欄 4 則**。⚠️ `js/home-ui.js` 的 `spotlightLayout()` 與 `styles.css` 的 `.spotlight-track` **斷點（768 / 1024）必須一致**，否則會出現填不滿的半排。
 - 分頁不是用 index 除法算的：`buildSpotlightPages()` 先建出 `spotlightPages`（每頁一個 `spotlightItems` 切片），`renderSpotlightPage()` 只負責畫。跨斷點 resize 時 `setupSpotlightResizeReflow()` 會重建分頁並重畫圓點與箭頭。
 - **主打卡（`.is-feature` 大卡／`.is-mini` 小格）已移除**：2026-09-03 停用（主打卡用完之後的頁面沒有主打位，翻頁時卡片形狀不同、看起來很亂），2026-10-02 站長確認不再使用，程式與樣式全部刪除；每頁一律是同樣的直式卡。要考古看 commit「完全移除停用中的主打卡版位程式」。
-- **純手動換頁**（左右箭頭＋頁碼圓點＋手機左右滑動 `setupSpotlightSwipe`）——2026-07-27 移除自動輪播；依 order 升冪，**不限筆數**（2026-08-16 拿掉原本的 `SPOTLIGHT_MAX = 12`；筆數多寡改由 Sheets 端 `active` 控制，圓點列已 `flex-wrap` 防爆版）；`active===false` 不顯示；單頁時自動隱藏按鈕與圓點；顯示時機跟著 `showToolSections()`/`hideToolSections()`。
+- **純手動換頁**（左右箭頭＋頁碼圓點＋手機左右滑動 `setupSpotlightSwipe`）——2026-07-27 移除自動輪播；order 1–3 置頂、其餘隨機（見上方「排序」），**不限筆數**（2026-08-16 拿掉原本的 `SPOTLIGHT_MAX = 12`；筆數多寡改由 Sheets 端 `active` 控制，圓點列已 `flex-wrap` 防爆版）；`active===false` 不顯示；單頁時自動隱藏按鈕與圓點；顯示時機跟著 `showToolSections()`/`hideToolSections()`。
 
 **modal 最下面的「新戶」連結**（2026-11-22，站長從多輪示意選定：Uber／Klook 式綠色小標籤、放在 Amazon 信用卡優惠列的位置；否決過色塊框、膠囊、小卡、票券等）：`buildSpotlightPromoLink(card)`（`js/home-ui.js`）在 modal 內文最後接一顆膠囊連結，連到 `/promos/<id>`（同分頁開啟）。**外觀比照詳情頁手機申辦膠囊 `.cd-fab`**（站長 2026-11-22 最後定案）：白底黃框、共用 `.cd-gift` 黃色禮物圓圈與 `.cd-apply-btn` 黃色按鈕「看活動」，第一行「{類型} **{金額／回饋率／N 選 1}**」、第二行灰字「（共 N 檔）新戶活動・至 M/D」；不浮動。只在這張卡有進行中的新戶活動、id 合法（同 `pmcCardPagePath_` 規則＝單卡頁存在）、使用者沒持有這張卡時出現。文字規則同詳情頁申辦膠囊。樣式 `styles.css` 的 `.spotlight-promo-*`。⚠️ 這條連結只在打開 modal 後才存在，對 Google 爬取沒有幫助，用途是讓使用者發現單卡頁。站長 2026-11-22：商家頁**不要**加新戶活動連結。GA4：`button_click`，`button_type = spotlight_promo`（2026-11-23 起，帶 card_id／card_name／merchant）。
 
 **modal header 的「立即申辦」已移除**（2026-11-23，站長看 `GA4_按鈕點擊` 決定）：原本 ⓘ 旁邊有一顆 `.spotlight-apply-cta-btn`（`spotlight_apply`），06/07～11/21 共 168 天只有 15 次點擊、10 月起佔全站申辦點擊 2%。現在 header 只剩 ⓘ；申辦入口＝上面的新戶膠囊（只在有新戶活動、未持卡時出現）與 ⓘ 卡片詳情頁的申辦鈕。要加回來之前先看 `spotlight_promo` 的量。
+
+**modal 版面（2026-11-24 改版，站長從選項頁選「一句話摘要＋清單」，否決「詳情頁回饋卡縮小版」「重點數字置頂＋底部面板」）**：標題 `#spotlight-modal-title`＝Highlights 編輯文字 `item.description`（沒寫退回「{通路} 刷 {卡名}」；之前標題是卡名、編輯文字在內文第一行）。標題下一列卡片 `#spotlight-modal-actions.sp-card`（靜態在 index.html）：卡圖 `.sp-thumb`（缺圖 onerror 隱藏）＋卡名＋「看完整回饋與權益 ›」。內文每個活動＝黑色大字回饋率 `.sp-rate`（不加虛線底線：網站上虛線＝可點看試算，這裡沒有）＋清單列 `spRow()`（適用通路／回饋上限／活動期間／條件，標籤左值右、細線分隔，同個人設定「設定清單」；舊的灰底資訊框 `.spotlight-modal-info` 已刪）。適用通路 3 行、條件 2 行收合，溢出才出現灰色「展開」膠囊 `.sp-more`（`spClamp()`＋`setupSpotlightActItemsToggle`，modal 顯示後才量）。最下面新戶膠囊不變
+
+**header 的卡片詳情入口改成文字連結「看完整回饋與權益」**（2026-11-24 站長）：`a.spotlight-carddetail-btn`，href＝深連結 `/?start&card=<id>`（新分頁開、複製連結都正確），站內一般點擊在 `openSpotlightModal` 攔下來直接 `showCardDetail()`，**不跳轉網址、不重新載入**；Ctrl／Cmd／Shift／中鍵照瀏覽器原本行為。原本的 ⓘ（`.card-detail-peek-btn`）已拿掉，所以全站 `.card-detail-peek-btn` 委派不會碰到它。
+
+**持卡人不顯示新戶膠囊／申辦鈕，只對已登入帳號生效**（2026-11-24 站長）：`hidesNewCustomerPromoFor(cardId)`（`js/core-utils.js`）＝已登入且 `myOwnedCards` 有這張卡。訪客在「我的信用卡」勾的卡只影響查詢結果（`js/results-display.js` 搜尋結果的新戶活動區仍排除持有卡），不藏推薦活動 modal 的新戶膠囊（`buildSpotlightPromoLink`）與詳情頁申辦鈕（`refreshCardDetailApply`）。站長回報「台新 Richart 推薦活動沒有新戶按鈕」就是這條：資料（保險新戶回饋加碼到 12/31）沒問題，是持卡清單有勾 Richart
 
 **兩個動作**：
 - **「帶入查詢」**（`compareSpotlightMerchant(merchant, { fillOnly: true })`）：**只把商家帶進搜尋框、補上預設金額、捲回搜尋框，不自動計算**（2026-09-03 改；原本叫「比較這個通路 →」且點了就算完並捲到結果，站長依 GA4 使用情況判斷「直接跳到結果很不直觀，會迷失」）。merchant 完全等於某快捷搜尋 displayName（如 `所有加油站`）→ 走 `handleQuickSearch`（多關鍵詞；協助輸入型如 LinePay 在裡面會轉成打字，見第 7 節）；否則當一般單一商家搜尋。⚠️ merchant 一律是單一搜尋詞，不支援多商家字串。
@@ -545,7 +567,7 @@ Grep `titleParts`）：
   - ⚠️ **`fillOnly` 以外的呼叫端維持自動計算**：商家落地頁的 `?merchant=` 深連結（`{ noScroll: true }`）走的是同一支函數，那個情境使用者從外部連結進來、本來就預期看到結果。要改自動計算行為前先確認是哪一條路徑。
   - 🔴 **自動計算的範圍屬產品決策，要復原或擴大一律先問用戶**（沿用 2026-07-12 起的產品決策：計算由用戶按「計算」觸發，快捷搜尋按鈕與 `handleQuickSearch` 只填入關鍵詞不自動計算）。2026-09-03 把推薦活動這條路徑從「自動計算」改成「只帶入」也是站長決定的，不是實作方自行判斷——這條規則沒有因為那次改動而失效。
   - **class 名稱刻意不改**（仍是 `.spotlight-compare-btn`），GA4 的 `button_click` / `button_type: spotlight_compare` 事件才能延續、比對得出改版前後的差異。
-- **ⓘ「活動詳情」**（`openSpotlightModal`）：顯示**卡片的真實活動**（不是 sheet 編輯文字）——用 card_id 找卡，`findSpotlightCardActivities(card, merchant)` 從 `card._itemsIndex` 找涵蓋該 merchant 的 cashbackRate；關鍵字來源：merchant 對到快捷 displayName 時用該選項 merchants，否則用 merchant 本身；先精確比對再退子字串。顯示真實 rate/cap/period/conditions/items；placeholder 用 parseCashbackRateSync/parseCashbackCap 解析；**分級卡的級別（2026-09-30 起）＝`resolveSpotlightPick` 選中的級別**（所有活動都用同一個級別解析），對不到才退回第一個級別，且回饋率旁標「(級別名)」（活動 rate/cap 含 placeholder 才標）；選中的活動排第一個，與小卡數字對應。**找不到活動 → 退回 sheet 編輯文字**。⚠️ 只比對 cashbackRates，通路在 specialItems 的分級卡會退回編輯文字。modal 內唯一動作按鈕是「馬上辦卡」（來自 `cardsData.cardApplyCtas[card_id]`，無連結不顯示）。
+- **ⓘ「活動詳情」**（`openSpotlightModal`）：顯示**卡片的真實活動**（不是 sheet 編輯文字）——用 card_id 找卡，`findSpotlightCardActivities(card, merchant)` 從 `card._itemsIndex` 找涵蓋該 merchant 的 cashbackRate；關鍵字來源：merchant 對到快捷 displayName 時用該選項 merchants，否則用 merchant 本身；先精確比對再退子字串。顯示真實 rate/cap/period/conditions/items；placeholder 用 parseCashbackRateSync/parseCashbackCap 解析；**分級卡的級別（2026-09-30 起）＝`resolveSpotlightPick` 選中的級別**（所有活動都用同一個級別解析），對不到才退回第一個級別，且回饋率旁標「(級別名)」（活動 rate/cap 含 placeholder 才標）；選中的活動排第一個，與小卡數字對應。**找不到活動 → 退回 sheet 編輯文字**。modal 內唯一動作按鈕是「馬上辦卡」（來自 `cardsData.cardApplyCtas[card_id]`，無連結不顯示）。
 
 - **代替用戶選級別來顯示時，不能預設取第一個級別**（`Object.keys(levelSettings)[0]` 常是最低級）：用手上已知的目標值（sheet rate）反推，`resolveSpotlightPick` 就是這樣做；只顯示、絕不存回（鐵則 1）。2026-09-30 ⓘ 活動詳情曾因此把玉山 Uni 支付寶的 4.5% 顯示成 3%
 - **sheet 編輯欄位與卡片真實資料描述同一件事時，顯示以真實資料為準**：期限因此改由 `resolveSpotlightDeadline()` 從活動 `periodEnd` 取（2026-09-02 時 6/20 則期限對不上，3 則已過期）
@@ -591,7 +613,7 @@ Grep `titleParts`）：
 - 直式卡圖自動偵測（naturalHeight > naturalWidth）旋轉為橫式（`.ow-portrait`）；缺圖顯示卡名（`.ow-noimg`）。單卡面板的卡面同樣處理
 - 已否決、勿回退：錢包堆疊與堆疊動畫、不顯示卡名的一覽、皮革框／毛玻璃／漸層背景、藍膠囊卡數、標題旁只有圖示的齒輪鈕、「這頁唯讀／點卡片開詳情頁」（2026-11-22 推翻）
 
-**驗證**：`node tools/regression/owned-cards-panel-test.js`（47 項，含第 3 節的選卡／行動支付儲存列：面板開關與搬動、詳情頁不被彈出、樣式一致、日期存取與欄位對應、雲端失敗紅字、鐵則 1、筆記離開即存、桌機寬度）。
+**驗證**：`node tools/regression/owned-cards-panel-test.js`（56 項，含第 3 節三個選卡 modal 的標題列儲存、清單列、已選 N、篩選與 390px 版面：面板開關與搬動、詳情頁不被彈出、樣式一致、日期存取與欄位對應、雲端失敗紅字、鐵則 1、筆記離開即存、桌機寬度）。
 
 ## 6. 我的額度（creditLimit，2026-07-07 新增）
 
@@ -617,7 +639,7 @@ Grep `titleParts`）：
 - **Search Hints**（`checkAndShowSearchHint()`，打字時依整個輸入詞查 `cardsData.searchHints`）：有文案就顯示，建議詞選填（沒有建議詞時只顯示文案，`.search-hint-message-only`，2026-10-08）。文案必填由 Apps Script 保證（見 data-pipeline.md 第 2 節 Search Hints），前端不做預設句。文案與建議詞都經 escapeHtml，建議詞走 `data-suggestion`
 - 零結果提示 `#exact-search-empty-hint`（「無完全一致項目，可取消勾選看相近結果」）：只在「勾選＋放寬後有結果」時顯示；輸入清空、匹配成功、快捷搜尋都會清掉
 
-- **輸入建議下拉選單**（2026-10-14 站長要求，`setupMerchantSuggest()`／`getMerchantSuggestions()`，`js/search-match.js`）：打第 1 個字就列出資料裡**真的存在**的名稱——快捷選項名稱、指定通路商家（cashbackRates／specialItems／generalItems／領券商家）、一般消費排除項目。目的：用戶不知道銀行怎麼命名（打「罰」→ 交通罰單、違規罰鍰…）。規則：子字串命中、開頭相符排前、同級短的在前、最多 8 筆；**不標類別**（站長決定）；命中字加粗。點選＝替用戶打好（走 `handleMerchantInput`），快捷選項走 `handleQuickSearch`，**不自動計算**（同快捷搜尋產品決策）。鍵盤 ↑↓／Enter／Esc；沒選建議直接 Enter 照常計算。**第一行固定是「搜尋「用戶打的字」」**（2026-10-17 站長要求，`.merchant-suggest-query`）：讓用戶知道直接搜自己打的也可以，點它／↓＋Enter＝照打的字計算；沒有任何建議時整個選單不出。中文輸入法選字中不更新。名稱表在 cardsData 或 quickSearchOptions 換了才重建。測試：`node tools/regression/merchant-suggest-test.js`
+- **輸入建議下拉選單**（2026-10-14 站長要求，`setupMerchantSuggest()`／`getMerchantSuggestions()`，`js/search-match.js`）：打第 1 個字就列出資料裡**真的存在**的名稱——快捷選項名稱、指定通路商家（cashbackRates／領券商家）、一般消費排除項目。目的：用戶不知道銀行怎麼命名（打「罰」→ 交通罰單、違規罰鍰…）。規則：子字串命中、開頭相符排前、同級短的在前、最多 8 筆；**不標類別**（站長決定）；命中字加粗。點選＝替用戶打好（走 `handleMerchantInput`），快捷選項走 `handleQuickSearch`，**不自動計算**（同快捷搜尋產品決策）。鍵盤 ↑↓／Enter／Esc；沒選建議直接 Enter 照常計算。**第一行固定是「搜尋「用戶打的字」」**（2026-10-17 站長要求，`.merchant-suggest-query`）：讓用戶知道直接搜自己打的也可以，點它／↓＋Enter＝照打的字計算；沒有任何建議時整個選單不出。中文輸入法選字中不更新。名稱表在 cardsData 或 quickSearchOptions 換了才重建。測試：`node tools/regression/merchant-suggest-test.js`
 
 ## 8. 「我的配卡組合」完整頁面「刷卡小抄」（2026-09-28 由 modal 改版；舊 modal 設計見 `docs/archive/ui-display.md-2026-09-28.bak`）
 
@@ -625,8 +647,8 @@ Grep `titleParts`）：
 **版面（2026-09-29 第三版）**：頁面說明＝三步驟說明卡 `.mp-intro .mp-steps`。桌機＝左欄 250px 常駐（`.mp-actions`：商家數、「編輯」、「存成圖片」；按編輯後提示與設定也出現在左欄）＋右欄 460px（搜尋、小抄），說明卡與兩欄同寬 738px 一起置中；按編輯時小抄不跳位置；小抄下方不放存成圖片。手機＝`.mp-side/.mp-main` 用 `display: contents` 攤平，用 CSS `order` 排成：按鈕列 → 搜尋 → 提示 → 設定（灰底卡片）→ 小抄 → 商家數（靠右，`#mp-count-m`）。商家數有兩個元素：`#mp-count` 在按鈕卡片裡只給桌機左欄顯示、`#mp-count-m` 在小抄下方只給手機顯示，JS 同時寫兩個（2026-09-30）。
 
 **2026-09-30 調整**（站長要求）：①小抄上方兩顆鈕 `.mp-actions`＝「存成圖片」（`.mp-act-save`，下方小字「進入存圖編輯器」）＋「編輯本頁」（下方小字「只編輯本頁顯示的小抄」），小字放在按鈕下方（`.mp-act-note`）；小抄下方的存成圖片鈕（原 `#mp-savebar`）已移除。②**商家名稱與標題只有編輯模式才能點**：非編輯時是 `<span>`、沒有鉛筆；編輯中才是 `<button>`＋鉛筆。③搜尋框 `.mp-search` 左側放大鏡＝與 `.cashback-search-input` 同一個 SVG（用 `background-image`；同一條規則的底色**必須寫 `background-color`**，寫 `background:` 簡寫會把圖示蓋掉）。④說明卡的三步驟 `#mp-steps` 預設收合，由 `#mp-intro-toggle`「使用方法」展開。
-**上線告知（2026-09-30，舊「我的配卡組合」下架）**：①頁面最上方 `#mp-moved-note` 一行備註（所有人都看得到；收據小字風格：上下虛線、置中等寬字）；②一次性提示 `mpShowMovedHint()`：登入後 1.2 秒在頁籤下方冒出黑色氣泡「原『我的配卡組合』搬到這裡了」（6 秒、捲動、點畫面任何地方或 × 就關）；每個瀏覽器 2 次（`localStorage.mpMovedHintCount`，不含 uid、登出不清）。曾做過「按鈕飛進頁籤」動畫，站長 2026-09-30 決定拿掉，只留氣泡。③「新功能 Beta」標籤（頁籤角標＋說明卡底部「最後測試中，遇到問題請回報給我們」）**已於 2026-10-14 Beta 結束移除**（`.mp-beta`／`.mp-beta-note`／`#mp-feedback-btn` 與其 CSS、`MP.pendingFeedback` 全刪；回報入口只剩頭像選單）。提示氣泡會等其他 modal 關掉才出現，氣泡不擋點擊（pointer-events: none，只有 × 可按）。改版告知可在幾週後移除。回歸測試用 `?hinttest` 以外的網址都預設計數＝2，避免氣泡擋點擊。
-**編輯模式**（`MP.editing`，2026-09-28 站長要求）：預設只顯示說明 → 搜尋框（含 ✕）＋右側「編輯」鈕（同一列 `.mp-searchrow`）→ 乾淨的小抄 → 存成圖片。「顯示等級／方案」勾選常駐在設定裡（`mpLabelsChk()`），雙欄時變灰不可勾（不改存的值）。按「編輯」（變「完成」）才出現：提示列（點商家名稱改名・點卡圖看詳情・自訂時拖曳）、工具列（排列／字級／版面／顯示等級；「更新活動」2026-09-30 起移到小抄右上角常駐）、⋮⋮ 拖曳把手、「刪除全部失效活動」。桌機：平常小抄單欄 460px 置中；編輯中左邊多一欄 300px 設定（`.mp-layout.editing`）。點卡圖在非編輯時也能用；點商家名稱改名、點標題改標題只在編輯中（2026-09-30 起）。
+**上線告知（2026-09-30，舊「我的配卡組合」下架）**：①頁面最上方的改版備註 `#mp-moved-note` 與②登入後的一次性氣泡 `mpShowMovedHint()`（`localStorage.mpMovedHintCount`）已於 2026-11-17 移除（站長：介面後來大改，這則告知早已不適用；用戶瀏覽器裡殘留的 `mpMovedHintCount` 不含個資、不用清）。③「新功能 Beta」標籤（頁籤角標＋說明卡底部「最後測試中，遇到問題請回報給我們」）**已於 2026-10-14 Beta 結束移除**（`.mp-beta`／`.mp-beta-note`／`#mp-feedback-btn` 與其 CSS、`MP.pendingFeedback` 全刪；回報入口只剩頭像選單）。提示氣泡會等其他 modal 關掉才出現，氣泡不擋點擊（pointer-events: none，只有 × 可按）。改版告知可在幾週後移除。回歸測試用 `?hinttest` 以外的網址都預設計數＝2，避免氣泡擋點擊。
+**編輯模式**（`MP.editing`，2026-09-28 站長要求）：預設只顯示說明 → 搜尋框（含 ✕）＋右側「編輯」鈕（現況：`.mp-edit-btn` 與存圖鈕同在 `.mp-actions` 列，搜尋框是獨立的 `.mp-searchbox`，已沒有 `.mp-searchrow`）→ 乾淨的小抄 → 存成圖片。「顯示等級／方案」勾選常駐在設定裡（`mpLabelsChk()`），雙欄時變灰不可勾（不改存的值）。按「編輯」（變「完成」）才出現：提示列（點商家名稱改名・點卡圖看詳情・自訂時拖曳）、工具列（排列／字級／版面／顯示等級；「更新活動」2026-09-30 起移到小抄右上角常駐）、⋮⋮ 拖曳把手、「刪除全部失效活動」。桌機：平常小抄單欄 460px 置中；編輯中左邊多一欄 300px 設定（`.mp-layout.editing`）。點卡圖在非編輯時也能用；點商家名稱改名、點標題改標題只在編輯中（2026-09-30 起）。
 **未登入**（2026-10-14 改版，站長要求）：小抄**照常可用**——搜尋結果「加到我的小抄」直接加入、可排列／改名／改標題／存圖，清單存本機訪客 key `spendingMappings`（`saveSpendingMappings()` 未登入分支），自訂名稱／標題存 `merchantAliases_guest`／`mappingsTitle_guest`（`mpAliasesKey()`/`mpTitleKey()`）。唯一差別：版面上方一句提示 `#mp-guest-note`（「登入後，小抄內容會儲存到帳號，下次回來就可以一鍵更新小抄裡的活動！」，「登入」可點開登入視窗），且不顯示「更新活動」。登入時由 `absorbGuestPersonalData()` **合併**進帳號（見 storage-and-security.md 第 4 節）。舊的範例清單（`mpBuildDemo`）、「登入解鎖此功能」框、「範例」標籤已整套移除。
 **搜尋結果的按鈕**（`.pin-btn`，程式名稱沿用 pin）：文字「加到我的配卡」／已加入「已加到我的配卡」（CSS `::after`），琥珀配色不變，圖示＝分頁上同一個收據圖示；提示「已加到我的配卡組合 ✓」／「已從我的配卡組合移除」；未登入也能直接加入（存本機）。登入／登出完成後 `refreshMappingsEntry()` 更新狀態、網址是 `/mappings` 時開頁。
 
@@ -718,6 +740,20 @@ Grep `titleParts`）：
 
 **整頁背景**
 - 改整頁背景前，先確認 `.container` 之外還有哪些元素（頁尾、警語列）靠 body 的底色撐對比（2026-09-03 頁尾社群鈕是白字白框，body 洗白後整組消失）。當時的「灰漸層要留著」已被 2026-11-16 全幅改版取代，現況見 1l
+
+## 13. 文字連結規則（2026-11-29 站長定案「B 案＋#1d4ed8」）
+
+全站盤點過一輪（45 種寫法、7 種顏色、4 種「前往」箭頭）後統一。按鈕、頁首白字導覽、回饋率的試算虛線不在這套規則內。
+
+- **顏色**：`--ui-link`（#1d4ed8）；hover `--ui-link-hover`（#1e3a8a）。低調連結（麵包屑、頁尾法律連結）用 `--ui-link-quiet`（#6b7280）／hover `--ui-link-quiet-hover`（#374151）。藍底上（手機詳情頁摘要的「信用卡官網 ↗」）一律白字。
+  - 為什麼不用 `--ui-brand-bright`（#2563eb）：通路字是 #3b82f6 粗體（2026-11-29 同日統一），兩個藍太近；#1d4ed8 加上底線才分得開。
+- **底線**：所有文字連結**常駐底線**（1px、`text-underline-offset: 3px`）；hover 顏色深一階＋底線加粗到 2px。站長看過「只有內文才有底線」（A 案）和「深藍 #1e40af」（C 案）的並排比較，選了常駐底線。
+- **箭頭（內外站靠箭頭分）**：`›` 站內前往（另一頁或另一個畫面）；`↗` 站外，**一律 `target="_blank"`**；`↓` 頁內跳轉。句子裡的站內連結不加箭頭；句子裡的站外連結照樣加 ↗。
+  - 資料寫的 HTML（商家頁 `.mc-body`／`.mc-seo-footer`、公告全文、FAQ 答案）沒辦法逐條加箭頭：CSS 用 `a[href^="http"]:not([href*="pickmycard.app"])::after` 自動補 ↗（styles.css 最後一段、faq.css）；公告的站外連結由 `showAnnouncementModal()` 補 `target="_blank"`。FAQ 交叉連結 `.faq-link`（`href="#faq-N"`）是頁內跳轉，補 ↓。
+  - 銀行官方登錄連結（`renderRegisterLinkLine()`）原本是方框外連 SVG，改成文字 ↗；「Shopback →」「LINE 購物 →」改 ↗；商家頁「推薦比較」列的 → 改 ›（`tools/build-merchant-pages.js`）。
+- **開新分頁**：站外一律開。頁尾法律連結全站都開（站長 2026-11-29：首頁、FAQ、商家頁、promos、單卡頁、隱私權、使用須知、landing 一致）。
+- **例外（刻意保留）**：/promos 的卡名連結 `.promo-card-name-link` 與「活動詳情 ↓」維持黑字（那頁有自己的配色、卡名當標題用，全變藍會一片藍；站長 2026-11-29 同意）。停車「點擊查看 ↓」在部分符合／不符合時跟著該行文字變灰／變紅。
+- **不載入 styles.css 的頁面**（promos.css、landing.css）沒有 `--ui-link*` token，寫死同值並在註解標「= styles.css --ui-link」；改 token 時這兩檔要一起改。
 
 ## 教訓記錄
 

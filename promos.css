@@ -511,13 +511,15 @@ a {
 /* 2026-09-02：#9ca3af 在白底只有 2.6:1，未達 WCAG AA 的 4.5:1；
    改用全站既有的 #6b7280（4.8:1），hover 再深一階。 */
 .promos-breadcrumb a {
-  color: #6b7280;
-  text-decoration: none;
+  color: #6b7280;   /* = styles.css --ui-link-quiet（promos 不載入 styles.css） */
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .promos-breadcrumb a:hover {
   color: #374151;
-  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .promos-breadcrumb [aria-current="page"] {
@@ -1409,15 +1411,15 @@ a {
 }
 
 .footer-legal a {
-  color: #1f2937;
+  color: #6b7280;   /* = styles.css --ui-link-quiet */
   text-decoration: underline;
-  text-decoration-color: rgba(31, 41, 55, 0.35);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
 .footer-legal a:hover {
-  color: #1e40af;
-  text-decoration-color: currentColor;
+  color: #374151;
+  text-decoration-thickness: 2px;
 }
 
 .footer-legal-dot {
@@ -1437,9 +1439,9 @@ a {
   white-space: nowrap;
 }
 
-/* 回到頂部浮標（抄自 styles.css .back-to-top-btn，2026-07-16 新增）：手機限定
-   （見下方 Responsive 區塊的 .is-visible 規則），捲動超過門檻才顯示，行為邏輯
-   在 promos.js setupBackToTopButton。 */
+/* 回到頂部浮標（抄自 styles.css .back-to-top-btn，2026-07-16 新增）：捲動超過門檻
+   （300px）才顯示，行為邏輯在 promos.js setupBackToTopButton。
+   原本手機限定；2026-11-30 站長要求桌機也要有（清單一路往下很長），改成全寬度顯示。 */
 .promos-back-to-top-btn {
   position: fixed;
   bottom: 16px;
@@ -1457,8 +1459,13 @@ a {
   backdrop-filter: blur(8px);
   z-index: 999;
   transition: all 0.2s ease;
-  /* 桌機隱藏；手機顯示由 Responsive 區塊的 .is-visible 規則接手 */
-  display: none;
+  display: none;   /* 捲過門檻、JS 加上 .is-visible 才顯示 */
+}
+.promos-back-to-top-btn.is-visible { display: flex; }
+@media (min-width: 769px) {
+  .promos-back-to-top-btn { right: 24px; bottom: 24px; }
+  .promos-back-to-top-btn:hover { background: rgba(107, 114, 128, 0.25); }
+  .promos-back-to-top-btn:focus-visible { outline: 2px solid var(--pmc-blue-deep); outline-offset: 2px; }
 }
 
 .promos-back-to-top-btn:active {
@@ -1718,13 +1725,6 @@ a {
     font-size: 12.5px;
   }
 
-
-  /* 回到頂部浮標：手機限定顯示，行為與 index.html／faq.html 一致（見 promos.js
-     setupBackToTopButton）。桌機維持 display:none（基礎樣式），這裡只在達到
-     捲動門檻時才 display:flex。 */
-  .promos-back-to-top-btn.is-visible {
-    display: flex;
-  }
 }
 
 /* ═══ 申辦按鈕光影（2026-07-19 站長定案，mockup 代號 H4「糖衣變厚」：
@@ -2074,12 +2074,12 @@ a {
   line-height: 1.5;
 }
 
-/* 摘要：刷卡金類要立刻看得到，最多兩行、截斷不補救（站長 2026-09-17） */
+/* 摘要＝「一句話看懂這檔活動」，一律完整顯示、不截斷（站長 2026-11-30）。
+   ⚠️ 2026-09-17 原本是「最多兩行、截斷不補救」，桌機展開詳情也不會攤開，
+      1440px 下首刷禮那欄只剩 153px 寬，熊本熊／星展 eco 的摘要被截掉後在頁面上完全看不到。
+   桌機版面（摘要移到圖片下方、整張卡寬）見檔尾「主活動摘要整寬」。 */
 .promo-act-summary {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
   margin-top: 8px;
   font-size: 13px;
   line-height: 1.55;
@@ -2255,22 +2255,19 @@ a {
   white-space: normal;
 }
 /* 下排：活動摘要。最長的一筆 79 個字，所以兩行封頂、其餘交給展開後的詳情。 */
+/* 附屬列的摘要（2026-11-30 站長選 S2）：左側一條灰色細線＋深色字、完整顯示，讓它讀得出是「活動摘要」。
+   ⚠️ 刻意不加「活動摘要」標籤也不加框：一張卡 4～5 檔時標籤重複 5 次很亂（站長看過示意圖否決），
+      主活動那一框寫過一次就夠了。原本是灰字、兩行封頂、展開才攤開。 */
 .promo-sub-title {
   grid-area: sum;
   min-width: 0;
+  display: block;
+  margin-top: 5px;
+  padding: 1px 0 1px 9px;
+  border-left: 2px solid #cbd5e1;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--pmc-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-/* 展開後摘要整段攤開（收合時的兩行封頂只是為了讓列高一致） */
-.promo-act-row.promo-sub-row[aria-expanded="true"] .promo-sub-title {
-  display: block;
-  -webkit-line-clamp: none;
-  overflow: visible;
+  color: var(--pmc-ink);
 }
 /* 獎品圖：掛在整列右側、跨三排垂直置中（站長 2026-09-21 指定掛右側）。
    點它放大看原圖（promos.js 的 setupGiftLightbox 會 stopPropagation，不會連帶展開詳情）。
@@ -2349,15 +2346,8 @@ a {
         （這裡原本還有一條 column-gap: 10px 覆寫 base 的 12px，2026-09-21 實測
          390px 下列高／摘要行數／溢出數全部相同，等於沒作用，已移除。） */
 
-  /* 2. 主活動的摘要未展開多顯示一行、展開後整段攤開。
-        ⚠️ 附屬列的 .promo-sub-title 不在這裡——改成一列兩排（方案 B）之後，它的
-        兩行封頂與展開攤開已經寫進 base，兩個寬度共用同一組規則。 */
-  .promo-act-summary { -webkit-line-clamp: 3; }
-  .promo-act-row[aria-expanded="true"] .promo-act-summary {
-    display: block;
-    -webkit-line-clamp: none;
-    overflow: visible;
-  }
+  /* 2. （2026-11-30 移除）主活動摘要原本在這裡「3 行封頂、展開攤開」，現在 base 就不截斷。
+        附屬列的 .promo-sub-title 寫在 base（2026-11-30 起也不截斷），與這裡無關。 */
 }
 
 /* ---- 卡片特色：抽屜（刻意不是卡片：淺藍底、有框、無卡片陰影）---- */
@@ -2787,7 +2777,7 @@ a {
 }
 .promo-feat-modal-title {
   font-size: 15px;
-  color: #1e3a8a;
+  color: var(--pmc-ink);   /* 卡名＝黑字，同頁上卡名、站內其他卡名（2026-11-29 站長：原本 #1e3a8a 藍色會被當成連結） */
   line-height: 1.35;
 }
 .promo-feat-modal-close {
@@ -3520,6 +3510,19 @@ mark.promos-search-hl {
   color: #4b5563;
 }
 
+/* 資料信任列（2026-11-29）：引言下方一行小灰字，同首頁搜尋區的 .trust-line（styles.css） */
+.promos-trust-line {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6b7280;
+}
+.promos-trust-date { white-space: nowrap; }
+.promos-trust-line b {
+  font-weight: 600;
+  color: #374151;
+}
+
 /* ---- 按鈕去向：「直達銀行官網・esunbank.com.tw」／「合作連結・經 Money101 前往申辦頁」 ---- */
 .promo-apply-dest {
   display: flex;
@@ -3547,6 +3550,17 @@ mark.promos-search-hl {
   justify-content: center;
   margin-top: 6px;
 }
+/* 清單卡的申辦鈕跟站長推薦／行李箱專區一致（站長 2026-11-29：原本 flex:1 撐滿整列，手機上 332px 寬，
+   明顯比另外兩區大）：依文字寬。順序＝立即申辦 → 卡片特色，去向那行（直達銀行官網／經合作連結）
+   自己佔下一整行、靠左＝正好在申辦鈕底下，讀得出是在說那顆按鈕（站長同日：申辦鈕放右邊時，
+   去向那行跑到「卡片特色」底下，對不上）。跟桌機品牌欄直排的順序也一樣。 */
+.promo-card-actions { align-items: center; }   /* 不再撐高：兩顆按鈕各自的高度 */
+.promo-card-actions .promo-apply-btn {
+  flex: none;
+  padding: 7px 16px;
+  font-size: 13px;
+}
+.promo-card-actions .promo-feat-btn { padding: 7px 12px; font-size: 13px; line-height: 1.3; }   /* 跟申辦鈕同高 */
 @media (min-width: 1025px) {
   /* 多檔卡的桌機品牌欄是直排：去向緊跟在「立即申辦」下面，「卡片特色」排最後 */
   .promo-card-rail--side .promo-card-actions { flex-wrap: nowrap; }
@@ -3601,17 +3615,19 @@ mark.promos-search-hl {
   order: 0;
   border-radius: 10px;
 }
+/* 「可以放大」的提示：2026-11-30 站長把「點圖放大」四個字換成放大圖示（兩支斜箭頭指右上／左下），減少畫面上的字。
+   第二條 content 帶替代文字（"" / "點圖放大"），螢幕閱讀器仍唸得出來；不支援這個語法的舊瀏覽器
+   會丟掉那一條、退回第一條的空字串，圖示照樣顯示。圖示是白線 SVG 疊在深色圓底上，任何宣傳圖上都看得到。 */
 .promo-card-main .promo-act-thumb--gift::after {
-  content: "點圖放大";
+  content: "";
+  content: "" / "點圖放大";
   position: absolute;
-  right: 5px;
-  bottom: 5px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(17, 24, 39, 0.72);
-  color: #fff;
-  font-size: 10.5px;
-  line-height: 1.5;
+  right: 6px;
+  bottom: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(17, 24, 39, 0.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
   pointer-events: none;
 }
 /* 有贈品圖的那一列，獎品名稱降一階。字級走 :root 那個變數（見檔頭說明），在這一列覆寫它。
@@ -3619,6 +3635,68 @@ mark.promos-search-hl {
    兩條分開寫——不支援 :has() 的瀏覽器會把整條選擇器清單一起丟掉。 */
 .promo-act-row--gift { --promo-reward-gift-size: 15px; }
 .promo-card-main .promo-act-row:has(> .promo-act-thumb--gift) { --promo-reward-gift-size: 15px; }
+
+/* ==========================================================================
+   主活動摘要整寬＋「活動摘要」外框（2026-11-30）
+   1) 版面（站長從 B「摘要在下」／C「摘要在上」選 B）：摘要從「圖片右邊那一欄」移到圖片下方、橫跨整張卡。
+      1440px 下那一欄只剩 153px（一行約 12 字），移出來後約 284px。上半部仍是「圖｜徽章＋獎品名」。
+      先做桌機，同日站長選 N3 時一起改到手機（手機那欄只有約 206px，框起來會更窄）——所以這段不包 media query。
+   2) 樣式（站長從 V1～V4、N1～N4 兩輪選 N3）：外框＋框線上的小標「活動摘要」，讓摘要自成一塊，
+      不再是散在卡片裡的一段字。標籤文字站長先後否決「怎麼拿」「活動簡介」，定稿「活動摘要」。
+   做法：.promo-act-body 設 display: contents，讓它的四個子元素直接當 grid 項目排位置，
+   生成器（cards-export.gs）的 HTML 不用改；標籤用 ::before，同樣不用改生成器。
+   ⚠️ 沒選 C（摘要放最上面）：摘要多半是「條件 → 獎品」的寫法，放最上面等於還沒看到獎品就先讀門檻；
+      也違反 2026-09-17「獎勵大字上面不放任何東西」。
+   ⚠️ 第一欄是 auto、欄距用圖片的 margin-right 而不是 gap：圖片載入失敗被 onerror 藏掉時，
+      第一欄縮成 0、不留空欄（「贈品圖放大」那段提醒的就是這件事）。
+   ⚠️ gap 必須是 0：.promo-act-row 有 gap（手機 12px／桌機 11px），grid 會把它也套在上下列之間，
+      獎品名會跟徽章拉開。第 2 列用 1fr：圖片比「徽章＋獎品名」高時，多出來的高度
+      全部給第 2 列，獎品名才會貼著徽章，不會被平均分配推到中間。
+   ⚠️ 標籤的白底是用來「切斷」框線的，必須跟主活動區的底色一樣（目前是白卡，主活動列沒有 hover 底色）。
+      哪天主活動區換底色，這裡要跟著改。
+   ========================================================================== */
+.promo-act.is-main > .promo-act-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  align-items: start;
+}
+.promo-act.is-main > .promo-act-row > .promo-act-thumb {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  margin-right: 12px;
+}
+.promo-act.is-main .promo-act-body { display: contents; }
+.promo-act.is-main .promo-act-badges,
+.promo-act.is-main .promo-act-reward { grid-column: 2; }
+.promo-act.is-main .promo-act-summary,
+.promo-act.is-main .promo-act-more { grid-column: 1 / -1; }
+.promo-act.is-main .promo-act-summary {
+  position: relative;
+  margin-top: 18px;
+  padding: 13px 12px 10px;
+  border: 1px solid #dfe3e8;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--pmc-ink);
+}
+.promo-act.is-main .promo-act-summary::before {
+  content: "活動摘要";
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  padding: 0 6px;
+  background: var(--pmc-white);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  color: var(--pmc-muted);
+}
+@media (min-width: 1025px) {
+  .promo-act.is-main > .promo-act-row > .promo-act-thumb { margin-right: 11px; }
+}
 
 /* ==========================================================================
    收藏（2026-11-18，站長同意 mockup F：卡名旁愛心＋底部口袋名單）
@@ -3723,6 +3801,8 @@ mark.promos-search-hl {
 body.has-fav-bar { padding-bottom: 76px; }
 body.has-fav-bar .promos-back-to-top-btn { bottom: 84px; }
 @media (min-width: 769px) {
+  /* 口袋名單在這個寬度是置中 460px，不會碰到右下角的回到頂部鈕，不必讓位 */
+  body.has-fav-bar .promos-back-to-top-btn { bottom: 24px; }
   .pmc-fav-bar { left: 50%; right: auto; width: 460px; transform: translateX(-50%); bottom: 16px; }
 }
 
@@ -3876,8 +3956,8 @@ body.has-fav-bar .promos-back-to-top-btn { bottom: 84px; }
 .pmc-cp-rel-card b { display: block; font-weight: 700; }
 .pmc-cp-rel-card small { display: block; margin-top: 2px; font-weight: 600; color: var(--pmc-green); }
 .pmc-cp-all { margin: 18px 0 4px; text-align: center; }
-.pmc-cp-all a { color: var(--pmc-blue-deep); font-weight: 700; text-decoration: none; }
-.pmc-cp-all a:hover { text-decoration: underline; }
+.pmc-cp-all a { color: #1d4ed8; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* = styles.css --ui-link */
+.pmc-cp-all a:hover { color: #1e3a8a; text-decoration-thickness: 2px; }
 @media (min-width: 769px) {
   .pmc-cp-hero h1 { font-size: 1.6rem; }
   .pmc-cp-img { width: 168px; }
@@ -3934,3 +4014,163 @@ body.is-fav-only .pmc-dots { display: none !important; }
 .pmc-ci-bank a:hover { color: #1e40af; text-decoration: underline; }
 @media (min-width: 769px) { .pmc-ci-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 1100px) { .pmc-ci-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* ==========================================================================
+   一般消費定義（2026-11-30，站長從 E1 品牌欄／E2 卡片底部／E3 文字本身可點 選 E3）
+   活動文字裡的「一般消費」由 promos.js setupGeneralSpend() 包成 .pmc-gs-term，點了開
+   .pmc-gs-modal（上面查查看、下面分類清單）。資料是部署時注入的 #pmc-genspend，沒注入就沒有這些元素。
+   ⚠️ 不顯示「共 N 項」：站長 2026-11-30「不重要」。
+   ⚠️ 「清單上沒有」用中性灰（.is-none），不用綠色打勾：清單是卡片層級，活動可能另有排除，
+      綠色讀起來像「保證算」。紅色（.is-out）只用在清單上真的有的時候。
+   ========================================================================== */
+.pmc-gs-term {
+  color: inherit;
+  text-decoration: underline dotted #6b7280;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* 小圓圈 i：用 CSS 畫，不用「ⓘ」字元（部分 Android 字型沒有這個字，會變豆腐） */
+.pmc-gs-term::after {
+  content: "i";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 11px;
+  height: 11px;
+  margin-left: 2px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 8.5px;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1;
+  color: #6b7280;
+  vertical-align: 2px;
+  text-decoration: none;
+}
+.pmc-gs-term:hover { color: var(--pmc-blue-deep); text-decoration-color: var(--pmc-blue-deep); }
+.pmc-gs-term:focus-visible { outline: 2px solid var(--pmc-blue-deep); outline-offset: 2px; border-radius: 3px; }
+
+.pmc-gs-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.55);
+}
+.pmc-gs-modal.is-open { display: flex; }
+.pmc-gs-panel {
+  width: min(520px, 100%);
+  max-height: min(82vh, 760px);
+  display: flex;
+  flex-direction: column;
+  background: var(--pmc-white);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+  overflow: hidden;
+}
+.pmc-gs-head { padding: 18px 20px 12px; border-bottom: 1px solid #eef0f3; }
+.pmc-gs-head-top { display: flex; align-items: flex-start; gap: 12px; }
+.pmc-gs-title { margin: 0; font-size: 17px; font-weight: 800; color: #111827; line-height: 1.4; }
+/* 標頭左邊卡圖、右邊三行：卡名（小）→ 標題 → 說明（站長 2026-12-01）。
+   有圖認卡，卡名就不必大；顏色用黑灰、不用藍（藍＝頁尾連結色，會被當成能點）。
+   卡圖有直式（如 sinopac-green），固定 56×36 的格子裡等比縮放置中，標題對齊不跳動 */
+.pmc-gs-thumb { flex: none; align-self: center; display: flex; align-items: center; justify-content: center; width: 56px; height: 36px; }
+.pmc-gs-thumb[hidden] { display: none; }
+.pmc-gs-thumb img { max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25); }
+.pmc-gs-heading { min-width: 0; }
+.pmc-gs-card { margin: 0 0 1px; font-size: 13px; font-weight: 700; color: #374151; line-height: 1.4; }
+.pmc-gs-card[hidden] { display: none; }
+.pmc-gs-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--pmc-muted); line-height: 1.5; }
+.pmc-gs-close {
+  flex: none;
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pmc-gs-close:hover { background: #e5e7eb; }
+.pmc-gs-close:focus-visible { outline: 2px solid var(--pmc-blue-deep); outline-offset: 2px; }
+.pmc-gs-search { position: relative; display: block; margin-top: 10px; }
+.pmc-gs-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.pmc-gs-search svg {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 14px; height: 14px; color: #9ca3af; pointer-events: none;
+}
+/* 搜尋框是輔助工具、不是重點（站長 2026-11-30：預覽字太大、框太高）：矮一點、提示字小一號。
+   ⚠️ 手機的輸入字級維持 16px——低於 16px，iOS 一點輸入框就自動放大整頁；只把 placeholder 縮小。 */
+.pmc-gs-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 10px 5px 31px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: var(--pmc-white);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #111827;
+}
+.pmc-gs-input::placeholder { font-size: 13px; color: #9ca3af; }
+@media (min-width: 769px) {
+  .pmc-gs-input { font-size: 13px; }
+}
+.pmc-gs-input:focus { outline: none; border-color: var(--pmc-blue-deep); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+.pmc-gs-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.55; }
+.pmc-gs-result b { font-weight: 800; }
+.pmc-gs-result small { display: block; margin-top: 2px; font-size: 12px; }
+.pmc-gs-result.is-out { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.pmc-gs-result.is-none { background: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; }
+.pmc-gs-result[hidden] { display: none; }
+.pmc-gs-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 14px; }
+.pmc-gs-cat { padding: 12px 0; border-bottom: 1px dashed #eef0f3; }
+.pmc-gs-cat:last-child { border-bottom: 0; }
+.pmc-gs-cat h3 { margin: 0 0 7px; font-size: 13px; font-weight: 800; color: #111827; }
+.pmc-gs-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.pmc-gs-chip { padding: 2px 8px; border-radius: 6px; background: #f3f4f6; color: #374151; font-size: 12px; line-height: 1.45; }
+.pmc-gs-chip.is-hit { background: #fee2e2; color: #991b1b; font-weight: 700; box-shadow: inset 0 0 0 1px #fca5a5; }
+.pmc-gs-more {
+  padding: 2px 8px;
+  border: 1px dashed #d1d5db;
+  border-radius: 6px;
+  background: var(--pmc-white);
+  color: #4b5563;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.pmc-gs-more:hover { border-color: #9ca3af; }
+.pmc-gs-foot { padding: 11px 20px 14px; border-top: 1px solid #eef0f3; background: #f9fafb; }
+.pmc-gs-note { margin: 0; font-size: 12px; color: var(--pmc-muted); line-height: 1.6; }
+.pmc-gs-foot .promo-feat-all { display: inline-block; margin-top: 4px; font-size: 13px; }
+
+/* 手機：從底部滑出 */
+@media (max-width: 768px) {
+  .pmc-gs-modal { align-items: flex-end; padding: 0; }
+  .pmc-gs-panel { width: 100%; max-height: 86vh; border-radius: 18px 18px 0 0; }
+  .pmc-gs-panel::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 4px;
+    background: #d1d5db;
+  }
+  .pmc-gs-head { padding-top: 10px; }
+}

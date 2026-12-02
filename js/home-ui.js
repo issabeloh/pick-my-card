@@ -1,21 +1,25 @@
 /* ============================================================
- * Pick My Card — js/home-ui.js（載入順序 3/12）
+ * Pick My Card — js/home-ui.js（載入順序第 3 支模組檔；完整順序以 index.html 的 <script> 標籤為準）
  * 區塊目錄（Grep 關鍵字）：
- *  - 本週亮點活動 Spotlight     → "renderSpotlights" / "openSpotlightModal"
- *  - 亮點期限自動匹配真實活動   → "resolveSpotlightDeadline" / "findSpotlightCardActivities"
- *  - 禮物圖 lightbox／回頂鈕   → "setupGiftImageLightbox" / "setupBackToTopButton"
- *  - 首次引導（分流 B 組的逐步導覽）→ "首次引導" / "ONBOARD_STEPS" / "beginOnboardTour"
- *  - 錯誤訊息                  → "showErrorMessage"
- *  - 主要 DOM 元素參照          → "merchantInput" / "calculateBtn"
- *  - 公告列＋公告 modal         → "setupAnnouncementBar" / "displayAnnouncement"
- *  - 主初始化（DOMContentLoaded）→ "DOMContentLoaded"
- *  - 圖片 lazy loading          → "initializeLazyLoading"
- *  - 卡片/支付 chips            → "populateCardChips" / "populatePaymentChips"
- *  - 全站事件綁定              → "setupEventListeners"
- *  - 搜尋提示                  → "checkAndShowSearchHint" / "handleMerchantInput"
+ *  - 本週亮點活動 Spotlight      → "spotlightItems" / "renderSpotlights"
+ *  - 亮點期限自動匹配真實活動    → "resolveSpotlightDeadline"
+ *  - 禮物圖 lightbox／回頂鈕     → "setupGiftImageLightbox" / "setupBackToTopButton"
+ *  - 桌機空狀態：推薦活動放搜尋框正下方 → "placeSpotlightSection" / "setupSpotlightPlacement"
+ *  - 亮點詳情 modal              → "findSpotlightCardActivities" / "openSpotlightModal"
+ *  - 計算鈕提醒 calc-nudge       → "nudgeCalculateBtn" / "nudgeIfCalcConditionsChanged"
+ *  - 商家亮點比較                → "compareSpotlightMerchant"
+ *  - 首次引導（分流 B 組的逐步導覽） → "ONBOARD_STEPS" / "beginOnboardTour" / "首次引導"
+ *  - 錯誤訊息                    → "showErrorMessage"
+ *  - 主要 DOM 元素參照           → "merchantInput" / "calculateBtn"
+ *  - 公告列＋公告 modal          → "initializeAnnouncements" / "setupAnnouncementBar" / "displayAnnouncement"
+ *  - 主初始化（DOMContentLoaded） → "DOMContentLoaded"
+ *  - 圖片 lazy loading           → "initializeLazyLoading"
+ *  - 卡片/支付 chips             → "populateCardChips" / "populatePaymentChips"
+ *  - 全站事件綁定                → "setupEventListeners"
+ *  - 搜尋提示                    → "checkAndShowSearchHint" / "handleMerchantInput"
  * ============================================================ */
 // ============ 本週亮點活動 (Spotlight) ============
-// Editorial highlights from cardsData.spotlights. Shows 3 per page in a
+// Editorial highlights from cardsData.spotlights（排序：order 1–3 置頂、其餘隨機，見 orderSpotlights）. Shows 3 per page in a
 // manual carousel (arrows / dots / swipe, no auto-rotate); 2026-08-16 起不再
 // 截斷筆數（原 SPOTLIGHT_MAX = 12），資料端有幾則 active 就顯示幾則，
 // 頁數／圓點跟著長度自動增加。
@@ -51,12 +55,12 @@ function spotlightTotalPages() {
     return spotlightPages.length;
 }
 
+// 亮點卡「剩 N 天」的 N 把今天算進去：到期日當天＝1、已過期＝0 或負數。
+// （比 getDaysUntilEnd 的「當天＝0」多 1，是亮點卡一直以來的算法，刻意保留。）
+// 今天＝台灣的今天，走 core-utils 的 taiwanDaysUntil，不看裝置時區。
 function getSpotlightDaysLeft(deadline) {
-    if (!deadline) return null;
-    const end = new Date(deadline);
-    if (isNaN(end.getTime())) return null;
-    end.setHours(23, 59, 59, 999);
-    return Math.ceil((end - new Date()) / (1000 * 60 * 60 * 24));
+    const days = taiwanDaysUntil(deadline);
+    return days === null ? null : days + 1;
 }
 
 // 亮點卡的期限：一律用「這張卡在這個通路的真實活動期限」（Highlights 工作表的
@@ -92,6 +96,37 @@ function resolveSpotlightDeadline(item) {
     return ends.sort()[0].replace(/-/g, '/');
 }
 
+// ============ 排序：置頂＋隨機（2026-11-24 站長要求）============
+// Highlights 的 order 是選填的「置頂」：填 1–3 的照號碼排最前面（同號依試算表列順序），
+// 其餘（空白、0、其他數字）每次開頁隨機排，讓常回來的用戶每次看到不同的活動。
+// 都不填＝全部隨機。規則與 tools/check-spotlights.js、cards-export.gs 的
+// validateSpotlightOrder_ 一致，改一邊記得改另一邊。
+const SPOTLIGHT_PIN_MAX = 3;
+
+// 每則活動的隨機排序鍵整個頁面只抽一次：showToolSections()（登入／登出時）會再呼叫
+// renderSpotlights()，每次重洗的話，用戶正在看的輪播會突然整個換掉。
+const spotlightShuffleKeys = new Map();
+
+function spotlightPinRank(item) {
+    const n = Number(item.order);
+    return (Number.isInteger(n) && n >= 1 && n <= SPOTLIGHT_PIN_MAX) ? n : 0;
+}
+
+function spotlightShuffleKey(item) {
+    const id = `${item.card_id}|${item.merchant}|${item.rate}`;
+    if (!spotlightShuffleKeys.has(id)) spotlightShuffleKeys.set(id, Math.random());
+    return spotlightShuffleKeys.get(id);
+}
+
+// 依隨機鍵排序＝均勻洗牌；Array.prototype.sort 是穩定排序，置頂同號維持試算表列順序
+function orderSpotlights(items) {
+    const pinned = items.filter(s => spotlightPinRank(s) > 0)
+        .sort((a, b) => spotlightPinRank(a) - spotlightPinRank(b));
+    const rest = items.filter(s => spotlightPinRank(s) === 0)
+        .sort((a, b) => spotlightShuffleKey(a) - spotlightShuffleKey(b));
+    return pinned.concat(rest);
+}
+
 function renderSpotlights() {
     const section = document.getElementById('spotlight-section');
     const track = document.getElementById('spotlight-track');
@@ -99,8 +134,8 @@ function renderSpotlights() {
 
     const all = (cardsData && Array.isArray(cardsData.spotlights)) ? cardsData.spotlights : [];
     spotlightItems = all
-        .filter(s => s && s.active !== false && s.active !== 'FALSE')
-        .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+        .filter(s => s && s.active !== false && s.active !== 'FALSE');
+    spotlightItems = orderSpotlights(spotlightItems);
 
     // 期限、選中的活動在建清單時算一次就好（卡片版式與 modal 共用，翻頁重繪不必重算）
     spotlightItems.forEach(item => {
@@ -534,7 +569,8 @@ function getSpotlightCardName(item) {
 }
 
 function formatSpotlightCap(cap) {
-    return (cap === null || cap === undefined || isNaN(cap)) ? '無上限' : `NT$${Math.floor(cap).toLocaleString()}`;
+    // 與詳情頁不同：cap=0 或 '' 這裡會顯示「NT$0」（沿用舊行為；見 formatCapText 的 unlimitedWhen 說明）
+    return formatCapText(cap, { unlimitedWhen: 'nullishOrNaN' });
 }
 
 // 卡片詳情 ⓘ 按鈕：置於 modal header 標題（卡名）下方（openSpotlightModal 動態插入 header），
@@ -542,21 +578,37 @@ function formatSpotlightCap(cap) {
 // 2026-11-23 拿掉原本並排的「立即申辦」（GA4 spotlight_apply）：06/07～11/21 共 168 天只有 15 次點擊，
 // 10 月起佔全站申辦點擊 2%（89 次裡 2 次），而打開 modal 的「詳情」同期有 158 次。
 // 申辦入口改由 modal 最下面的新戶膠囊（→ /promos/<id>）與 ⓘ 卡片詳情頁的兩顆申辦鈕承接。
+// 2026-11-24 站長：ⓘ「卡片詳情」改成文字連結「看完整回饋與權益」。href 是可分享的深連結 /?start&card=<id>
+// （新分頁開、複製連結都對），站內一般點擊攔下來直接 showCardDetail，不重新載入（openSpotlightModal 綁）。
+// 同日改版（選項 C）：標題下方一列卡片＝卡圖（缺圖自動隱藏）＋卡名＋這個連結
 function buildSpotlightModalActions(item, card) {
-    return card
-        ? `<button type="button" class="card-detail-peek-btn spotlight-carddetail-btn" data-card-id="${escapeHtml(card.id)}" aria-label="卡片詳情" title="卡片詳情">ⓘ</button>`
-        : '';
+    if (!card) return '';
+    return `<img class="sp-thumb" src="assets/images/cards/${encodeURIComponent(card.id)}.png" alt="" onerror="this.hidden=true">` +
+        `<span class="sp-card-nm">${escapeHtml(getSpotlightCardName(item) || card.name || '')}</span>` +
+        `<a class="spotlight-carddetail-btn" href="/?start&amp;card=${encodeURIComponent(card.id)}" data-card-id="${escapeHtml(card.id)}">看完整回饋與權益${SP_CHEV_R}</a>`;
+}
+
+const SP_CHEV_R = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>';
+const SP_CHEV_D = '<svg class="sp-chev" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+// 推薦活動 modal 的清單列（標籤左、值右，細線分隔；同個人設定的「設定清單」語言）。valueHtml 由呼叫端 escape
+function spRow(label, valueHtml, extraClass) {
+    return `<div class="sp-row"><span class="sp-k">${label}</span><div class="sp-v${extraClass ? ' ' + extraClass : ''}">${valueHtml}</div></div>`;
+}
+// 會很長的值（適用通路 3 行、條件 2 行）：先收合，溢出才出現「展開」膠囊（setupSpotlightActItemsToggle 量）
+function spClamp(textHtml, lines) {
+    return `<div class="sp-clamp clamped" data-lines="${lines}">${textHtml}</div>` +
+        `<button type="button" class="sp-more" aria-expanded="false" hidden><span class="sp-more-t">展開</span>${SP_CHEV_D}</button>`;
 }
 
 // 推薦活動 modal 最下面一行「新戶」連到這張卡的新戶活動單卡頁 /promos/<id>（2026-11-22 站長選 R4 樣式、R1 位置）。
 // 只在：這張卡有進行中的新戶活動（過期的載入時已濾掉）、id 合法（＝單卡頁存在，規則同 cards-export.gs 的
-// pmcCardPagePath_）、使用者沒有持有這張卡（持卡人不是新戶，同詳情頁申辦膠囊的規則）時出現。
+// pmcCardPagePath_）、不是「已登入且持有這張卡」（持卡人不是新戶；訪客的勾選不算，2026-11-24）時出現。
 // 文字規則同詳情頁申辦膠囊（setupCardDetailApply）：「{類型} NT$金額／回饋率」，首刷禮多選一加「N 選 1」。
 // GA4：click 落入 js/quick-options-misc.js 的 button_click delegation，button_type = spotlight_promo
 // （2026-11-23 起；data-card-name／data-merchant 跟其他按鈕帶同一組參數，GA4_各卡點擊 才分得出卡與通路）。
 function buildSpotlightPromoLink(card, item) {
     if (!card || !/^[a-z0-9][a-z0-9-]*$/.test(card.id || '')) return '';
-    if (typeof myOwnedCards !== 'undefined' && myOwnedCards && myOwnedCards.has(card.id)) return '';
+    if (hidesNewCustomerPromoFor(card.id)) return '';   // 只有登入的持卡人才藏（訪客的勾選不算，見 js/core-utils.js）
     const promos = getActiveCardholderPromos(card.id).filter(p => Array.isArray(p.promo_types) && p.promo_types[0]);
     if (!promos.length) return '';
     const promo = promos[0];
@@ -588,8 +640,7 @@ function buildSpotlightPromoLink(card, item) {
 function buildSpotlightModalBody(item, card) {
     const activities = card ? findSpotlightCardActivities(card, item.merchant) : [];
 
-    // Highlights 編輯文字（含「壓倒性神卡！」等前綴）
-    const descHtml = item.description ? `<p class="spotlight-modal-desc">${escapeHtml(item.description)}</p>` : '';
+    // Highlights 編輯文字（含「壓倒性神卡！」等前綴）2026-11-24 起是 modal 標題（openSpotlightModal），內文不重複
 
     // Fallback to the editorial Highlights data when the card/activity can't be resolved.
     if (activities.length === 0) {
@@ -599,13 +650,10 @@ function buildSpotlightModalBody(item, card) {
         const daysLeft = getSpotlightDaysLeft(deadline);
         const daysBadge = (daysLeft !== null && daysLeft >= 0 && daysLeft <= 14)
             ? `<span class="spotlight-days-badge">剩 ${daysLeft} 天</span>` : '';
-        return `
-            ${descHtml}
-            ${rate ? `<div class="spotlight-modal-rate">${escapeHtml(rate)}</div>` : ''}
-            <div class="spotlight-modal-info">
-                ${deadline ? `<div><span class="spotlight-modal-label">活動期限</span><span>${escapeHtml(deadline)} ${daysBadge}</span></div>` : ''}
-            </div>
-        `;
+        return `<div class="spotlight-activity">` +
+            (rate ? `<div class="sp-rate"><span class="sp-rate-num">${escapeHtml(rate)}</span><span class="sp-rate-lb">回饋</span></div>` : '') +
+            (deadline ? spRow('活動期限', `${escapeHtml(deadline)} ${daysBadge}`) : '') +
+            `</div>`;
     }
 
     // 分級卡：推薦活動是編輯挑的某個級別（如「用UP選方案刷」），不能一律拿第一個級別解析
@@ -638,41 +686,36 @@ function buildSpotlightModalBody(item, card) {
         const categoryLabel = group.category
             ? ` <span class="spotlight-rate-category">${escapeHtml(getCategoryDisplayName(group.category))}</span>`
             : '';
-        const rateLine = `<div class="cashback-rate">${rateNum ? `<span class="cashback-rate-num">${escapeHtml(rateNum + '%')}</span> 回饋${levelTag}` : ''}${categoryLabel}</div>`;
-        // 適用通路：標題獨立一行、內容下一行；超過 3 行預設收合、點擊展開（toggle 由 setupSpotlightActItemsToggle 開啟）
-        const actItemsHtml = items.length
-            ? `<div class="spotlight-act-items"><div class="spotlight-act-items-label">此活動也適用以下通路</div><div class="spotlight-act-items-values clamped">${items.map(escapeHtml).join('、')}</div><button type="button" class="spotlight-act-items-toggle" hidden>展開</button></div>`
-            : '';
-        return `
-            <div class="spotlight-activity">
-                ${rateLine}
-                ${actItemsHtml}
-                <div class="spotlight-modal-info">
-                    <div><span class="spotlight-modal-label">回饋上限</span><span>${capText}</span></div>
-                    ${period ? `<div><span class="spotlight-modal-label">活動期間</span><span>${escapeHtml(period)}</span></div>` : ''}
-                    ${group.conditions ? `<div><span class="spotlight-modal-label">條件</span><span class="spotlight-cond-value">${escapeHtml(group.conditions)}</span></div>` : ''}
-                </div>
-            </div>
-        `;
+        // 2026-11-24 改版（選項 C）：回饋率黑色大字（不加虛線底線——這裡沒有試算可點，虛線在網站上代表「可點」），
+        // 下面一列一項：適用通路（3 行收合）、回饋上限、活動期間、條件（2 行收合）
+        const rateLine = rateNum
+            ? `<div class="sp-rate"><span class="sp-rate-num">${escapeHtml(rateNum + '%')}</span><span class="sp-rate-lb">回饋${levelTag}${categoryLabel}</span></div>`
+            : (categoryLabel ? `<div class="sp-rate"><span class="sp-rate-lb">${categoryLabel}</span></div>` : '');
+        return `<div class="spotlight-activity">${rateLine}` +
+            (items.length ? spRow('適用通路', spClamp(items.map(escapeHtml).join('、'), 3), 'is-ch') : '') +
+            spRow('回饋上限', capText) +
+            (period ? spRow('活動期間', escapeHtml(period)) : '') +
+            (group.conditions ? spRow('條件', spClamp(escapeHtml(group.conditions), 2)) : '') +
+            `</div>`;
     }).join('');
 
-    return `${descHtml}${blocks}`;
+    return blocks;
 }
 
-// 「適用通路」內容超過 3 行才顯示展開鈕（收合時 -webkit-line-clamp:3）；點擊切換展開/收合
+// 收合的值（適用通路 3 行、條件 2 行，-webkit-line-clamp）真的溢出才顯示「展開」膠囊；點擊切換展開／收起。
+// 要在 modal 顯示後才量得到（openSpotlightModal 結尾呼叫）
 function setupSpotlightActItemsToggle(container) {
     if (!container) return;
-    container.querySelectorAll('.spotlight-act-items').forEach(wrap => {
-        const values = wrap.querySelector('.spotlight-act-items-values');
-        const toggle = wrap.querySelector('.spotlight-act-items-toggle');
-        if (!values || !toggle) return;
-        // clamp 生效時，內容溢出 3 行才提供展開/收合
+    container.querySelectorAll('.sp-clamp').forEach(values => {
+        const toggle = values.nextElementSibling;
+        if (!toggle || !toggle.classList.contains('sp-more')) return;
         if (values.scrollHeight - values.clientHeight > 2) {
             toggle.hidden = false;
             toggle.addEventListener('click', () => {
                 const expanded = values.classList.toggle('expanded');
                 values.classList.toggle('clamped', !expanded);
-                toggle.textContent = expanded ? '收合' : '展開';
+                toggle.setAttribute('aria-expanded', String(expanded));
+                toggle.querySelector('.sp-more-t').textContent = expanded ? '收起' : '展開';
             });
         }
     });
@@ -688,25 +731,29 @@ function openSpotlightModal(index) {
 
     const card = ((cardsData && cardsData.cards) || []).find(c => c.id === item.card_id);
 
-    // Modal 標題改為卡片名稱（原為通路名稱）
-    if (titleEl) titleEl.textContent = getSpotlightCardName(item) || item.merchant || '活動詳情';
-
-    // 卡片詳情 ⓘ 按鈕：放在 header 卡名下方（動態插入 .modal-header，第一次開啟時建立）
-    let actionsEl = document.getElementById('spotlight-modal-actions');
-    if (!actionsEl && titleEl && titleEl.parentElement) {
-        actionsEl = document.createElement('div');
-        actionsEl.id = 'spotlight-modal-actions';
-        actionsEl.className = 'spotlight-modal-actions';
-        titleEl.parentElement.appendChild(actionsEl);
+    // Modal 標題＝編輯寫的那句話（2026-11-24 改版；之前是卡名，卡名現在在下面的卡片列）。
+    // 沒寫就退回「{通路} 刷 {卡名}」
+    const cardName = getSpotlightCardName(item) || (card && card.name) || '';
+    if (titleEl) {
+        titleEl.textContent = item.description ||
+            ((item.merchant && cardName) ? `${item.merchant} 刷 ${cardName}` : (cardName || item.merchant || '活動詳情'));
     }
+
+    // 卡片列（卡圖＋卡名＋「看完整回饋與權益」）：index.html 的 #spotlight-modal-actions
+    const actionsEl = document.getElementById('spotlight-modal-actions');
     if (actionsEl) actionsEl.innerHTML = buildSpotlightModalActions(item, card);
 
     bodyEl.innerHTML = buildSpotlightModalBody(item, card) + buildSpotlightPromoLink(card, item);
 
-    // ⓘ「卡片詳情」按鈕 → 開啟卡片詳情頁（疊在本 modal 之上）；卡名本身不再可點
+    // 「看完整回饋與權益」→ 開啟卡片詳情頁（疊在本 modal 之上），不跳轉網址；
+    // Ctrl／Cmd／Shift／中鍵點擊照瀏覽器原本的行為（新分頁開深連結）
     const cardDetailBtn = (actionsEl || bodyEl).querySelector('.spotlight-carddetail-btn');
     if (cardDetailBtn) {
-        cardDetailBtn.addEventListener('click', () => showCardDetail(cardDetailBtn.dataset.cardId));
+        cardDetailBtn.addEventListener('click', (e) => {
+            if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            showCardDetail(cardDetailBtn.dataset.cardId);
+        });
     }
 
     modal.style.display = 'flex';
@@ -1206,7 +1253,6 @@ function initializeAnnouncements() {
 function setupAnnouncementBar() {
     const announcementBar = document.getElementById('announcement-bar');
     const announcementText = document.getElementById('announcement-text');
-    const announcementIndicator = document.getElementById('announcement-indicator');
     const prevBtn = document.getElementById('announcement-prev');
     const nextBtn = document.getElementById('announcement-next');
     const closeBtn = document.getElementById('announcement-close');
@@ -1305,6 +1351,12 @@ function showAnnouncementModal(index) {
     modalBody.style.color = '#374151';
     modalBody.style.fontSize = '0.95rem';
     modalBody.innerHTML = fullText;
+    // 站外連結一律開新分頁（全站連結規則 2026-11-29；↗ 由 CSS 補）。fullText 是 Sheets 寫的 HTML，只補屬性不動內容
+    modalBody.querySelectorAll('a[href^="http"]').forEach(a => {
+        if (/(^|\.)pickmycard\.app$/.test(a.hostname)) return;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+    });
 
     // Show/hide link button（僅接受 http/https 連結）
     const safeLink = sanitizeUrl(announcement.link);

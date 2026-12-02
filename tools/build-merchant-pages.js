@@ -192,7 +192,7 @@ function buildRelatedBar(currentSlug, allPages) {
     '<span class="mc-related-name">' + escapeHtml(p.displayName) + '</span>' +
     '<span class="mc-related-meta">最高 ' + escapeHtml(String(p.top.rate)) + '%（' +
     escapeHtml(p.top.cardName) + '）</span>' +
-    '<span class="mc-related-go" aria-hidden="true">&rarr;</span></a></li>'
+    '<span class="mc-related-go" aria-hidden="true">&rsaquo;</span></a></li>'
   ).join('\n');
   return '<nav class="mc-related" aria-label="推薦比較">\n' +
     '  <span class="mc-related-label">推薦比較</span>\n' +

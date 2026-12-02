@@ -1,5 +1,5 @@
 /* ============================================================
- * Pick My Card — js/quick-options-misc.js（載入順序 12/12）
+ * Pick My Card — js/quick-options-misc.js（載入順序第 12 支模組檔；完整順序以 index.html 的 <script> 標籤為準）
  * 區塊目錄（Grep 關鍵字）：
  *  - 快捷選項管理 modal         → "openManageQuickOptionsModal" / "renderQuickOptionsModal"
  *  - 標籤拖曳排序（含觸控）     → "handleDragStart" / "handleTouchStart"
@@ -1297,7 +1297,7 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('click', function(e) {
     if (!window.logEvent || !window.firebaseAnalytics) return;
     const btn = e.target.closest(
-        '.spotlight-compare-btn, .spotlight-info-btn, .spotlight-promo-link, .card-apply-cta-btn, .promo-apply-cta-btn, .cd-apply-header-btn, .cd-fab-btn, .card-official-site-link'
+        '.spotlight-compare-btn, .spotlight-info-btn, .spotlight-promo-link, .card-apply-cta-btn, .promo-apply-cta-btn, .cd-fab-btn, .card-official-site-link'
     );
     if (!btn) return;
 
@@ -1307,7 +1307,7 @@ document.addEventListener('click', function(e) {
     // spotlight_apply（推薦活動 modal 的立即申辦）2026-11-23 停用、按鈕已移除；歷史資料保留在 GA4_按鈕點擊。
     // 新戶膠囊連到站內 /promos/<id>、不是申辦連結，所以類型名稱不帶 apply（不算進月表的申辦點擊數）
     else if (btn.classList.contains('spotlight-promo-link'))    buttonType = 'spotlight_promo';
-    else if (btn.classList.contains('cd-apply-header-btn')) buttonType = 'detail_header_apply';
+    // detail_header_apply（詳情頁桌機頁首申辦鈕）2026-11-29 按鈕移除；歷史資料保留在 GA4_按鈕點擊。
     else if (btn.classList.contains('cd-fab-btn'))    buttonType = 'detail_sticky_apply';
     else if (btn.classList.contains('card-official-site-link'))      buttonType = 'detail_official_site';
     else if (btn.classList.contains('card-apply-cta-btn'))      buttonType = 'card_apply';

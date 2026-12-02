@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <base href="/">
     <script>window.__PMC_MERCHANT__="遠大售票";</script>
+    <!-- 只在 iPhone／iPad 加 maximum-scale=1（2026-11-24）：iOS Safari 點到字小於 16px 的輸入框會自動放大整頁，
+         加了就不放大；iOS 10 起用戶照樣能雙指放大，所以沒有無障礙損失。Android 不會自動放大、也會被這個值鎖住雙指放大，
+         所以不加。iPadOS 的 Safari 自稱 Mac（MacIntel＋觸控點）。有了它，個人設定的輸入框才能在手機用 14px -->
+    <script>
+        (function () {
+            var ua = navigator.userAgent || '';
+            var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            var vp = ios && document.querySelector('meta[name="viewport"]');
+            if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0');
+        })();
+    </script>
     <title>遠大售票信用卡推薦！一次比較出 2026 下半年最高回饋信用卡 - Pick My Card</title>
 
     <!-- 首屏路由（pre-paint，需在任何外部 script 前同步執行）：
@@ -254,7 +265,7 @@
 .mc-body ul,.mc-body ol{margin:0 0 10px;padding-left:1.4em;}
 .mc-body a{color:#1d4ed8;}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"遠大售票信用卡推薦！一次比較出 2026 下半年最高回饋信用卡 - Pick My Card","description":"刷遠大售票系統信用卡回饋排行，第一名永豐大戶卡大戶等級 3.5%（大戶 Plus 等級享 5%，無上限）、第二名玉山 Ubear 卡 3%（消費NT$7,500封頂）、第三名凱基誠品聯名卡 2.3%（NT$20,000封頂）、第四名台新 Richart 卡 2%（必須在假日刷並切方案，消費NT$300,000封頂）；此查詢結果無業配置入。到 Pick My Card 一鍵比較你手上的信用卡在遠大刷哪張回饋最高，並試算實際回饋金額。","url":"https://pickmycard.app/merchant/%E9%81%A0%E5%A4%A7%E5%94%AE%E7%A5%A8","inLanguage":"zh-TW","isPartOf":{"@id":"https://pickmycard.app/#website"},"mainEntity":{"@type":"ItemList","name":"遠大售票系統 信用卡回饋比較","itemListElement":[{"@type":"ListItem","position":1,"name":"玉山 Ubear 卡"}]},"dateModified":"2026-11-22"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"遠大售票信用卡推薦！一次比較出 2026 下半年最高回饋信用卡 - Pick My Card","description":"刷遠大售票系統信用卡回饋排行，第一名永豐大戶卡大戶等級 3.5%（大戶 Plus 等級享 5%，無上限）、第二名玉山 Ubear 卡 3%（消費NT$7,500封頂）、第三名凱基誠品聯名卡 2.3%（NT$20,000封頂）、第四名台新 Richart 卡 2%（必須在假日刷並切方案，消費NT$300,000封頂）；此查詢結果無業配置入。到 Pick My Card 一鍵比較你手上的信用卡在遠大刷哪張回饋最高，並試算實際回饋金額。","url":"https://pickmycard.app/merchant/%E9%81%A0%E5%A4%A7%E5%94%AE%E7%A5%A8","inLanguage":"zh-TW","isPartOf":{"@id":"https://pickmycard.app/#website"},"mainEntity":{"@type":"ItemList","name":"遠大售票系統 信用卡回饋比較","itemListElement":[{"@type":"ListItem","position":1,"name":"玉山 Ubear 卡"}]},"dateModified":"2026-11-29"}</script>
 </head>
 <body>
     <div class="container">
@@ -462,8 +473,6 @@
                  面板／存圖對話框是 position:fixed 的覆蓋層（z-index 1060），卡片詳情（1100）疊在最上面。 -->
             <!-- ===== 畫面：我的刷卡小抄（data-view="mappings"）===== -->
             <section id="mappings-page" class="mp-page app-view" data-view="mappings" hidden aria-label="我的刷卡小抄">
-                <!-- 改版告知（2026-09-30）：舊「我的配卡組合」搬到這裡；所有人都看得到 -->
-                <p class="mp-moved-note" id="mp-moved-note">原『我的配卡組合』已升級為本頁面的『我的刷卡小抄』！原本已釘選的項目也已完整搬動到這裡。</p>
                 <!-- 頁面說明：三步驟（2026-09-29 由一行字改成說明卡） -->
                 <div class="mp-intro" role="note" aria-label="我的刷卡小抄怎麼用">
                     <!-- 使用教學預設收合（2026-09-30） -->
@@ -798,14 +807,14 @@
         <nav class="mc-related" aria-label="推薦比較">
   <span class="mc-related-label">推薦比較</span>
   <ul class="mc-related-list">
-    <li><a class="mc-related-link" href="/merchant/linepay"><span class="mc-related-name">LINE Pay</span><span class="mc-related-meta">最高 19%（永豐 DAWAY 卡）</span><span class="mc-related-go" aria-hidden="true">&rarr;</span></a></li>
-    <li><a class="mc-related-link" href="/merchant/momo"><span class="mc-related-name">momo</span><span class="mc-related-meta">最高 5%（遠東快樂卡）</span><span class="mc-related-go" aria-hidden="true">&rarr;</span></a></li>
-    <li><a class="mc-related-link" href="/merchant/%E4%B8%AD%E6%B2%B9"><span class="mc-related-name">中油</span><span class="mc-related-meta">最高 5%（玉山 Pi 卡）</span><span class="mc-related-go" aria-hidden="true">&rarr;</span></a></li>
-    <li><a class="mc-related-link" href="/merchant/%E4%B8%AD%E8%8F%AF%E8%88%AA%E7%A9%BA"><span class="mc-related-name">中華航空</span><span class="mc-related-meta">最高 5%（永豐幣倍卡）</span><span class="mc-related-go" aria-hidden="true">&rarr;</span></a></li>
-    <li><a class="mc-related-link" href="/merchant/%E8%9D%A6%E7%9A%AE"><span class="mc-related-name">蝦皮</span><span class="mc-related-meta">最高 10%（星展傳說對決聯名卡）</span><span class="mc-related-go" aria-hidden="true">&rarr;</span></a></li>
-    <li><a class="mc-related-link" href="/merchant/%E9%AB%98%E9%90%B5"><span class="mc-related-name">高鐵</span><span class="mc-related-meta">最高 4.5%（玉山 UniCard）</span><span class="mc-related-go" aria-hidden="true">&rarr;</span></a></li>
-    <li><a class="mc-related-link" href="/merchant/%E6%89%80%E6%9C%89%E8%A8%88%E7%A8%8B%E8%BB%8A"><span class="mc-related-name">所有計程車</span><span class="mc-related-meta">最高 6%（聯邦 M 卡）</span><span class="mc-related-go" aria-hidden="true">&rarr;</span></a></li>
-    <li><a class="mc-related-link" href="/merchant/Apple%20Pay"><span class="mc-related-name">Apple Pay</span><span class="mc-related-meta">最高 5%（永豐 Sport 卡）</span><span class="mc-related-go" aria-hidden="true">&rarr;</span></a></li>
+    <li><a class="mc-related-link" href="/merchant/linepay"><span class="mc-related-name">LINE Pay</span><span class="mc-related-meta">最高 19%（永豐 DAWAY 卡）</span><span class="mc-related-go" aria-hidden="true">&rsaquo;</span></a></li>
+    <li><a class="mc-related-link" href="/merchant/momo"><span class="mc-related-name">momo</span><span class="mc-related-meta">最高 5%（遠東快樂卡）</span><span class="mc-related-go" aria-hidden="true">&rsaquo;</span></a></li>
+    <li><a class="mc-related-link" href="/merchant/%E4%B8%AD%E6%B2%B9"><span class="mc-related-name">中油</span><span class="mc-related-meta">最高 5%（玉山 Pi 卡）</span><span class="mc-related-go" aria-hidden="true">&rsaquo;</span></a></li>
+    <li><a class="mc-related-link" href="/merchant/%E4%B8%AD%E8%8F%AF%E8%88%AA%E7%A9%BA"><span class="mc-related-name">中華航空</span><span class="mc-related-meta">最高 5%（永豐幣倍卡）</span><span class="mc-related-go" aria-hidden="true">&rsaquo;</span></a></li>
+    <li><a class="mc-related-link" href="/merchant/%E8%9D%A6%E7%9A%AE"><span class="mc-related-name">蝦皮</span><span class="mc-related-meta">最高 10%（星展傳說對決聯名卡）</span><span class="mc-related-go" aria-hidden="true">&rsaquo;</span></a></li>
+    <li><a class="mc-related-link" href="/merchant/%E9%AB%98%E9%90%B5"><span class="mc-related-name">高鐵</span><span class="mc-related-meta">最高 4.5%（玉山 UniCard）</span><span class="mc-related-go" aria-hidden="true">&rsaquo;</span></a></li>
+    <li><a class="mc-related-link" href="/merchant/%E6%89%80%E6%9C%89%E8%A8%88%E7%A8%8B%E8%BB%8A"><span class="mc-related-name">所有計程車</span><span class="mc-related-meta">最高 6%（聯邦 M 卡）</span><span class="mc-related-go" aria-hidden="true">&rsaquo;</span></a></li>
+    <li><a class="mc-related-link" href="/merchant/Apple%20Pay"><span class="mc-related-name">Apple Pay</span><span class="mc-related-meta">最高 5%（永豐 Sport 卡）</span><span class="mc-related-go" aria-hidden="true">&rsaquo;</span></a></li>
   </ul>
         </nav>
 
@@ -855,12 +864,17 @@
         <!-- 信用卡警語橫條（精選活動區下方） -->
         <section class="finance-warning-row" id="finance-warning-row" aria-label="信用卡警語" style="display: none;">謹慎理財、信用至上</section>
 
-        <!-- Spotlight activity detail modal -->
+        <!-- 推薦活動 modal（2026-11-24 改版，站長選「一句話摘要＋清單」）：標題＝編輯寫的那句話；
+             下面一列卡片（卡圖＋卡名＋「看完整回饋與權益」，#spotlight-modal-actions 由 buildSpotlightModalActions 填）；
+             內文是回饋率＋清單列（buildSpotlightModalBody），最下面新戶膠囊（buildSpotlightPromoLink） -->
         <div id="spotlight-modal" class="modal" style="display: none;">
             <div class="modal-content spotlight-modal-content">
                 <div class="modal-header">
-                    <h3 id="spotlight-modal-title">活動詳情</h3>
-                    <button class="modal-close" id="spotlight-modal-close" aria-label="關閉">&times;</button>
+                    <div class="sp-top">
+                        <h3 id="spotlight-modal-title">活動詳情</h3>
+                        <button class="modal-close" id="spotlight-modal-close" aria-label="關閉">&times;</button>
+                    </div>
+                    <div class="sp-card" id="spotlight-modal-actions"></div>
                 </div>
                 <div class="modal-body" id="spotlight-modal-body">
                     <!-- Content injected by JS -->
@@ -870,38 +884,27 @@
 
         <!-- Manage Cards Modal -->
         <div id="manage-cards-modal" class="modal" style="display: none;">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>管理加入比較的卡片</h3>
-                    <button class="close-modal" id="close-modal">&times;</button>
+            <div class="modal-content sel-modal">
+                <!-- 標題列＋搜尋固定在頂端；「儲存」有改動才可按（updateSelectionDirtyState），× 不存直接關（2026-11-26） -->
+                <div class="sel-top">
+                    <div class="modal-header">
+                        <h3>管理加入比較的卡片</h3>
+                        <button type="button" id="save-cards-btn" class="sel-save" disabled>儲存</button>
+                        <button class="close-modal" id="close-modal" aria-label="關閉（不儲存）">&times;</button>
+                    </div>
+                    <div class="sel-search">
+                        <input type="text" id="search-cards-input" class="search-modal-input" placeholder="搜尋卡片…" aria-label="搜尋卡片">
+                    </div>
                 </div>
                 <div class="modal-body">
-                    <p class="modal-description">選擇要加入比較的信用卡，只有選中的卡片會出現在比較結果中。</p>
-                    <div class="modal-controls">
-                        <input type="text" id="search-cards-input" class="search-modal-input" placeholder="搜尋卡片...">
+                    <!-- 工具列：動作鈕＋篩選標籤，單行橫向滑動、不固定（會跟著捲走） -->
+                    <div class="sel-tools tag-filter-chips" id="tag-filter-chips">
+                        <button type="button" id="apply-owned-cards-btn" class="sel-chip sel-act" title="一鍵套用「我的信用卡」">套用我的信用卡</button>
+                        <button type="button" id="toggle-all-cards" class="sel-chip sel-act">全選</button>
                     </div>
-                    <div class="tag-filter-section" id="manage-tag-filter-section">
-                        <button type="button" class="tag-filter-toggle" aria-expanded="true" aria-controls="tag-filter-chips">
-                            <span class="tag-filter-label">篩選標籤</span>
-                            <span class="tag-filter-toggle-icon" aria-hidden="true">▾</span>
-                        </button>
-                        <div class="tag-filter-chips" id="tag-filter-chips">
-                            <!-- Tag filter chips will be populated by JavaScript -->
-                        </div>
+                    <div class="cards-selection sel-list" id="cards-selection">
+                        <!-- Card rows will be populated by JavaScript -->
                     </div>
-                    <div class="modal-action-buttons">
-                        <button id="apply-owned-cards-btn" class="toggle-all-btn" title="一鍵套用「我的信用卡」">套用我的信用卡選項</button>
-                        <button id="toggle-all-cards" class="toggle-all-btn">全選</button>
-                    </div>
-                    <div class="cards-selection" id="cards-selection">
-                        <!-- Card checkboxes will be populated by JavaScript -->
-                    </div>
-                </div>
-                <!-- 儲存列（2026-11-22）：勾選跟打開時不同才出現、固定在視窗底部（updateSelectionDirtyState） -->
-                <div class="modal-footer sel-footer" hidden>
-                    <span class="sel-dirty" aria-live="polite"></span>
-                    <button id="cancel-cards-btn" class="cancel-btn">取消</button>
-                    <button id="save-cards-btn" class="save-btn">儲存設定</button>
                 </div>
             </div>
         </div>
@@ -944,63 +947,50 @@
 
         <!-- Manage My Owned Cards Modal -->
         <div id="manage-owned-cards-modal" class="modal" style="display: none;">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>管理我的信用卡</h3>
-                    <button class="close-modal" id="close-manage-owned-modal">&times;</button>
+            <div class="modal-content sel-modal">
+                <!-- 標題列＋搜尋固定在頂端；「儲存」有改動才可按（updateSelectionDirtyState），× 不存直接關（2026-11-26） -->
+                <div class="sel-top">
+                    <div class="modal-header">
+                        <h3>管理我的信用卡</h3>
+                        <button type="button" id="save-owned-cards-btn" class="sel-save" disabled>儲存</button>
+                        <button class="close-modal" id="close-manage-owned-modal" aria-label="關閉（不儲存）">&times;</button>
+                    </div>
+                    <div class="sel-search">
+                        <input type="text" id="search-owned-cards-input" class="search-modal-input" placeholder="搜尋卡片…" aria-label="搜尋卡片">
+                    </div>
                 </div>
                 <div class="modal-body">
-                    <p class="modal-description">選擇你實際持有的信用卡，方便快速加入比較與隱藏新戶活動。</p>
-                    <div class="modal-controls">
-                        <input type="text" id="search-owned-cards-input" class="search-modal-input" placeholder="搜尋卡片...">
+                    <div class="sel-tools tag-filter-chips" id="owned-tag-filter-chips">
+                        <button type="button" id="owned-only-selected" class="sel-chip sel-count" aria-pressed="false">已選 0</button>
                     </div>
-                    <div class="tag-filter-section" id="owned-tag-filter-section">
-                        <button type="button" class="tag-filter-toggle" aria-expanded="true" aria-controls="owned-tag-filter-chips">
-                            <span class="tag-filter-label">篩選標籤</span>
-                            <span class="tag-filter-toggle-icon" aria-hidden="true">▾</span>
-                        </button>
-                        <div class="tag-filter-chips" id="owned-tag-filter-chips">
-                            <!-- Tag filter chips will be populated by JavaScript -->
-                        </div>
+                    <div class="cards-selection sel-list" id="owned-cards-selection">
+                        <!-- Card rows will be populated by JavaScript -->
                     </div>
-                    <div class="modal-action-buttons">
-                        <button id="toggle-all-owned-cards" class="toggle-all-btn">全選</button>
-                    </div>
-                    <div class="cards-selection" id="owned-cards-selection">
-                        <!-- Card checkboxes will be populated by JavaScript -->
-                    </div>
-                </div>
-                <!-- 儲存列（2026-11-22）：勾選跟打開時不同才出現、固定在視窗底部（updateSelectionDirtyState） -->
-                <div class="modal-footer sel-footer" hidden>
-                    <span class="sel-dirty" aria-live="polite"></span>
-                    <button id="cancel-owned-cards-btn" class="cancel-btn">取消</button>
-                    <button id="save-owned-cards-btn" class="save-btn">儲存設定</button>
                 </div>
             </div>
         </div>
 
         <!-- Manage Payments Modal -->
         <div id="manage-payments-modal" class="modal" style="display: none;">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>管理我的行動支付</h3>
-                    <button class="close-modal" id="close-payments-modal">&times;</button>
+            <div class="modal-content sel-modal">
+                <!-- 標題列＋搜尋固定在頂端；「儲存」有改動才可按（updateSelectionDirtyState），× 不存直接關（2026-11-26） -->
+                <div class="sel-top">
+                    <div class="modal-header">
+                        <h3>管理我的行動支付</h3>
+                        <button type="button" id="save-payments-btn" class="sel-save" disabled>儲存</button>
+                        <button class="close-modal" id="close-payments-modal" aria-label="關閉（不儲存）">&times;</button>
+                    </div>
+                    <div class="sel-search">
+                        <input type="text" id="search-payments-input" class="search-modal-input" placeholder="搜尋行動支付…" aria-label="搜尋行動支付">
+                    </div>
                 </div>
                 <div class="modal-body">
-                    <p class="modal-description">選擇你會使用的行動支付，方便一鍵比較</p>
-                    <div class="modal-controls">
-                        <input type="text" id="search-payments-input" class="search-modal-input" placeholder="搜尋行動支付...">
-                        <button id="toggle-all-payments" class="toggle-all-btn">全選</button>
+                    <div class="sel-tools">
+                        <button type="button" id="toggle-all-payments" class="sel-chip sel-act">全選</button>
                     </div>
-                    <div class="payments-selection" id="payments-selection">
-                        <!-- Payment checkboxes will be populated by JavaScript -->
+                    <div class="payments-selection sel-list" id="payments-selection">
+                        <!-- Payment rows will be populated by JavaScript -->
                     </div>
-                </div>
-                <!-- 儲存列（2026-11-22）：勾選跟打開時不同才出現、固定在視窗底部（updateSelectionDirtyState；單位「個」） -->
-                <div class="modal-footer sel-footer" data-unit="個" hidden>
-                    <span class="sel-dirty" aria-live="polite"></span>
-                    <button id="cancel-payments-btn" class="cancel-btn">取消</button>
-                    <button id="save-payments-btn" class="save-btn">儲存設定</button>
                 </div>
             </div>
         </div>
@@ -1116,11 +1106,6 @@
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg>
                     </button>
                     <h3 id="card-detail-title" class="cd-name">卡片詳情</h3>
-                    <!-- 桌機申辦鈕（≥769px）；手機用下面的 .cd-fab。持卡人不顯示（見 refreshCardDetailApply） -->
-                    <a id="card-detail-apply-header-btn" class="cd-apply-btn cd-apply-header-btn" target="_blank" rel="noopener noreferrer" hidden>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-4-6-3.5-5-1 .6 1.3 3 1 5 1Zm0 0c1.5-4 6-3.5 5-1-.6 1.3-3 1-5 1Z"/></svg>
-                        立即申辦
-                    </a>
                 </div>
 
                 <!-- 頁籤（照首頁 .home-view-switch：藍底上的文件夾頁籤，選中的那張是頁面底色）。
@@ -1190,13 +1175,12 @@
 
                             <div class="cd-set-box">
                                 <div class="cd-st-r" id="credit-limit-section">
-                                    <div class="cd-st-l"><label for="credit-limit-input">我的額度</label></div>
+                                    <div class="cd-st-l"><label for="credit-limit-input">我的額度（NT$）</label></div>
                                     <div class="cd-st-c">
                                         <input type="text" id="credit-limit-input" class="cd-st-inp"
                                                inputmode="numeric" pattern="[0-9,]*" enterkeyhint="done"
                                                placeholder="未設定" autocomplete="off">
                                     </div>
-                                    <small class="cd-st-s">單位 NT$。會計入刷卡小抄的額度合計</small>
                                 </div>
 
                                 <!-- 結帳日／繳款截止日（2026-11-22 補上）：選項由 setupBillingDates()（js/spending-mappings.js）填。
@@ -1245,10 +1229,14 @@
                                         </svg>
                                         <time class="cd-news-date" id="card-changelog-latest-date"></time>
                                         <span class="cd-news-tx" id="card-changelog-latest-text"></span>
-                                        <span class="cd-news-more" id="card-changelog-count"></span>
+                                        <span class="cd-news-more cd-pill" id="card-changelog-count"></span>
                                     </button>
                                     <ul class="card-changelog-list" id="card-changelog-content" hidden></ul>
                                 </div>
+
+                                <!-- 級別列（分級卡才有，updateCardCalcConditions 填）：「以下回饋依〔級別〕計算　變更 ›」，
+                                     整列一個按鈕、點了到個人設定。放在搜尋框上方，因為級別同時影響指定通路與一般回饋（2026-11-24 站長） -->
+                                <div class="cd-cc" id="card-calc-cond" hidden></div>
 
                                 <!-- 詳情頁搜尋：一次過濾指定通路／即將開始／一般回饋／領券四區，
                                      沒命中的區整區收起（filterCashbackItems）。這一區唯一的框 -->
@@ -1267,9 +1255,6 @@
 
                             <div class="card-info-section" id="card-special-section">
                                 <h4>指定通路回饋</h4>
-                                <!-- 計算條件（分級卡才有，updateCardCalcConditions 填）：級別、CUBE 的發卡組織與「童樂匯」標籤，
-                                     加「變更 ›」切到個人設定。搜尋中隱藏 -->
-                                <div class="cd-cc" id="card-calc-cond" hidden></div>
                                 <div id="card-special-cashback"></div>
                             </div>
 
@@ -1406,7 +1391,7 @@
          用 .data-update-cards 的 display:none 藏起來即可，⚠️ 不要刪元素。 -->
     <div class="data-update-footer">
         <span class="data-update-cards">收錄 <span class="card-count loading">...</span> 張台灣主流信用卡</span>
-        <span id="last-update-date">最後資料更新：<time datetime="2026-11-22">2026/11/22</time></span>
+        <span id="last-update-date">最後資料更新：<time datetime="2026-11-29">2026/11/29</time></span>
     </div>
     </footer>
 
@@ -1435,9 +1420,9 @@
     <!-- Firebase Configuration -->
     <!-- async（不是 defer）：module script 預設就是 deferred，若保持 defer，瀏覽器要等這個
          script 完全 fetch+執行完才會觸發 DOMContentLoaded——Firebase 網路慢（不是被擋，只是慢）
-         時，script.js 的 DOMContentLoaded handler（cardsData 載入、UI 綁定、Firebase timeout
+         時，js/home-ui.js 的主初始化 DOMContentLoaded handler（cardsData 載入、UI 綁定、Firebase timeout
          fallback 本身）會被這個 script 卡住，逾時 fallback 永遠等不到執行的機會。改 async 讓這個
-         module 獨立非同步載入，不阻塞 DOMContentLoaded；script.js 原本就用輪詢等
+         module 獨立非同步載入，不阻塞 DOMContentLoaded；js/auth-user-data.js 原本就用輪詢等
          window.firebaseAuth/window.db 就緒，不依賴執行順序，這裡只設定 window.* 屬性、不碰 DOM，
          async 對它是安全的。 -->
     <script type="module" async>
@@ -1724,7 +1709,7 @@
                 <p class="modal-description">發現錯誤或有建議？</p>
                 <p class="modal-description" style="margin-top: 8px; color: #6b7280; font-size: 14px;">
                     💌  透過 email 聯絡我們：
-                    <a href="mailto:support@pickmycard.app" style="color: #2563eb; text-decoration: none;">support@pickmycard.app</a>
+                    <a href="mailto:support@pickmycard.app">support@pickmycard.app</a>
                 </p>
                 <p class="modal-description" style="margin-top: 4px; color: #6b7280; font-size: 14px;">
                     或填寫以下表單

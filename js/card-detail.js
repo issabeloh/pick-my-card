@@ -1,5 +1,5 @@
 /* ============================================================
- * Pick My Card — js/card-detail.js（載入順序 9/12）
+ * Pick My Card — js/card-detail.js（載入順序第 9 支模組檔；完整順序以 index.html 的 <script> 標籤為準）
  * 區塊目錄（Grep 關鍵字）：
  *  - 卡片詳情頁主體            → "showCardDetail"
  *  - 近期異動（changelog）      → "renderCardDetailChangelog"
@@ -7,7 +7,7 @@
  *  - onclick 轉義               → "escapeForOnclick"
  *  - 詳情頁回饋卡（同方案一張卡，2026-11-17）→ "planCardsHtml" / "renderPlanCard" / "formatRateCardCap"
  *  - 適用通路三行／條件一行（量寬度後才收）→ "cdFitChannel" / "setupCardDetailFit"
- *  - 計算條件列（分級卡）        → "updateCardCalcConditions"
+ *  - 級別列（分級卡）          → "updateCardCalcConditions"
  *  - 商家清單展開收合（含 window 賦值）→ "toggleMerchants"
  *  - 詳情頁項目過濾            → "filterCashbackItems" / "condenseMerchantList"
  *  - 個人設定儲存狀態列（2026-11-17 第三輪）→ "cdTrackSave" / "cdSaveStatusRender" / "cdSettingRowHtml" / "cdFlushNotes"
@@ -81,14 +81,13 @@ function setCardDetailApplyTrustOpen(open) {
     info.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
-// 申辦資料 → 桌機頁首鈕＋手機膠囊。href 一律 sanitizeUrl（鐵則 3）；文字全走 textContent。
+// 申辦資料 → 手機膠囊（桌機頁首鈕 2026-11-29 移除）。href 一律 sanitizeUrl（鐵則 3）；文字全走 textContent。
 // 膠囊文字：這張卡有新戶活動時用第一筆（getActiveCardholderPromos 的既有排序）組字——
 //   有 voucher_amount：「{promo_types[0]} NT$金額」；有 bonus_rate：「{promo_types[0]} 回饋率」；
 //   否則「{promo_types[0]}」；沒有新戶活動（或沒有類型名稱）時用 applyCta.text
 function setupCardDetailApply(card) {
     const applyCta = cardsData && cardsData.cardApplyCtas && cardsData.cardApplyCtas[card.id];
     const applyLink = applyCta ? sanitizeUrl(applyCta.link) : '';
-    const headerBtn = document.getElementById('card-detail-apply-header-btn');
     const fab = document.getElementById('card-detail-apply-bar');
     const fabText = document.getElementById('card-detail-apply-bar-text');
     const fabBtn = document.getElementById('card-detail-apply-bar-btn');
@@ -98,19 +97,12 @@ function setupCardDetailApply(card) {
 
     if (!applyLink) {
         _cdApply = null;
-        if (headerBtn) { headerBtn.hidden = true; headerBtn.removeAttribute('href'); }
         if (fab) fab.hidden = true;
         if (fabBtn) fabBtn.removeAttribute('href');
         return;
     }
     _cdApply = { cardId: card.id, link: applyLink };
 
-    if (headerBtn) {
-        headerBtn.href = sanitizeUrl(applyLink);   // 掃描器逐行看，同一行要有 sanitizeUrl
-        headerBtn.title = (applyCta && applyCta.text) || '';
-        headerBtn.dataset.cardId = card.id;
-        headerBtn.dataset.cardName = card.name;
-    }
     if (fabBtn) {
         fabBtn.href = sanitizeUrl(applyLink);
         fabBtn.dataset.cardId = card.id;
@@ -144,16 +136,14 @@ function setupCardDetailApply(card) {
     refreshCardDetailApply();
 }
 
-// 持卡人（myOwnedCards 含這張卡）不顯示申辦；沒有連結的卡一律不顯示。
+// 已登入的持卡人（myOwnedCards 含這張卡）不顯示申辦膠囊，訪客的勾選不算（2026-11-24）；沒有連結的卡一律不顯示。
 // 詳情頁開著時，loadMyOwnedCards 完成後（js/auth-user-data.js 兩處呼叫端）與
 // 「我的信用卡」增刪卡後（pmc:mappings-data-changed 事件）都要重新判斷。
 // 「新戶活動」頁籤本身不受影響（它是資訊，不是申辦鈕）。
 function refreshCardDetailApply() {
-    const headerBtn = document.getElementById('card-detail-apply-header-btn');
     const fab = document.getElementById('card-detail-apply-bar');
-    const owned = !!(_cdApply && typeof myOwnedCards !== 'undefined' && myOwnedCards && myOwnedCards.has(_cdApply.cardId));
+    const owned = !!_cdApply && hidesNewCustomerPromoFor(_cdApply.cardId);   // 只有登入的持卡人才藏（2026-11-24）
     const show = !!_cdApply && !owned;
-    if (headerBtn) headerBtn.hidden = !show;
     if (fab) fab.hidden = !show;
     // 登入／登出（js/auth-user-data.js 的 onAuthStateChanged 兩個分支都會呼叫這裡）時，個人設定的
     // 儲存狀態列也要跟著從「只存在這台裝置」切成「已儲存到你的帳號」（反之亦然）
@@ -362,10 +352,36 @@ function summarizeAnnualFee(text) {
 // （cdMountPersonalSection）；這支負責把「這張卡」的值填進去並接上自動儲存。
 // 存檔一律走各欄既有的 save 函數，沒有第二套存檔邏輯。
 // opts.context：'detail'（預設，詳情頁）／'owned'（我的信用卡單卡面板）——
-//   差別只在「改了設定之後要不要重畫詳情頁的回饋卡／計算條件列」，單卡面板沒有那些東西。
+//   差別只在「改了設定之後要不要重畫詳情頁的回饋卡／級別列」，單卡面板沒有那些東西。
 // 🔒 鐵則 1：saveCardLevel 的呼叫點仍只有級別下拉的 onchange（用戶親自改）
+// 「設定清單」整列可點（2026-11-24）：點列上任何地方＝點那一列的控制項。下拉直接打開選單（showPicker，
+// 不支援的瀏覽器退回只聚焦）、輸入框出現游標。點在控制項、按鈕（「i」說明）、開關、筆記上照原生行為。
+// 點下拉的標籤時，原生只會聚焦、不會打開選單，所以也攔下來。這一區是唯一一份 DOM（詳情頁與單卡面板搬來搬去），綁一次就好
+let _cdRowTapReady = false;
+function setupCardSettingRowTap() {
+    if (_cdRowTapReady) return;
+    const sec = document.getElementById('card-personal-section');
+    if (!sec) return;
+    _cdRowTapReady = true;
+    sec.addEventListener('click', (e) => {
+        const t = e.target;
+        if (!t || !t.closest) return;
+        const row = t.closest('.cd-st-r');
+        if (!row || t.closest('select, input, textarea, button, a')) return;
+        const ctl = row.querySelector('select.cd-st-sel:not(:disabled), input.cd-st-inp');
+        if (!ctl) return;
+        if (t.closest('label') && ctl.tagName !== 'SELECT') return;   // 輸入框的標籤：原生就會聚焦
+        e.preventDefault();
+        ctl.focus();
+        if (ctl.tagName === 'SELECT' && typeof ctl.showPicker === 'function') {
+            try { ctl.showPicker(); } catch (err) { /* 不支援或被擋：已經聚焦，鍵盤可操作 */ }
+        }
+    });
+}
+
 async function renderCardPersonalSettings(card, opts = {}) {
     const inDetail = opts.context !== 'owned';
+    setupCardSettingRowTap();
 
     document.getElementById('card-fee-waiver').textContent = card.feeWaiver || '';
 
@@ -433,7 +449,7 @@ async function renderCardPersonalSettings(card, opts = {}) {
                 // Default formatting for other cards (like Uni card)
                 levelNames.forEach(level => {
                     const data = card.levelSettings[level];
-                    levelRatesInfo += `<div class="level-help-rate-line">• ${escapeHtml(level)}: ${data.rate}% (上限 NT$${data.cap ? Math.floor(data.cap).toLocaleString() : '無'})</div>`;
+                    levelRatesInfo += `<div class="level-help-rate-line">• ${escapeHtml(level)}: ${data.rate}% (${formatCapText(data.cap, { prefix: '上限 ' })})</div>`;
                 });
             }
             levelRatesInfo += '</div>';
@@ -498,11 +514,13 @@ async function renderCardPersonalSettings(card, opts = {}) {
         }
 
         const levelSelectorHTML =
-            '<div class="cd-set-sec"><span class="cd-set-sec-s">搜尋結果將依照以下條件顯示</span></div>' +   // 2026-11-23 站長：拿掉「計算條件」小標，只留一句說明
+            '<div class="cd-set-sec"><span class="cd-set-sec-s">首頁的查詢結果將依照以下條件顯示</span></div>' +   // 2026-11-23 站長：拿掉「計算條件」小標，只留一句說明；2026-11-24 改文案（詳情頁回饋卡另有級別列說明）
             `<div class="cd-set-box">${rows.join('')}</div>`;
 
         cubeLevelSection.innerHTML = levelSelectorHTML;
         cubeLevelSection.style.display = 'block';
+        // 級別組與「我的紀錄」接成同一張清單（樣式見 styles.css「設定清單」）
+        cubeLevelSection.parentElement.classList.add('cd-has-lv');
         setupLevelHelpPopover();
 
         // Add change listener
@@ -545,7 +563,6 @@ async function renderCardPersonalSettings(card, opts = {}) {
         if (childrenCheckbox) {
             childrenCheckbox.onchange = async function() {
                 await cdTrackSave('children', saveChildrenEligible(this.checked));
-                if (inDetail) updateCardCalcConditions(card);   // 「計算條件」列的「童樂匯」標籤
             };
         }
 
@@ -554,7 +571,6 @@ async function renderCardPersonalSettings(card, opts = {}) {
         if (cubeIssuerSelect) {
             cubeIssuerSelect.onchange = async function() {
                 await cdTrackSave('issuer', saveCubeIssuer(this.value));
-                if (inDetail) updateCardCalcConditions(card);   // 「計算條件」列的發卡組織標籤
             };
         }
     } else {
@@ -563,6 +579,7 @@ async function renderCardPersonalSettings(card, opts = {}) {
         // 在 DOM 上讀起來是錯的
         cubeLevelSection.innerHTML = '';
         cubeLevelSection.style.display = 'none';
+        cubeLevelSection.parentElement.classList.remove('cd-has-lv');
     }
 
     // Load and setup user notes（2026-11-17 起自動儲存：停止輸入約 1 秒存、離開輸入框存、關閉詳情頁存；
@@ -655,8 +672,8 @@ async function showCardDetail(cardId) {
         if (citeEl) citeEl.hidden = !useCase;
     }
 
-    // 申辦：桌機頁首亮黃鈕（#card-detail-apply-header-btn）＋手機浮動膠囊（#card-detail-apply-bar），
-    // 兩者共用同一份 applyCta 資料。
+    // 申辦：手機浮動膠囊（#card-detail-apply-bar），資料來自 applyCta。
+    // 桌機頁首黃鈕 2026-11-29 站長要求移除；桌機申辦走「新戶活動」頁籤的申辦列。
     // 每次呼叫都要明確重設——上一張卡有 CTA、這張沒有時不能沿用舊狀態。
     // 持卡人（myOwnedCards 含這張卡）兩者都不顯示：預設先顯示，loadMyOwnedCards 完成後與
     // 「我的信用卡」增刪卡後由 refreshCardDetailApply() 重新判斷（見該函數）。
@@ -759,38 +776,9 @@ async function showCardDetail(cardId) {
         const cube = await generateCubeSpecialContent(card);
         specialHtml = cube.html;
         generalExtra.push(...cube.general);
-    } else if (card.hasLevels && card.specialItems && card.specialItems.length > 0) {
-        // Handle generic level-based cards with specialItems (like Uni card and DBS Eco)
-        const levelNames = Object.keys(card.levelSettings);
-        const { level: lvName, data: levelData } = await resolveCardLevel(card, levelNames[0]);
-        const entries = [];
-
-        // First, display any cashbackRates if they exist (like DBS Eco's 10% cashback)
-        // 2026-07-09 起逐筆顯示（不再按 rate+cap 合併）；2026-11-17 起標題／上限／期間相同的併成一張卡
-        if (card.cashbackRates && card.cashbackRates.length > 0) {
-            const rendered = await renderCashbackRatesIndividually(card, levelData, { idPrefix: 'lvA', levelName: lvName });
-            entries.push(...rendered.entries);
-
-            // Store upcoming groups for later display in separate section
-            window._currentUpcomingGroups1 = rendered.upcoming;
-            window._currentCard = card;
-            window._currentLevelData1 = levelData;
-        }
-
-        // Then display the level-based cashback with specialItems
-        // （通路多，由 .cd-ch 依寬度收成最多三行，其餘收在「顯示全部」）
-        entries.push({
-            rate: levelData.rate,
-            levelLabel: cdLevelLabel(card, lvName),
-            capText: formatRateCardCap(levelData.cap),
-            merchants: { items: card.specialItems },
-            conditions: levelData.condition
-        });
-        const composed = composeSpecialArea(entries);
-        specialHtml = composed.html;
-        generalExtra.push(...composed.general);
-    } else if (card.hasLevels && (!card.specialItems || card.specialItems.length === 0)) {
-        // Handle level-based cards without specialItems (or with empty specialItems array)
+    } else if (card.hasLevels) {
+        // 分級卡（CUBE 以外）：所有通路都在 cashbackRates 裡，用級別設定解析 placeholder
+        // （specialItems／generalItems 資料形狀已於 2026-11-17 移除，稽核 B1）
         const levelNames = Object.keys(card.levelSettings);
         const { level: savedLevel, data: levelData } = await resolveCardLevel(card, levelNames[0]);
         const entries = [];
@@ -805,7 +793,6 @@ async function showCardDetail(cardId) {
             // Store upcoming groups for later display in separate section
             window._currentUpcomingGroups2 = rendered.upcoming;
             window._currentCard = card;
-            window._currentLevelData2 = levelData;
 
             // Note: "各級別回饋率" is now displayed next to the level selector, no need to repeat here
         } else {
@@ -923,7 +910,7 @@ async function showCardDetail(cardId) {
     // Update upcoming cashback section
     const upcomingSection = document.getElementById('card-upcoming-section');
     const upcomingCashbackDiv = document.getElementById('card-upcoming-cashback');
-    const upcomingGroups = window._currentUpcomingGroups1 || window._currentUpcomingGroups2 || window._currentUpcomingGroupsCube || window._currentUpcomingGroups3 || [];
+    const upcomingGroups = window._currentUpcomingGroups2 || window._currentUpcomingGroupsCube || window._currentUpcomingGroups3 || [];
 
     if (upcomingGroups.length > 0) {
         // upcomingGroups1/2 are [key, value] tuples from Map.entries();
@@ -951,13 +938,10 @@ async function showCardDetail(cardId) {
     }
 
     // Clean up temporary variables
-    delete window._currentUpcomingGroups1;
     delete window._currentUpcomingGroups2;
     delete window._currentUpcomingGroupsCube;
     delete window._currentUpcomingGroups3;
     delete window._currentCard;
-    delete window._currentLevelData1;
-    delete window._currentLevelData2;
 
     // Update coupon cashback
     const couponSection = document.getElementById('card-coupon-section');
@@ -1079,7 +1063,7 @@ async function showCardDetail(cardId) {
     // 摘要三格（最高回饋／一般消費）：取自上面畫回饋卡時用的同一份顯示回饋率
     updateCardDetailFacts();
 
-    // 「計算條件」列（分級卡才有）：讀剛畫好的個人設定欄位
+    // 級別列（分級卡才有）：讀剛畫好的個人設定欄位
     updateCardCalcConditions(card);
 
     // 先畫完整內容、modal 顯示後才量：適用通路收成最多三行、條件一行省略（超出才長「展開」）。
@@ -1313,7 +1297,7 @@ async function updateCubeSpecialCashback(card) {
     delete window._currentCard;
     // 先畫完整內容、再量（通路收三行、條件一行省略）
     cdFitAllContainers();
-    // 計算條件列、摘要的「最高回饋」與頁籤筆數跟著級別走（讀剛畫好的回饋卡）
+    // 級別列、摘要的「最高回饋」與頁籤筆數跟著級別走（讀剛畫好的回饋卡）
     updateCardCalcConditions(card);
     updateCardDetailFacts();
     if (typeof refreshCardDetailTabs === 'function') refreshCardDetailTabs();
@@ -1434,6 +1418,9 @@ async function buildBasicEntries(card) {
     // 加碼的上限欄：舊版沒填 cap 時整行不顯示（沒說無上限也沒說有上限），
     // 改成固定欄位後沿用 formatRateCardCap，沒填一律顯示「無上限」——與計算一致
     // （resolveBonusComponent 的 bonusCap 為 null 時套用整筆金額）
+    // 有加碼期間的：過期或未開始的率在載入時已歸零（applyBonusPeriods，core-utils.js），走不到這裡；
+    // 期間內的照其他活動顯示「活動期間」＋「即將結束」
+    const bonusPeriods = card.bonusPeriods || {};
     if (domesticBonusRate) {
         entries.push({
             rate: domesticBonusRate,
@@ -1441,6 +1428,8 @@ async function buildBasicEntries(card) {
             capText: formatRateCardCap(domesticBonusCap),
             title: '國內加碼',
             titleIsDisplay: true,
+            period: bonusPeriods.domestic ? bonusPeriods.domestic.period : '',
+            endingSoonEnd: bonusPeriods.domestic ? bonusPeriods.domestic.periodEnd : null,
             conditions: domesticConditions
         });
     }
@@ -1452,6 +1441,8 @@ async function buildBasicEntries(card) {
             capText: formatRateCardCap(overseasBonusCap),
             title: '國外加碼',   // 2026-11-24 站長：原「海外加碼」，和「國內加碼」對稱
             titleIsDisplay: true,
+            period: bonusPeriods.overseas ? bonusPeriods.overseas.period : '',
+            endingSoonEnd: bonusPeriods.overseas ? bonusPeriods.overseas.periodEnd : null,
             conditions: overseasConditions
         });
     }
@@ -1715,51 +1706,37 @@ function cdGoToPersonalSettings() {
     }
 }
 
-// 「計算條件」列（分級卡，「指定通路回饋」標題下方）：灰字「計算條件」＋各值灰底小標籤（級別；CUBE 另有
-// 發卡組織、勾了童樂匯時「童樂匯」）＋「變更 ›」小膠囊。值直接讀個人設定欄位（選單／勾選框的目前值），
-// 設定改變時由各欄位的 onchange 與 updateCubeSpecialCashback 重呼叫。非分級卡不顯示；搜尋中隱藏。
+// 級別列（分級卡；「回饋」頁籤最上面、搜尋框上方，2026-11-24 站長選定）：一整列是一個按鈕
+// 「以下回饋依〔級別〕計算　變更 ›」，點了到個人設定（cdGoToPersonalSettings，委派在 setupCardDetailFit）。
+// 只放級別：發卡組織目前沒有對應的專屬活動，不帶入（站長 2026-11-24）；「童樂匯」也不顯示（2026-11-20）。
+// 值直接讀個人設定的級別下拉，切級別時由 updateCubeSpecialCashback／showCardDetail 重呼叫。非分級卡不顯示。
+// 搜尋中不隱藏：它在搜尋框上方，打字時藏起來會讓搜尋框往上跳；句子對搜尋結果一樣成立。
 // 全程 createElement＋textContent（值來自選單選項，鐵則 3）
 function updateCardCalcConditions(card) {
     const bar = document.getElementById('card-calc-cond');
     if (!bar) return;
     bar.textContent = '';
-    bar._cdHas = false;
-    if (!card || !card.hasLevels) { bar.hidden = true; return; }
-
-    const vals = [];
     const lvSel = document.getElementById('card-level-select');
-    if (lvSel && lvSel.value) vals.push(lvSel.value);
-    if (card.id === 'cathay-cube') {
-        const issuer = document.getElementById('cube-issuer-select');
-        if (issuer && issuer.value) vals.push(issuer.value);
-        // 「童樂匯」不顯示在這裡（站長 2026-11-20）：開關照舊在個人設定
-    }
-    if (vals.length === 0) { bar.hidden = true; return; }
+    const level = (card && card.hasLevels && lvSel && lvSel.value) ? lvSel.value : '';
+    if (!level) { bar.hidden = true; return; }
 
-    const lb = document.createElement('span');
-    lb.className = 'cd-cc-lb';
-    lb.textContent = '計算條件';
-    bar.appendChild(lb);
-    vals.forEach(v => {
-        const s = document.createElement('span');
-        s.className = 'cd-cc-v';
-        s.textContent = v;
-        bar.appendChild(s);
-    });
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'cd-pill cd-cc-chg';
-    btn.setAttribute('aria-label', '變更計算條件（到個人設定）');
+    btn.className = 'cd-cc-btn cd-cc-chg';
+    btn.setAttribute('aria-label', `以下回饋依「${level}」計算，變更級別`);
     const t = document.createElement('span');
-    t.className = 'cd-pill-t';
-    t.textContent = '變更';
-    btn.appendChild(t);
-    btn.insertAdjacentHTML('beforeend', CD_CHEV_SVG);   // 靜態 SVG 常數
+    t.className = 'cd-cc-t';
+    const v = document.createElement('span');
+    v.className = 'cd-cc-v';
+    v.textContent = level;
+    t.append('以下回饋依 ', v, ' 計算');
+    const go = document.createElement('span');
+    go.className = 'cd-cc-go cd-pill';
+    go.textContent = '變更';
+    go.insertAdjacentHTML('beforeend', CD_CHEV_SVG);   // 靜態 SVG 常數
+    btn.append(t, go);
     bar.appendChild(btn);
-
-    bar._cdHas = true;
-    const searchInput = document.getElementById('cashback-search-input');
-    bar.hidden = !!(searchInput && searchInput.value.trim());
+    bar.hidden = false;
 }
 
 // 一次性的綁定：委派點擊（回饋卡是 innerHTML 重畫的，節點會換）＋寬度／字型變動時重收。
@@ -1841,8 +1818,9 @@ function renderBasicExclusionsCard(card, initialCount = 10) {
 }
 
 // 「NT$7,500」／「無上限」：詳情頁回饋卡的上限欄（cap 是 null/0/'' 都算無上限）
+// 實作在 js/core-utils.js 的 formatCapText（預設選項＝falsy 判斷，與舊寫法逐字相同）
 function formatRateCardCap(cap) {
-    return cap ? `NT$${Math.floor(cap).toLocaleString()}` : '無上限';
+    return formatCapText(cap);
 }
 
 // Escape a string for embedding as a single-quoted JS literal inside an HTML onclick attribute.
@@ -1980,7 +1958,10 @@ function renderCardDetailChangelog(card) {
     const countOut = document.getElementById('card-changelog-count');
     if (dateOut) dateOut.textContent = short ? `${short[1]}/${short[2]}` : latest.date;
     if (textOut) textOut.textContent = latest.summary;
-    if (countOut) countOut.textContent = `共 ${shown.length} 則`;
+    if (countOut) {
+        countOut.textContent = `共 ${shown.length} 則`;
+        countOut.insertAdjacentHTML('beforeend', CD_CHEV_SVG);   // 靜態 SVG 常數；展開時轉 180°（styles.css .cd-news-more）
+    }
     if (toggle) {
         toggle.onclick = () => setCardDetailChangelogOpen(list.hidden);
     }
@@ -2133,9 +2114,6 @@ function filterCashbackItems(searchTerm) {
     const terms = term ? expandExclusionGroupTerms([term]) : [];
     const emptyMsg = document.getElementById('cashback-search-empty');
     const hint = document.getElementById('cashback-search-hint');
-    // 搜尋中隱藏「計算條件」列（它描述的是整張卡的計算前提，搜尋結果只留命中的列）
-    const calcBar = document.getElementById('card-calc-cond');
-    if (calcBar) calcBar.hidden = !calcBar._cdHas || !!term;
     let total = 0;
     let ratesTotal = 0;    // 「回饋」頁籤（指定通路／即將開始／一般回饋）的命中數
     let couponTotal = 0;   // 「領券・停車」頁籤（領券區）的命中數

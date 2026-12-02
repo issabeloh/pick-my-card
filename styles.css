@@ -35,7 +35,14 @@ body {
 :root {
     /* 品牌藍 2 階 */
     --ui-brand: #1e40af;        /* 頁首、計算鈕、主要按鈕（33） */
-    --ui-brand-bright: #2563eb; /* 連結、焦點框、選取狀態（20）；標誌晶片也是這個藍 */
+    --ui-brand-bright: #2563eb; /* 焦點框、選取狀態（20）；標誌晶片也是這個藍。文字連結改用下面的 --ui-link */
+    /* 文字連結（2026-11-29 站長定案「B 案＋#1d4ed8」，規則見 docs/project/ui-display.md 第 13 節）：
+       一律常駐底線；hover 加深一階、底線 1px→2px。比通路字的 #3b82f6 深，加上底線就分得開。
+       箭頭：› 站內前往、↗ 站外（一律開新分頁）、↓ 頁內跳轉；句子裡的站內連結不加箭頭 */
+    --ui-link: #1d4ed8;
+    --ui-link-hover: #1e3a8a;
+    --ui-link-quiet: #6b7280;       /* 麵包屑、頁尾 */
+    --ui-link-quiet-hover: #374151;
     /* 墨色 3 階（由深到淺） */
     --ui-ink-1: #111827;        /* 標題、卡名、回饋率（64） */
     --ui-ink-2: #374151;        /* 內文（75） */
@@ -430,15 +437,6 @@ header {
     border-color: white;
 }
 
-.auth-btn.start-using {
-    background: rgba(59, 130, 246, 0.7);
-    color: white;
-    border-color: rgba(59, 130, 246, 0.9);
-}
-
-.auth-btn.start-using:hover {
-    background: rgba(59, 130, 246, 0.85);
-}
 
 .user-photo {
     width: 28px;
@@ -598,6 +596,45 @@ header {
    隱私權政策第 8.1 節的自助刪除途徑。設計刻意「不好按」：紅色主鈕、確認文字
    輸入、逐項列出會失去什麼。改版時不要把這些關卡當成阻力拿掉。
    ========================================================================== */
+/* 登入時「這些設定是你的嗎？」對話框（2026-11-23，js/auth-user-data.js askGuestDataImport）。
+   DOM 由 JS 動態建立；外層沿用 .modal 的遮罩與置中，z-index 拉高到詳情頁（1100）之上——登入可能發生在詳情頁開著時。
+   沒有關閉鈕：一定要二選一。class 一律 gi- 前綴 */
+.gi-modal { z-index: 1200; padding: 16px; box-sizing: border-box; }
+.gi-box {
+    background: #fff;
+    border-radius: var(--ui-radius-lg);
+    padding: 24px;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    color: #111827;
+}
+.gi-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 12px; line-height: 1.4; }
+.gi-lead { margin: 0 0 6px; font-size: 0.95rem; color: #374151; }
+.gi-items {
+    margin: 0 0 18px;
+    padding: 10px 12px;
+    background: var(--ui-fill);
+    border-radius: var(--ui-radius-md);
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+.gi-actions { display: flex; flex-direction: column; gap: 10px; }
+.gi-btn {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: var(--ui-radius-md);
+    border: 1px solid var(--ui-line);
+    background: #fff;
+    color: #374151;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.gi-btn-primary { background: var(--ui-brand); border-color: var(--ui-brand); color: #fff; }
+.gi-btn:focus-visible { outline: 2px solid var(--ui-brand-bright); outline-offset: 2px; }
+
 .delete-account-content {
     max-width: 540px;
 }
@@ -801,14 +838,6 @@ header h1 {
     text-decoration: underline;
 }
 
-.announcement-text.no-link {
-    cursor: default;
-}
-
-.announcement-text.no-link:hover {
-    opacity: 1;
-    text-decoration: none;
-}
 
 /* Date badge bubble（是 announcement-text 的兄弟元素，禁止塞回文字內——
    iOS Safari 對 line-clamp 元素內含 inline-block + 淡入淡出會停止重繪文字。
@@ -970,8 +999,14 @@ header h1 {
 }
 
 .announcement-modal-content .modal-body a {
-    color: var(--ui-brand-bright);
+    color: var(--ui-link);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+.announcement-modal-content .modal-body a:hover {
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
 .announcement-modal-content .modal-footer {
@@ -999,20 +1034,6 @@ header h1 {
     opacity: 0.9;
 }
 
-.btn-secondary {
-    background: #f3f4f6;
-    color: #374151;
-    padding: 10px 20px;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-
-.btn-secondary:hover {
-    background: #e5e7eb;
-}
 
 /* Supported cards */
 .cards-header {
@@ -1029,9 +1050,6 @@ header h1 {
 }
 
 /* 行動支付區塊 */
-.header-section {
-    margin-top: 24px; /* 增加與上方信用卡區塊的間距 */
-}
 
 .section-title-row {
     display: flex;
@@ -1261,7 +1279,10 @@ main {
 .link-btn {
     background: none;
     border: none;
-    color: #3b82f6;
+    color: var(--ui-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     font-size: 0.9rem;
     cursor: pointer;
     padding: 4px 8px;
@@ -1271,6 +1292,8 @@ main {
 
 .link-btn:hover {
     background: #eff6ff;
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
 .link-btn-danger {
@@ -1494,12 +1517,6 @@ main {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-.custom-option-info {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex: 1;
-}
 
 .custom-option-delete {
     background: none;
@@ -1982,6 +1999,19 @@ input[type="number"]:focus {
     color: #4b5563;
 }
 
+.parking-jump-link {
+    color: var(--ui-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.parking-jump-link:hover {
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
+}
+
+/* 部分符合／不符合時跟著那一行的字色（灰／紅），只換顏色、規則同上 */
 .matched-item.no-match .parking-jump-link {
     color: #dc2626;
     text-decoration: underline;
@@ -1998,9 +2028,6 @@ input[type="number"]:focus {
     transition: opacity 0.2s ease;
 }
 
-.parking-jump-link:hover {
-    opacity: 0.8;
-}
 
 /* 狀態列「見下方灰色卡片 ↓」：跟著所在那行的字色（紅字警告行就是紅的），底線＋粗體表示可點 */
 .excluded-jump-link {
@@ -2203,15 +2230,17 @@ input[type="number"]:focus {
 }
 
 .cashback-site-link {
-    color: var(--ui-ink-3);
+    color: var(--ui-link);
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     font-size: inherit;
     white-space: nowrap;
 }
 
 .cashback-site-link:hover {
-    color: var(--ui-ink-2);
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
 @media (max-width: 480px) {
@@ -2344,7 +2373,7 @@ input[type="number"]:focus {
 }
 
 .parking-merchants-highlight {
-    color: var(--ui-brand-bright);
+    color: #3b82f6;
     font-weight: 700;
 }
 
@@ -2408,6 +2437,8 @@ input[type="number"]:focus {
 .promo-help-text[hidden] {
     display: none;
 }
+
+
 /* Help button next to "新戶活動" label */
 .promo-help-btn {
     background: #9ca3af;
@@ -3365,15 +3396,6 @@ input[type="number"]:focus {
         text-overflow: clip;
     }
 
-    .cards-selection {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 6px;
-    }
-
-    .card-checkbox {
-        padding: 8px;
-        font-size: var(--ui-text-12);
-    }
 }
 
 /* Modal Styles */
@@ -3474,155 +3496,6 @@ input[type="number"]:focus {
     padding: 20px;
 }
 
-.modal-controls {
-    margin-bottom: 16px;
-    display: flex;
-    gap: 12px;
-    align-items: center;
-}
-/* 搜尋框（或包著它的清除鈕 wrapper）可以縮，按鈕才保得住一行 */
-.modal-controls > .search-modal-input,
-.modal-controls > .input-clear-wrap {
-    min-width: 0;
-}
-
-.search-modal-input[type="text"] {
-    flex: 1;
-    padding: 8px 8px 8px 30px; /* 左 30px 讓開放大鏡背景圖示 */
-    border: 2px solid var(--ui-line);
-    border-radius: var(--ui-radius-md);
-    font-size: var(--ui-text-13);
-    line-height: 1.3;
-    transition: border-color 0.2s ease;
-    /* 單色放大鏡 SVG（同 promos 搜尋框的 Bootstrap search icon，取代原本 placeholder
-       裡的彩色 🔍 emoji，全站搜尋框圖示統一，2026-07-22 站長回饋） */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%239ca3af'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: 9px center;
-    background-size: 14px 14px;
-}
-
-.search-modal-input:focus {
-    outline: none;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(107, 182, 255, 0.1);
-}
-
-.search-modal-input::placeholder {
-    color: #9ca3af;
-    font-size: var(--ui-text-12);
-}
-
-.modal-action-buttons {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 12px;
-    flex-wrap: wrap;
-    align-items: center;
-}
-
-.toggle-all-btn {
-    background: #e5e7eb;
-    color: var(--ui-ink-3);
-    border: 1px solid var(--ui-line);
-    padding: 6px 14px;
-    /* 任何寬度都只能一行（2026-10-14 站長：手機「全選」被擠成兩行）；讓搜尋框去縮 */
-    white-space: nowrap;
-    flex-shrink: 0;
-    border-radius: var(--ui-radius-sm);
-    font-size: var(--ui-text-12);
-    font-weight: 400;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.toggle-all-btn:hover {
-    background: #d1d5db;
-    color: var(--ui-ink-2);
-}
-
-.toggle-all-btn:active {
-    transform: none;
-}
-
-/* Tag Filter Section */
-.tag-filter-section {
-    margin-bottom: 16px;
-    padding: 12px;
-    background: var(--ui-bg);
-    border: 1px solid var(--ui-line);
-    border-radius: var(--ui-radius-md);
-}
-
-.tag-filter-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    background: transparent;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    color: var(--ui-ink-2);
-    font: inherit;
-}
-
-.tag-filter-section:not(.collapsed) .tag-filter-toggle {
-    margin-bottom: 8px;
-}
-
-.tag-filter-toggle-icon {
-    transition: transform 0.2s ease;
-    font-size: 20px;
-    line-height: 1;
-    color: var(--ui-ink-3);
-}
-
-.tag-filter-section:not(.collapsed) .tag-filter-toggle-icon {
-    transform: rotate(180deg);
-}
-
-.tag-filter-label {
-    font-size: var(--ui-text-13);
-    font-weight: 600;
-    color: var(--ui-ink-2);
-}
-
-.tag-filter-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.tag-filter-chips[hidden],
-.tag-filter-section.collapsed .tag-filter-chips {
-    display: none;
-}
-
-.tag-filter-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 10px;
-    border-radius: 12px;
-    font-size: var(--ui-text-12);
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    border: 1px solid transparent;
-    opacity: 0.5;
-}
-
-.tag-filter-chip:hover {
-    opacity: 0.75;
-    transform: translateY(-1px);
-}
-
-.tag-filter-chip.active {
-    opacity: 1;
-    border-color: currentColor;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
 .modal-description {
     margin-bottom: 20px;
     color: var(--ui-ink-3);
@@ -3630,81 +3503,8 @@ input[type="number"]:focus {
     line-height: 1.5;
 }
 
-.cards-selection {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-}
-
-#payments-selection {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-}
-
-.card-checkbox {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 10px;
-    border: 1px solid var(--ui-line);
-    border-radius: var(--ui-radius-sm);
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-size: var(--ui-text-14);
-}
-.card-checkbox-image {
-    border-radius: var(--ui-radius-sm);
-    height: 56px;
-    width: auto;
-    max-width: 110px;
-    object-fit: contain;
-    /* Indent to line up with the card name (checkbox width 14 + row gap 8) */
-    margin-left: 22px;
-    cursor: pointer;
-}
-.card-checkbox-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-}
-/* 手機：「詳情」鈕擠在卡名旁邊會把卡名壓成一字一行（2026-10-14 站長回報），
-   改成卡名獨佔一行、詳情鈕換到下一行（左邊對齊卡名，跟卡圖同一個縮排） */
-@media (max-width: 768px) {
-    .card-checkbox-row {
-        flex-wrap: wrap;
-        row-gap: 6px;
-    }
-    .card-checkbox-row .card-checkbox-label {
-        flex: 1 1 calc(100% - 22px);
-        min-width: 0;
-    }
-    .card-checkbox-row .card-detail-peek-btn {
-        margin-left: 22px;
-    }
-}
-
-.card-checkbox:hover {
-    border-color: #6bb6ff;
-    background: #f8fafc;
-}
-
-.card-checkbox.selected {
-    border-color: #6bb6ff;
-    background: #f0f9ff;
-}
-
-.card-checkbox input[type="checkbox"] {
-    width: 14px;
-    height: 14px;
-    accent-color: #6bb6ff;
-    flex-shrink: 0;
-}
-
 /* 卡片詳情鈕（ⓘ 詳情）：全站只有這一組樣式——白底灰框膠囊、26px 高（2026-11-16 站長要求一致化）。
-   選卡 modal（管理我的信用卡／管理加入比較的卡片）、推薦活動 modal 都吃這裡（搜尋結果卡 2026-12-02 起改成點卡名，見 .card-name-link），
+   推薦活動 modal 吃這裡（搜尋結果卡 2026-12-02 起改成點卡名，見 .card-name-link；選卡 modal 2026-11-26 起拿掉了詳情鈕），
    **不要再依所在位置另開顏色或尺寸的覆寫**；桌機密度的縮小值在檔尾「結果卡次行按鈕」。
    沿革：最早是淡灰 ⓘ 純字符（用戶反映找不到）→ 淺藍膠囊 → 結果卡先改白底灰框 → 全站跟進。 */
 .card-detail-peek-btn {
@@ -3862,26 +3662,7 @@ input[type="number"]:focus {
 .breakdown-table .bd-total .bd-amt { color: var(--ui-ink-2); }
 .breakdown-table .bd-total .bd-cash { color: #059669; }
 
-.card-checkbox-label {
-    flex-grow: 1;
-    font-weight: 400;
-    color: var(--ui-ink-2);
-    font-size: var(--ui-text-13);
-    line-height: 1.2;
-}
-/* Bold card names in card-selection modals (not payments) */
-#cards-selection .card-checkbox-label,
-#owned-cards-selection .card-checkbox-label {
-    font-weight: 700;
-    color: var(--ui-ink-1);
-}
-
 /* --- My Owned Cards overview (layer 1) --- */
-.owned-overview-actions {
-    display: flex;
-    justify-content: center;
-    margin-top: 16px;
-}
 .manage-owned-btn {
     display: inline-flex;
     align-items: center;
@@ -3940,20 +3721,6 @@ input[type="number"]:focus {
     /* 「管理我的信用卡」疊在「我的信用卡」上面：同寬才蓋得住（2026-11-22，桌機原本左右露出後面那層） */
     max-width: 660px;
 }
-
-/* 選卡 modal 的儲存列（2026-11-22）：勾選有改動才出現（hidden 由 updateSelectionDirtyState 切），
-   固定在 .modal-content 捲動容器的底部 */
-.sel-footer {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    align-items: center;
-    padding: 12px 20px;
-    background: #fff;
-    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
-}
-.sel-footer[hidden] { display: none; }
-.sel-dirty { margin-right: auto; font-size: 13.5px; font-weight: 600; color: var(--ui-ink-2); }
 
 .ow-count-badge {
     color: var(--ui-ink-3);
@@ -4191,6 +3958,10 @@ input[type="number"]:focus {
     color: var(--ui-ink-2);
 }
 .cd-pan-set > .cd-set-box { margin-top: 12px; }
+/* 分級卡：級別組（#cube-level-section 裡的盒子）與「我的紀錄」盒子接成同一張清單，中間一條較深的線。
+   .cd-has-lv 由 renderCardPersonalSettings 依有沒有級別組切換（js/card-detail.js） */
+#card-personal-section.cd-has-lv #cube-level-section .cd-set-box { border-bottom-color: #d9dce1; border-radius: var(--ui-radius-md) var(--ui-radius-md) 0 0; }
+#card-personal-section.cd-has-lv > .cd-set-box { margin-top: 0; border-top: 0; border-radius: 0 0 var(--ui-radius-md) var(--ui-radius-md); }
 
 /* 儲存狀態：標題列右側一行 12px 灰字，data-state＝ok（綠勾）／local（黃手機）／busy（轉圈）／err（紅字），
    由 cdSaveStatusRender 切。文字長時換行、靠右；失敗的原因放第二行 .cd-sv-d */
@@ -4227,13 +3998,14 @@ input[type="number"]:focus {
 @keyframes cd-sv-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cd-sv-spin { animation: none; } }
 /* 「登入」連結：是 button（開登入視窗），畫成底線文字連結 */
+#card-personal-section .cd-sv-login:hover { color: var(--ui-link-hover); text-decoration-thickness: 2px; }
 #card-personal-section .cd-sv-login {
     flex: none;
     margin: 0;
     padding: 0;
     border: 0;
     background: none;
-    color: #1d4ed8;
+    color: var(--ui-link);
     font: inherit;
     font-weight: 700;
     text-decoration: underline;
@@ -4251,14 +4023,18 @@ input[type="number"]:focus {
 .cd-set-sec-t { margin: 0; font-size: var(--ui-text-14); font-weight: 600; color: var(--ui-ink-2); }
 .cd-set-sec-s { font-size: var(--ui-text-12); color: var(--ui-ink-3); }
 
-/* 一組一個白底灰框盒子；一欄一列：標籤左、控制項右、說明小字在下一行（跨兩欄） */
+/* 「設定清單」（2026-11-24 站長從選項頁選定，取代每列有框的大控制項）：像手機的「設定」App——
+   一張白色清單、一列一項，標籤一般字重，數值是右側灰字＋小箭頭、沒有框。兩組（級別組／我的紀錄）接成同一張清單，
+   中間一條較深的線（.cd-has-lv，見下）。說明小字在下一行（跨兩欄） */
 .cd-set-box { background: #fff; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-md); }
 .cd-st-r {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px 12px;
     align-items: center;
-    padding: 10px 14px;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 8px 12px 8px 14px;
 }
 .cd-st-r + .cd-st-r { border-top: 1px solid #f0f1f3; }
 .cd-st-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -4266,7 +4042,7 @@ input[type="number"]:focus {
     display: block;
     margin: 0;
     font-size: var(--ui-text-14);
-    font-weight: 600;
+    font-weight: 400;
     line-height: 1.4;
     color: var(--ui-ink-1);
     cursor: pointer;
@@ -4277,19 +4053,29 @@ input[type="number"]:focus {
 /* 單一級別且沒有備註時沒有「i」按鈕，備註節點（切級別時就地改寫的目標）一定存在但不佔位 */
 .cd-st-l > .level-help-note:empty { display: none; }
 
-/* 下拉與輸入框同高 36px、寬約 132px、靠右、同框色 */
+/* 下拉與輸入框：沒有框，右側灰字＋小箭頭（背景圖），滑過／聚焦時淡灰底。下拉寬度＝最長選項（appearance:none），
+   輸入框固定 120px。⚠️ 不要用負 margin 去對齊右緣：格線欄寬＝內容寬＋margin，負值會讓欄比下拉窄、下拉被壓縮，
+   最長的選項（如「大戶Plus等級」）最後一個字被切掉（2026-11-24 踩過）；flex:none 也是為了不被壓縮 */
 #card-personal-section .cd-st-sel,
 #card-personal-section input[type="text"].cd-st-inp {
     box-sizing: border-box;
-    width: 132px;
-    height: 36px;
+    width: auto;
+    height: 30px;
     max-width: 100%;
+    flex: none;
     margin: 0;
-    padding: 0 8px;
-    border: 1px solid var(--ui-line);
+    padding: 0 18px 0 6px;
+    border: 0;
     border-radius: var(--ui-radius-sm);
-    background-color: #fff;
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4l4 4-4 4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 2px center;
+    background-size: 12px 12px;
     box-shadow: none;
+    cursor: pointer;
     color: var(--ui-ink-1);
     font-family: inherit;
     font-size: var(--ui-text-14);
@@ -4298,15 +4084,38 @@ input[type="number"]:focus {
     text-align-last: right;
     font-variant-numeric: tabular-nums;
 }
+#card-personal-section input[type="text"].cd-st-inp { width: 120px; cursor: text; }
 #card-personal-section input.cd-st-inp::placeholder { color: #9ca3af; font-weight: 400; }
-#card-personal-section .cd-st-sel:focus-visible,
-#card-personal-section input[type="text"].cd-st-inp:focus,
+/* 點下去之後也要像「設定清單」（2026-11-24 站長：舊的藍色外框＋光暈還在，點了又變回有框的輸入框，很怪）：
+   - 回饋單位是「整列」：滑過、點下、鍵盤聚焦都是整列淡灰底（:has），控制項自己不畫框、不畫光暈。
+     outline 要 !important 才蓋得過全站 :focus-visible 的藍框（文字輸入框聚焦一定算 focus-visible）
+   - 額度輸入框聚焦時拿掉箭頭（箭頭代表「點了會跳去哪裡」，正在打字時不需要），文字變深色
+   - 點整列任何地方都等於點控制項：下拉會直接打開選單、輸入框會出現游標（js/card-detail.js「整列可點」） */
+#card-personal-section .cd-st-sel:focus,
+#card-personal-section input[type="text"].cd-st-inp:focus {
+    outline: none !important;
+    box-shadow: none;
+    background-color: transparent;
+}
+#card-personal-section input[type="text"].cd-st-inp:focus { background-image: none; padding-right: 6px; color: var(--ui-ink-1); }
 #card-personal-section .cd-st-ta:focus {
     outline: none;
     border-color: #3b82f6;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
 }
-#card-personal-section .cd-st-sel:disabled { background-color: var(--ui-fill); color: #9ca3af; cursor: not-allowed; }
+#card-personal-section .cd-st-r:has(.cd-st-sel:not(:disabled), input.cd-st-inp) { cursor: pointer; transition: background-color 0.12s; }
+#card-personal-section .cd-st-r:has(.cd-st-sel:not(:disabled), input.cd-st-inp):hover,
+#card-personal-section .cd-st-r:has(.cd-st-sel:focus, input.cd-st-inp:focus) { background-color: var(--ui-bg); }
+/* 鍵盤操作時整列多一條左側藍線，看得出焦點在哪一列（滑鼠點的不顯示） */
+#card-personal-section .cd-st-r:has(.cd-st-sel:focus-visible, input.cd-st-inp:focus-visible) { box-shadow: inset 2px 0 0 #2563eb; }
+@media (prefers-reduced-motion: reduce) { #card-personal-section .cd-st-r { transition: none !important; } }
+/* 整列底色不要超出盒子的圓角（盒子不能 overflow:hidden：級別說明窗在舊瀏覽器是絕對定位、會被切） */
+.cd-set-box > .cd-st-r:first-child { border-radius: calc(var(--ui-radius-md) - 1px) calc(var(--ui-radius-md) - 1px) 0 0; }
+.cd-set-box > .cd-st-r:last-child { border-radius: 0 0 calc(var(--ui-radius-md) - 1px) calc(var(--ui-radius-md) - 1px); }
+.cd-set-box > .cd-st-r:only-child { border-radius: calc(var(--ui-radius-md) - 1px); }
+#card-personal-section.cd-has-lv #cube-level-section .cd-st-r:last-child { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+#card-personal-section.cd-has-lv > .cd-set-box > .cd-st-r:first-child { border-top-left-radius: 0; border-top-right-radius: 0; }
+#card-personal-section .cd-st-sel:disabled { background-color: transparent; background-image: none; padding-right: 6px; color: #9ca3af; cursor: not-allowed; }
 
 /* 筆記：整列寬的 textarea（標題在上） */
 .cd-st-notes .cd-st-l { grid-column: 1 / -1; }
@@ -4314,7 +4123,7 @@ input[type="number"]:focus {
     grid-column: 1 / -1;
     box-sizing: border-box;
     width: 100%;
-    min-height: 66px;
+    min-height: 48px;
     margin: 4px 0 0;
     padding: 8px 10px;
     border: 1px solid var(--ui-line);
@@ -4338,10 +4147,25 @@ input[type="number"]:focus {
 #card-personal-section .cd-st-ta { color: var(--ui-ink-2); }
 #card-personal-section input.cd-st-inp::placeholder { font-size: var(--ui-text-14); }
 @media (max-width: 768px) {
-    #card-personal-section .cd-st-l label { font-size: 15px; }
+    /* 2026-11-24 站長：手機輸入框的字太大。全站規則把手機輸入框鎖 16px（防 iOS 聚焦自動放大），
+       index.html <head> 改成只在 iPhone／iPad 的 viewport 加 maximum-scale=1（iOS 仍可雙指放大；Android 本來就不會自動放大），
+       這一區才能縮成 14px。!important 是要蓋過檔尾那條 16px !important */
     #card-personal-section .cd-st-sel,
-    #card-personal-section input[type="text"].cd-st-inp { height: 38px; }
-    #card-personal-section .cd-st-sel:disabled { font-size: var(--ui-text-14) !important; }
+    #card-personal-section input[type="text"].cd-st-inp,
+    #card-personal-section .cd-st-ta { font-size: var(--ui-text-14) !important; }
+}
+/* ≥769px：整區 13px、列高 38px（2026-11-24 設定清單） */
+@media (min-width: 769px) {
+    .cd-st-r { min-height: 38px; padding: 6px 10px 6px 12px; }
+    #card-personal-section .cd-st-l label { font-size: var(--ui-text-13); }
+    #card-personal-section .cd-st-sel,
+    #card-personal-section input[type="text"].cd-st-inp { height: 26px; }
+    #card-personal-section .cd-st-ta { min-height: 44px; }
+    #card-personal-section .cd-st-sel,
+    #card-personal-section input[type="text"].cd-st-inp,
+    #card-personal-section .cd-st-ta,
+    #card-personal-section input.cd-st-inp::placeholder,
+    #card-personal-section .cd-st-ta::placeholder { font-size: var(--ui-text-13); }
 }
 
 /* 開關：仍是 input type=checkbox（id 不變；Tab 聚焦、空白鍵切換），只換外觀 */
@@ -4351,12 +4175,12 @@ input[type="number"]:focus {
     box-sizing: border-box;
     position: relative;
     flex: none;
-    width: 40px;
-    height: 24px;
+    width: 36px;
+    height: 20px;
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 12px;
+    border-radius: 10px;
     background: #cfd4dc;
     cursor: pointer;
     transition: background-color 0.15s;
@@ -4366,8 +4190,8 @@ input[type="number"]:focus {
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
     background: #fff;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
@@ -4791,11 +4615,6 @@ input[type="number"]:focus {
 .cd-apply-btn:hover { filter: brightness(1.03); }
 .cd-apply-btn:active { transform: scale(0.96); }
 .cd-apply-btn[hidden] { display: none !important; }
-.cd-apply-header-btn {
-    display: none;            /* 手機（≤768px）用 .cd-fab */
-    padding: 5px 14px;
-    font-size: var(--ui-text-13);
-}
 
 /* --- 摘要（手機：藍底、跟著捲走；桌機：左欄白卡） --- */
 .cd-sum {
@@ -4831,7 +4650,7 @@ input[type="number"]:focus {
     text-decoration: underline;
     white-space: nowrap;
 }
-#card-detail-modal .cd-type .card-official-site-link:hover { color: #fff; }
+#card-detail-modal .cd-type .card-official-site-link:hover { color: #fff; text-decoration-thickness: 2px; }
 #card-detail-modal .cd-type .card-official-site-link[hidden] { display: none; }
 
 /* 回饋類型與點數效期（2026-11-23）：「回饋」頁籤最下面、預設收合的細節。收合時只有一行灰字＋箭頭，
@@ -5043,9 +4862,10 @@ input[type="number"]:focus {
 .cd-news-icon { flex: none; color: var(--ui-ink-2); }
 .cd-news-date { flex: none; color: #9ca3af; font-variant-numeric: tabular-nums; }
 .cd-news-tx { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cd-news-more { margin-left: auto; flex: none; color: #3b82f6; font-weight: 600; }
-.cd-news[aria-expanded="true"] .cd-news-more::after { content: " ▲"; font-size: 10px; }
-.cd-news[aria-expanded="false"] .cd-news-more::after { content: " ▼"; font-size: 10px; }
+/* 「共 N 則」與級別列的「變更」（2026-11-24 站長）：次要動作，改成跟條件列「展開」同一種灰色白底小膠囊（.cd-pill），
+   緊跟在文字後面、不推到最右邊（寬螢幕時離文字太遠）。文字太長時文字先截成「…」，膠囊 flex:none 永遠看得到 */
+.cd-news-more { flex: none; }
+.cd-news[aria-expanded="true"] .cd-news-more .cd-chev { transform: rotate(180deg); }
 #card-detail-modal .card-changelog-list { margin-top: 8px; }
 
 /* 搜尋框：這一區唯一的框（白底灰框、左邊放大鏡、高 44px），沿用 #cashback-search-input */
@@ -5177,8 +4997,7 @@ input[type="number"]:focus {
     clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
 @media (min-width: 769px) {
-    .cd-fab { display: none; }
-    .cd-apply-header-btn { display: inline-flex; }
+    .cd-fab { display: none; }   /* 桌機不放常駐申辦鈕（頁首黃鈕 2026-11-29 站長要求移除）；申辦走「新戶活動」頁籤 */
 }
 
 /* --- 平板（769–1024px）：維持手機的單欄＋四頁籤，只放寬頁籤與內容的寬度上限 --- */
@@ -5200,6 +5019,7 @@ input[type="number"]:focus {
     #card-detail-modal .cd-pan { padding-bottom: 48px; }
     /* 單欄時摘要的藍底滿版、內容靠左對齊頁籤 */
     .cd-news { width: 100%; margin: 0; padding: 10px 4px; }
+    .cd-cc-btn { width: 100%; margin: 0; padding: 11px 4px; }
 }
 
 /* --- 桌機（≥1025px）兩欄：左欄（sticky）摘要卡＋個人設定，右欄頁籤與內容 --- */
@@ -5214,6 +5034,10 @@ input[type="number"]:focus {
             #fff calc(var(--page-gutter) + 316px),
             var(--ui-line) calc(var(--page-gutter) + 316px) calc(var(--page-gutter) + 317px),
             transparent calc(var(--page-gutter) + 317px));
+        /* local（2026-11-24）：scroll 時 Chrome 把漸層的 100% 算成「含捲軸」的寬度，而 .cd-layout 置中用的是不含捲軸的寬度，
+           視窗比 --page-w 寬時白欄會多出半條捲軸寬（約 8px）蓋進右欄灰底，左欄捲軸＋框線就緊貼右欄內容（站長：看起來好擠）。
+           local 的定位區＝捲動內容區（不含捲軸），兩邊算法一致；捲動區至少一個視窗高，白欄照樣蓋到底 */
+        background-attachment: local;
     }
     .cd-top { min-height: 58px; }
     .cd-name { font-size: var(--ui-text-19); }
@@ -5255,7 +5079,9 @@ input[type="number"]:focus {
     }
     .cd-thumb { width: 104px; height: 65px; border-color: var(--ui-line); }
     .cd-type { color: var(--ui-ink-3); }
-    #card-detail-modal .cd-type .card-official-site-link:hover { color: var(--ui-brand-bright); }
+    /* 桌機左欄是白底：改回一般連結色（手機藍底上維持白字） */
+    #card-detail-modal .cd-type .card-official-site-link { color: var(--ui-link); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    #card-detail-modal .cd-type .card-official-site-link:hover { color: var(--ui-link-hover); text-decoration-thickness: 2px; }
     /* 桌機左欄每格內容只有約 63px，年費小字「次年 NT$1,800」（11px 約 72px）會折成兩行、整格三行。
        縮字要到 9.5px 才放得下，低於可讀下限 → 改讓年費那格寬一點（2026-11-22 站長） */
     .cd-facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); }
@@ -5286,19 +5112,16 @@ input[type="number"]:focus {
     .cd-side .cd-set-hd { margin: 0; }
     .cd-side .cd-set-box { background: #fff; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-md); }
     .cd-side .cd-pan-set > .cd-set-box { margin-top: 10px; }
-    .cd-side .cd-st-r { padding: 9px 12px; }
+    .cd-side #card-personal-section.cd-has-lv > .cd-set-box { margin-top: 0; }
     .cd-side .cd-set-sec { margin: 6px 2px 8px; }
     .cd-side .cd-set-foot { padding: 10px 2px 0; }
-    .cd-side .cd-st-l label { font-size: var(--ui-text-14); }
-    #card-detail-modal .cd-side .cd-st-sel,
-    #card-detail-modal .cd-side input[type="text"].cd-st-inp { width: 120px; height: 32px; font-size: var(--ui-text-14); }
-    #card-detail-modal .cd-side .cd-st-ta { min-height: 60px; font-size: var(--ui-text-14); }
 
     /* 近期異動自己一整排（下方細線），展開的清單接在它下面；搜尋框換到下一排、與下方回饋卡同寬。
        2026-11-19 站長：原本兩者同一排，通知被擠窄，搜尋框也像是公告的一部分；搜尋的對象是下面的回饋，
        所以要貼著回饋卡放 */
     .cd-bar { display: block; }
     .cd-bar .cd-news { width: 100%; margin: 0; padding: 4px 4px 10px; }
+    .cd-bar .cd-cc-btn { width: 100%; margin: 0; padding: 10px 4px 11px; }
     .cd-bar .cashback-search-bar { margin: 12px 0 0; }
     #card-detail-modal .cd-bar input[type="text"].cashback-search-input { height: 40px; }
 }
@@ -5368,16 +5191,6 @@ input[type="number"]:focus {
    桌機：三欄等寬（原本 repeat(auto-fit, minmax(190px,1fr)) 在寬容器下會切出 6 欄、
    三個區塊只擠在左邊 60%），欄與欄之間垂直線；手機：單欄，區塊之間水平線。 */
 
-.info-grid {
-    display: grid;
-    gap: 12px;
-}
-
-.info-grid-2col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-}
 
 .info-column-left {
     display: flex;
@@ -5385,15 +5198,6 @@ input[type="number"]:focus {
     gap: 16px;
 }
 
-.info-item-full {
-    grid-column: 1 / -1;
-}
-
-.info-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
 
 .info-label {
     font-size: var(--ui-text-13);
@@ -5435,6 +5239,8 @@ input[type="number"]:focus {
 .cashback-detail-item:last-child {
     margin-bottom: 0;
 }
+
+
 /* Real-time search input above special cashback */
 /* 詳情頁搜尋框區塊（2026-10-14）：放在所有回饋區上方、自成一塊——淺藍底＋標籤，
    跟上方「近期異動」的淺灰清單分得開（站長回報兩塊看起來像同一區）。
@@ -5491,7 +5297,7 @@ input[type="text"].cashback-search-input {
 
 /* ── 搜尋框框內清除鈕（✕）────────────────────────────────────────────────
    由 setupSearchClearButtons() 動態把輸入框包進 .input-clear-wrap 並加上 ✕，
-   有輸入時才顯示。wrapper 需能在 flex 容器（如 .modal-controls）中撐開。 */
+   有輸入時才顯示。wrapper 需能在 flex 容器中撐開。 */
 .input-clear-wrap {
     position: relative;
     display: block;
@@ -5642,22 +5448,16 @@ mark.cashback-search-hl {
 }
 
 .cashback-register-link a {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    color: var(--ui-brand-bright);
-    font-weight: 600;
+    color: var(--ui-link);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    font-weight: 600;
 }
 
 .cashback-register-link a:hover {
-    color: #1d4ed8;
-}
-
-.external-link-icon {
-    flex-shrink: 0;
-    /* 方框箭頭在視覺上比同字級的中文字重，縮一點並往上對齊字的中線 */
-    opacity: 0.85;
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
 /* 近期異動（#card-changelog-section）。「連續清單」樣式：整區一塊淺灰底，
@@ -6063,32 +5863,42 @@ mark.cashback-search-hl {
     margin: 4px 0 0;
 }
 
-/* 計算條件列（分級卡，「指定通路回饋」標題下方；updateCardCalcConditions）：
-   灰字＋各值灰底小標籤＋「變更 ›」小膠囊（箭頭轉向右） */
-.cd-cc {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin: -2px 4px 10px;
-    font-size: var(--ui-text-12);
-    color: var(--ui-ink-3);
-}
+/* 級別列（分級卡；「回饋」頁籤最上面、搜尋框上方；updateCardCalcConditions，2026-11-24 站長從選項頁選「窗格標題列」）：
+   一句「以下回饋依〔級別〕計算」＋右側「變更 ›」，整列一個按鈕；沒有框、沒有底色，下方一條細線把「計算前提」和下面的
+   搜尋＋回饋卡切開（否決過：灰底小標籤拼湊＝雜亂、白框或淺灰底＝會被當成回饋卡）。級別值沿用「可點的數字＝灰色虛線底線」。
+   手機／平板比照近期異動 .cd-news：整條橫跨（抵銷內容區左右 12px）；桌機在 .cd-bar 規則裡收回內容寬 */
 .cd-cc[hidden] { display: none; }
-.cd-cc-v {
-    padding: 0 7px;
-    border-radius: 4px;
-    background: #e5e7eb;
+.cd-cc-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: calc(100% + 24px);
+    margin: 0 -12px;
+    padding: 12px 16px 11px;
+    border: 0;
+    border-bottom: 1px solid var(--ui-line);
+    border-radius: 0;
+    background: none;
     color: var(--ui-ink-2);
-    font-weight: 600;
-    line-height: 20px;
+    font: inherit;
+    font-size: var(--ui-text-14);
+    line-height: 1.5;
+    text-align: left;
+    cursor: pointer;
 }
-#card-detail-modal .cd-cc .cd-pill {
-    margin: 0 0 0 2px;
-    vertical-align: baseline;
-    padding-left: 8px;
+.cd-cc-t { flex: 0 1 auto; min-width: 0; }
+.cd-cc-v {
+    font-weight: 700;
+    color: var(--ui-ink-1);
+    text-decoration: underline dashed #9ca3af;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
 }
-.cd-cc .cd-chev { transform: rotate(-90deg); }
+.cd-cc-go { flex: none; }
+.cd-cc-go .cd-chev { transform: rotate(-90deg); }
+.cd-cc-btn:hover .cd-cc-v { text-decoration-color: #374151; }
+.cd-cc-btn:hover .cd-cc-go,
+.cd-news:hover .cd-news-more { border-color: #d1d5db; color: var(--ui-ink-1); }
 
 /* Billing Dates Section Styles */
 .billing-dates-section {
@@ -6165,8 +5975,8 @@ mark.cashback-search-hl {
     text-decoration: underline;
 }
 
-/* 詳情頁「前往信用卡官網頁面」（2026-11-15）：銀行名稱底下一行低調灰字，
-   hover 才變藍加底線。圖示沿用 .external-link-icon（＝會開新分頁） */
+/* 詳情頁「前往信用卡官網頁面」（2026-11-15）：銀行名稱底下一行。2026-11-29 起照全站連結規則：
+   連結色＋常駐底線，文字結尾 ↗（＝站外、開新分頁）。手機版在藍底摘要裡，改白字（見 .cd-type 那段） */
 .card-official-site-link {
     display: inline-flex;
     align-items: center;
@@ -6174,13 +5984,15 @@ mark.cashback-search-hl {
     gap: 3px;
     margin-top: -2px; /* .info-item 的 gap 4px，收回一點讓它貼著銀行名稱 */
     font-size: var(--ui-text-13);
-    color: var(--ui-ink-3);
-    text-decoration: none;
+    color: var(--ui-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }
 
 .card-official-site-link:hover {
-    color: var(--ui-brand-bright);
-    text-decoration: underline;
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
 .card-official-site-link[hidden] {
@@ -6201,28 +6013,6 @@ mark.cashback-search-hl {
 
 /* 筆記區域額外間距 */
 
-/* .cube-level-selector / .level-label / .level-select 已於 2026-08-01 移除：
-   那是 index.html 裡寫死的 CUBE 等級下拉選單的樣式，但那段標記早就被
-   showCardDetail() 注入的級別選擇器取代（現在是 .personal-level-select），
-   三個 class 全站已無人引用。 */
-
-.level-description {
-    margin-top: 12px;
-    padding: 12px;
-    background: white;
-    border-radius: 6px;
-    border-left: 3px solid #3b82f6;
-    font-size: 13px;
-    line-height: 1.5;
-    color: #4b5563;
-    margin-bottom: 0;
-}
-
-.level-description small {
-    color: #6b7280;
-    font-size: 12px;
-    font-weight: 500;
-}
 
 /* 修復信息網格佈局 */
 .info-grid-2col {
@@ -6261,10 +6051,6 @@ mark.cashback-search-hl {
     line-height: 1.4;
 }
 
-/* 空的占位元素 */
-.empty-placeholder {
-    display: none;
-}
 
 /* 年費訊息合併顯示 */
 .fee-annual-section {
@@ -6410,12 +6196,6 @@ mark.cashback-search-hl {
     font-size: 15px;
 }
 
-.guide-intro {
-    color: #0c4a6e;
-    margin-bottom: 12px;
-    font-size: var(--ui-text-14);
-    line-height: 1.5;
-}
 
 .guide-list {
     list-style: none;
@@ -6567,15 +6347,15 @@ mark.cashback-search-hl {
 }
 
 .footer-legal a {
-    color: #1f2937;
+    color: var(--ui-link-quiet);
     text-decoration: underline;
-    text-decoration-color: rgba(31, 41, 55, 0.35);
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
 }
 
 .footer-legal a:hover {
-    color: var(--ui-brand);
-    text-decoration-color: currentColor;
+    color: var(--ui-link-quiet-hover);
+    text-decoration-thickness: 2px;
 }
 
 .footer-legal-dot {
@@ -6668,27 +6448,6 @@ mark.cashback-search-hl {
     background: #e5e7eb;
 }
 
-/* 法務頁尾（2026-08-20 新增）：全站每頁都要有的隱私權政策入口。
-   AdSense／Analytics 服務條款要求發布商提供隱私權政策，個資法第 8 條的告知義務
-   也需要常設入口，所以這條 bar 是「每一頁都要出現」的東西，不是裝飾。 */
-.site-legal-footer {
-    max-width: 1200px;
-    margin: 12px auto 20px;
-    padding: 0 24px;
-    text-align: center;
-    font-size: var(--ui-text-12);
-    color: #9ca3af;
-}
-
-.site-legal-footer a {
-    color: var(--ui-ink-3);
-    text-decoration: none;
-}
-
-.site-legal-footer a:hover {
-    color: var(--ui-brand-bright);
-    text-decoration: underline;
-}
 
 /* Data Update Footer */
 .data-update-footer {
@@ -7213,21 +6972,6 @@ mark.cashback-search-hl {
     box-shadow: 0 0 0 3px rgba(107, 182, 255, 0.1);
 }
 
-.feedback-input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--ui-line);
-    border-radius: var(--ui-radius-md);
-    font-family: inherit;
-    font-size: 0.875rem;
-    transition: border-color 0.2s;
-}
-
-.feedback-input:focus {
-    outline: none;
-    border-color: var(--ui-brand-bright);
-    box-shadow: 0 0 0 3px rgba(107, 182, 255, 0.1);
-}
 
 .required {
     color: #ef4444;
@@ -7618,12 +7362,15 @@ mark.cashback-search-hl {
 }
 
 .auth-trust-note a {
-    color: #1a73e8;
-    text-decoration: none;
+    color: var(--ui-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
 }
 
 .auth-trust-note a:hover {
-    text-decoration: underline;
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
 .auth-error {
@@ -8724,21 +8471,10 @@ mark.cashback-search-hl {
     height: auto;
 }
 
-.app-layout main .quick-search-label {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--ui-ink-3);
-    margin-top: 12px;
-    margin-bottom: 6px;
-}
 
 @media (max-width: 768px) {
     .app-layout main label {
         margin-bottom: 6px;
-    }
-    .app-layout main .quick-search-label {
-        margin-top: 6px;
-        margin-bottom: 4px;
     }
     .app-layout main input[type="text"],
     .app-layout main input[type="search"],
@@ -9408,19 +9144,6 @@ html.pmc-onboard #search-hints-container {
 
 /* Spotlight detail modal */
 .spotlight-modal-content { max-width: 460px; }
-.spotlight-modal-rate {
-    font-size: 2rem;
-    font-weight: 800;
-    color: #059669;
-    margin-bottom: 8px;
-}
-.spotlight-modal-desc {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--ui-ink-1);
-    line-height: 1.5;
-    margin: 0 0 16px;
-}
 /* 推薦活動 modal 最下面的新戶活動連結（buildSpotlightPromoLink）。2026-11-22 站長：外觀比照詳情頁手機
    申辦膠囊 .cd-fab——白底黃框膠囊、黃色禮物圓圈（共用 .cd-gift）、右邊黃色按鈕（共用 .cd-apply-btn）。
    不浮動，固定在內文最下面；位置沿用前一版（Amazon 信用卡優惠列的位置） */
@@ -9446,26 +9169,6 @@ html.pmc-onboard #search-hints-container {
 .spotlight-promo-btn { padding: 7px 14px; font-size: 13.5px; }
 .spotlight-promo-link:hover .spotlight-promo-btn { filter: brightness(1.03); }
 .spotlight-promo-link:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
-.spotlight-modal-info {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background: var(--ui-bg);
-    border-radius: var(--ui-radius-md);
-    padding: 14px 16px;
-    margin-bottom: 14px;
-}
-.spotlight-modal-info > div {
-    display: flex;
-    gap: 10px;
-    font-size: 0.9rem;
-    color: var(--ui-ink-2);
-}
-.spotlight-modal-label {
-    color: #9ca3af;
-    flex-shrink: 0;
-    width: 64px;
-}
 @media (max-width: 768px) {
     /* 一排 2 張（見 js/home-ui.js spotlightLayout） */
     .spotlight-track { grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -9488,26 +9191,40 @@ html.pmc-onboard #search-hints-container {
     .spotlight-cap { overflow: visible; }
 }
 
-/* 卡片詳情 ⓘ 與立即申辦按鈕列：動態插入 modal header、置於卡名（標題）下方。
-   header 改 flex-wrap，本列 flex-basis:100% 自動落到標題下一行、靠左對齊。 */
-#spotlight-modal .modal-header {
-    flex-wrap: wrap;
-    row-gap: 12px;
-}
-.spotlight-modal-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-#spotlight-modal-actions {
-    flex-basis: 100%;
-}
-/* 卡片詳情鈕（modal 內）：沿用全站 .card-detail-peek-btn 樣式，
-   僅把標籤文字覆蓋成「卡片詳情」。 */
-.spotlight-modal-actions .card-detail-peek-btn::after {
-    content: '卡片詳情';
-}
+
+/* 推薦活動 modal 改版（2026-11-24，站長從選項頁選「一句話摘要＋清單」）：
+   標題＝編輯寫的那句話；下面一列卡片（卡圖＋卡名＋「看完整回饋與權益 ›」）；內文＝黑色大字回饋率＋清單列
+   （標籤左、值右、細線分隔，同個人設定「設定清單」），沒有灰底資訊框；最下面新戶膠囊。
+   回饋率不加虛線底線：網站上虛線＝可點看試算，這裡沒有試算 */
+#spotlight-modal .modal-header { display: block; padding: 16px 10px 14px 20px; border-bottom: 0; }
+.sp-top { display: flex; align-items: flex-start; gap: 8px; }
+#spotlight-modal .modal-header h3 { flex: 1; min-width: 0; margin: 7px 0 0; font-size: 17px; font-weight: 700; line-height: 1.45; text-wrap: balance; }
+#spotlight-modal .modal-close { flex: none; width: 40px; height: 40px; font-size: 28px; }
+.sp-card { display: flex; align-items: center; gap: 10px; margin: 12px 10px 0 0; padding: 8px 12px 8px 8px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-md); }
+.sp-card:empty { display: none; }
+.sp-thumb { flex: none; width: 48px; height: 30px; object-fit: cover; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.sp-thumb[hidden] { display: none; }
+.sp-card-nm { flex: 1; min-width: 0; font-size: var(--ui-text-14); font-weight: 700; color: var(--ui-ink-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spotlight-carddetail-btn { flex: none; display: inline-flex; align-items: center; gap: 2px; color: var(--ui-link); font-size: var(--ui-text-13); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; white-space: nowrap; }
+.spotlight-carddetail-btn:hover { color: var(--ui-link-hover); text-decoration-thickness: 2px; }
+.spotlight-carddetail-btn:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; border-radius: 4px; }
+#spotlight-modal .modal-body { padding: 4px 20px 18px; }
+.spotlight-activity + .spotlight-activity { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ui-line); }
+.sp-rate { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding: 4px 0 10px; }
+.sp-rate-num { font-size: var(--ui-text-28); font-weight: 800; line-height: 1.1; color: var(--ui-ink-1); font-variant-numeric: tabular-nums; }
+.sp-rate-lb { font-size: var(--ui-text-13); color: var(--ui-ink-3); }
+.sp-row { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid #f0f1f3; font-size: 13.5px; line-height: 1.55; }
+.sp-k { flex: none; width: 4.5em; font-size: 12.5px; color: var(--ui-ink-3); }
+.sp-v { flex: 1; min-width: 0; color: var(--ui-ink-1); font-variant-numeric: tabular-nums; }
+.sp-v.is-ch .sp-clamp { color: #3b82f6; font-weight: 700; }
+.sp-clamp.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.sp-clamp.clamped[data-lines="2"] { -webkit-line-clamp: 2; }
+/* 「展開」：同詳情頁條件列的灰色白底小膠囊 */
+.sp-more { display: inline-flex; align-items: center; gap: 1px; margin: 4px 0 0; padding: 0 4px 0 7px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-pill); background: #fff; color: var(--ui-ink-2); font: inherit; font-size: 11px; font-weight: 600; line-height: 17px; cursor: pointer; }
+.sp-more[hidden] { display: none; }
+.sp-more:hover { border-color: #d1d5db; color: var(--ui-ink-1); }
+.sp-more[aria-expanded="true"] .sp-chev { transform: rotate(180deg); }
+#spotlight-modal .spotlight-promo-link { margin-top: 14px; }
 
 /* 回饋率旁的 category：低調灰字註記（非膠囊、非按鈕，避免與卡片詳情/立即申辦混淆），
    以中點與「回饋」分隔 */
@@ -9523,56 +9240,6 @@ html.pmc-onboard #search-hints-container {
     font-weight: 700;
 }
 
-.spotlight-activity {
-    border-top: 1px solid #f0f0f0;
-    padding-top: 14px;
-    margin-top: 14px;
-}
-.spotlight-activity:first-of-type {
-    border-top: none;
-    padding-top: 0;
-    margin-top: 0;
-}
-/* 適用通路：標題獨立一行，通路清單另起一行；超過 3 行預設收合、可點展開 */
-/* margin-bottom 是刻意的：下面緊接著 .spotlight-modal-info 那塊灰底資訊卡，
-   只給 margin-top 的話通路清單會幾乎貼著灰底上緣（2026-08-15 站長回報）。
-   跟 .spotlight-modal-info 自己的 margin-bottom: 14px 同值，上下留白才對稱。 */
-.spotlight-act-items {
-    font-size: 0.85rem;
-    color: #4b5563;
-    line-height: 1.6;
-    margin: 10px 0 14px;
-}
-.spotlight-act-items-label {
-    color: #9ca3af;
-    margin-bottom: 3px;
-}
-/* 通路清單（nintendo、netflix…）：藍字加粗，凸顯活動涵蓋的通路 */
-.spotlight-act-items-values {
-    color: #3b82f6;
-    font-weight: 700;
-}
-.spotlight-act-items-values.clamped {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
-}
-.spotlight-act-items-toggle {
-    margin-top: 4px;
-    background: none;
-    border: none;
-    padding: 0;
-    color: #1d4ed8;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-.spotlight-act-items-toggle:hover { text-decoration: underline; }
-/* 條件內容字體略縮（比其他資訊列小一點點） */
-.spotlight-cond-value {
-    font-size: 0.82rem;
-}
 
 /* Prevent iOS/Android auto-zoom on input focus (triggered when font-size < 16px) */
 @media (max-width: 768px) {
@@ -9832,14 +9499,16 @@ html.pmc-onboard #search-hints-container {
 }
 
 .mc-related-name {
-    color: #1d4ed8;
+    color: var(--ui-link);
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     font-weight: 500;
 }
 
 .mc-related-link:hover .mc-related-name {
-    color: #1e3a8a;
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
 }
 
 .mc-related-meta {
@@ -9847,7 +9516,7 @@ html.pmc-onboard #search-hints-container {
 }
 
 .mc-related-go {
-    color: #1d4ed8;
+    color: var(--ui-link);
 }
 
 @media (max-width: 768px) {
@@ -9963,15 +9632,6 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .mp-intro-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .mp-steps li { display: flex; align-items: center; gap: 9px; font-size: 13.5px; line-height: 1.45; color: var(--ui-ink-2); margin: 0; }
 .mp-steps strong { color: #1e3a8a; font-weight: 800; }
-/* 改版告知：頁面最上方一行備註（所有人） */
-.mp-moved-note { max-width: 738px; margin: 0 auto 12px; padding: 7px 4px; box-sizing: border-box; border-top: 1px dashed #cfd4dc; border-bottom: 1px dashed #cfd4dc; font: 500 12px/1.7 ui-monospace, Menlo, monospace; letter-spacing: .02em; color: var(--ui-ink-3); text-align: center; }   /* 2026-09-30 站長從 5 案選 2「收據小字」：與小抄的收據風格一致 */
-/* 一次性提示：頁籤下方的說明氣泡 */
-.mp-hint-bubble { position: fixed; z-index: 1300; pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-radius: var(--ui-radius-lg); background: #111827; color: #fff; font-size: var(--ui-text-13); line-height: 1.5; box-shadow: 0 12px 30px rgba(0, 0, 0, .28); animation: mp-bubble-in .25s ease-out; }
-.mp-hint-bubble::before { content: ""; position: absolute; top: -6px; left: calc(var(--arrow-x, 50%) - 6px); border: 6px solid transparent; border-top: 0; border-bottom-color: #111827; }
-.mp-hint-bubble span { flex: 1; }
-.mp-hint-bubble button { pointer-events: auto; flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .15); color: #fff; font-size: var(--ui-text-16); line-height: 1; cursor: pointer; }
-@keyframes mp-bubble-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .mp-hint-bubble { animation: none; } }
 .mp-step-n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ui-brand); color: #fff; font: 800 12px/22px ui-monospace, Menlo, monospace; text-align: center; }
 /* 手機／平板：單欄，依序＝存圖／編輯鈕 → 搜尋 → 提示 → 設定 → 小抄 → 商家數（右側）（.mp-side/.mp-main 用 contents 把子元素攤平排序） */
 .mp-layout { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; }
@@ -10012,7 +9672,8 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .mp-search-clear[hidden] { display: none; }
 .mp-guest-note { max-width: 460px; margin: 0 auto 12px; padding: 9px 12px; box-sizing: border-box; border-radius: var(--ui-radius-md); background: #eff6ff; font-size: var(--ui-text-13); line-height: 1.6; color: var(--ui-ink-2); }
 .mp-guest-note[hidden] { display: none; }
-.mp-guest-login { border: 0; background: none; padding: 0; font: inherit; font-weight: 800; color: #1d4ed8; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mp-guest-login { border: 0; background: none; padding: 0; font: inherit; font-weight: 800; color: var(--ui-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.mp-guest-login:hover { color: var(--ui-link-hover); text-decoration-thickness: 2px; }
 #mappings-page .mp-search {
     flex: 1; min-width: 0; width: 100%; box-sizing: border-box; font-size: var(--ui-text-16); padding: 9px 40px 9px 38px;
     /* 左側放大鏡：與查詢頁 .cashback-search-input 同一個圖示 */
@@ -10032,7 +9693,6 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 }
 .mp-seg button.on { background: #fff; color: var(--ui-ink-1); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
 .mp-seg button svg { width: 16px; height: 16px; }
-.mp-seg-wrap { flex-wrap: wrap; }
 .mp-a-s { font-size: 11px; }
 .mp-a-l { font-size: var(--ui-text-16); }
 .mp-chk { display: inline-flex; align-items: center; gap: 6px; font-size: var(--ui-text-13); font-weight: 700; color: var(--ui-ink-2); cursor: pointer; white-space: nowrap; }
@@ -11387,4 +11047,271 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 }
 .has-results-nav .results-group-heading {
     scroll-margin-top: 56px;
+}
+
+/* ============================================
+   選卡 modal（管理我的信用卡／管理加入比較的卡片／管理我的行動支付，2026-11-26 改版）
+   站長從選項頁選 A「單欄清單列」。三個視窗共用 .sel-modal：
+   - .sel-top（標題＋儲存＋×、搜尋框）固定在 .modal-content 捲動容器頂端；「儲存」有改動才可按
+   - .sel-tools 工具列（動作鈕＋篩選標籤）不固定、手機單行橫向滑動，≥769px 換行
+   - .sel-row 每列＝小卡面＋卡名＋圓形勾選，整列是 <label>
+   見 docs/project/ui-display.md 第 3 節
+   ============================================ */
+.sel-top {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #fff;
+    border-bottom: 1px solid var(--ui-line);
+}
+.sel-modal .modal-header {
+    gap: 8px;
+    padding: 10px 8px 10px 16px;
+    border-bottom: 0;
+}
+.sel-modal .modal-header h3 {
+    flex: 1;
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sel-save {
+    flex: none;
+    padding: 6px 16px;
+    border: 0;
+    border-radius: var(--ui-radius-pill);
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    color: #fff;
+    font: inherit;
+    font-size: var(--ui-text-14);
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.sel-save:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--ui-brand-bright) 0%, var(--ui-brand) 100%);
+}
+.sel-save:disabled {
+    background: var(--ui-fill);
+    color: #a3aab5;
+    cursor: default;
+}
+.sel-save:focus-visible,
+.sel-chip:focus-visible,
+.sel-tools .tag-filter-chip:focus-visible {
+    outline: 2px solid var(--ui-brand-bright);
+    outline-offset: 2px;
+}
+.sel-modal .close-modal {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    font-size: 24px;
+    border-radius: var(--ui-radius-md);
+}
+.sel-modal .close-modal:hover {
+    background: var(--ui-fill);
+}
+.sel-search {
+    padding: 0 16px 10px;
+}
+.sel-search .search-modal-input {
+    display: block;
+    width: 100%;
+    height: 38px;
+    margin: 0;
+    padding: 0 30px 0 34px;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius-md);
+    font-size: 15px;
+    color: var(--ui-ink-1);
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%239ca3af'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E") no-repeat 12px center / 14px 14px;
+}
+.sel-search .search-modal-input:focus {
+    outline: none;
+    border-color: var(--ui-brand-bright);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+.sel-search .search-modal-input::placeholder {
+    color: #9ca3af;
+}
+.sel-modal .modal-body {
+    padding: 10px 0 14px;
+}
+
+/* 工具列：動作鈕（白底膠囊）＋篩選標籤（彩色膠囊，顏色來自 .card-tag.tag-xxx） */
+.sel-tools {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 0 16px 10px;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+.sel-tools::-webkit-scrollbar { display: none; }
+.sel-chip,
+.sel-tools .tag-filter-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-pill);
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.sel-chip {
+    background: #fff;
+    border-color: var(--ui-line);
+    color: var(--ui-brand-bright);
+    font-weight: 700;
+}
+.sel-chip:disabled {
+    color: #a3aab5;
+    cursor: default;
+}
+.sel-chip.sel-count { color: var(--ui-ink-2); }
+.sel-chip.sel-count.active {
+    background: var(--ui-ink-1);
+    border-color: var(--ui-ink-1);
+    color: #fff;
+}
+.sel-tools .tag-filter-chip {
+    font-weight: 500;
+    opacity: 0.7;
+    transition: opacity 0.15s ease;
+}
+.sel-tools .tag-filter-chip.active {
+    opacity: 1;
+    border-color: currentColor;
+}
+@media (hover: hover) {
+    .sel-tools .tag-filter-chip:hover { opacity: 1; }
+}
+@media (min-width: 769px) {
+    /* 桌機用滑鼠不好橫向捲，改成換行 */
+    .sel-tools { flex-wrap: wrap; overflow-x: visible; }
+}
+
+/* 清單：660px 寬的「管理我的信用卡」自動變兩欄，其餘一欄 */
+.sel-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.sel-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    margin: 0;               /* 全站 label 有 margin-bottom: 14px */
+    padding: 8px 16px;
+    border-bottom: 1px solid #f0f1f3;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+#payments-selection .sel-row { min-height: 48px; }
+.sel-row.selected { background: #eff6ff; }
+@media (hover: hover) {
+    .sel-row:hover { background: var(--ui-bg); }
+    .sel-row.selected:hover { background: #e4effd; }
+}
+.sel-row:has(.sel-check:focus-visible) {
+    outline: 2px solid var(--ui-brand-bright);
+    outline-offset: -2px;
+}
+.sel-face {
+    flex: none;
+    position: relative;
+    width: 64px;
+    aspect-ratio: 8 / 5;
+    border-radius: var(--ui-radius-sm);
+    overflow: hidden;
+    background: var(--ui-fill);
+}
+.sel-face img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+.sel-face.is-missing img { visibility: hidden; }
+/* 直式卡圖轉成橫式（同「我的信用卡」卡片格的 .ow-portrait） */
+.sel-face.is-portrait img {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 62.5%;
+    height: 160%;
+    transform: translate(-50%, -50%) rotate(-90deg);
+}
+.sel-row .card-checkbox-label {
+    flex: 1;
+    min-width: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--ui-ink-1);
+}
+.sel-check {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    border: 2px solid #c5cbd5;
+    border-radius: 50%;
+    background: #fff no-repeat center / 12px 12px;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.sel-check:checked {
+    border-color: var(--ui-brand-bright);
+    background-color: var(--ui-brand-bright);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.2 5 8.6l4.6-5'/%3E%3C/svg%3E");
+}
+.sel-check:focus-visible { outline: none; }
+.sel-check:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* 手機：視窗高度 75% → 90%（站長 2026-11-26：維持浮動視窗、不改全螢幕） */
+@media (max-width: 768px) {
+    .modal-content.sel-modal {
+        max-height: 90vh;
+        max-height: 90dvh;
+    }
+}
+
+/* ============================================================
+   文字連結：資料寫的 HTML 段落（2026-11-29）
+   商家頁補充說明（Sheets 的 MerchantPages）、公告全文都是資料直接給的 HTML，沒辦法逐條加箭頭，
+   這裡統一連結樣式，並替站外連結自動補 ↗（站外＝http 開頭、不是 pickmycard.app）。
+   ============================================================ */
+.mc-body a,
+.mc-seo-footer a,
+.modal-description a {
+    color: var(--ui-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+.mc-body a:hover,
+.mc-seo-footer a:hover,
+.modal-description a:hover {
+    color: var(--ui-link-hover);
+    text-decoration-thickness: 2px;
+}
+.mc-body a[href^="http"]:not([href*="pickmycard.app"])::after,
+.mc-seo-footer a[href^="http"]:not([href*="pickmycard.app"])::after,
+.announcement-modal-content .modal-body a[href^="http"]:not([href*="pickmycard.app"])::after {
+    content: "\00a0↗";
 }

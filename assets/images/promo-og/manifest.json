@@ -4,6 +4,11 @@
     "cardImage": "e19067e31943",
     "template": 1
   },
+  "chb-mylove": {
+    "name": "彰銀 My 樂卡",
+    "cardImage": "199e700d9e59",
+    "template": 1
+  },
   "ctbc-linepay-card": {
     "name": "中信 LINE Pay 卡",
     "cardImage": "ba0b0fea52a8",
@@ -86,7 +91,7 @@
   },
   "sinopac-green": {
     "name": "永豐 Green 卡",
-    "cardImage": "c29c016843ad",
+    "cardImage": "6901da6929bf",
     "template": 1
   },
   "sinopac-sport": {
@@ -107,6 +112,11 @@
   "tbb-chaotian": {
     "name": "企銀朝天宮卡",
     "cardImage": "258aa0adf8b4",
+    "template": 1
+  },
+  "ubot-green": {
+    "name": "聯邦綠卡",
+    "cardImage": "37cd3a8f516c",
     "template": 1
   },
   "ubot-jiho": {

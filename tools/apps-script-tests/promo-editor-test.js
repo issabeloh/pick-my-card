@@ -94,6 +94,12 @@ console.log('1. pmcValidatePromoRow_');
     ['END_BEFORE_START@period_end', 'NOT_NUMBER@bonus_cap', 'PICK_RANK_BAD@pick_rank', 'TYPE_UNKNOWN@promo_types', 'URL_BAD@link'], '各種錯誤；min_spend「NT$10,000」合法');
   eq(s.pmcValidatePromoRow_(PH, prow({ id: 'x', promo_types: '首刷禮', active: true }), 'x').map(i => i.code), ['NO_SUMMARY'], '啟用但沒摘要');
   eq(s.pmcValidatePromoRow_(PH, prow({ id: 'x', new_customer_summary: 's', pick_rank: 'X' }), 'x').map(i => i.code), ['NO_TYPE'], 'pick_rank 大寫 X 合法、沒類型要報');
+  const both = { id: 'x', promo_types: '首刷禮,定額回饋', new_customer_summary: 's', voucher_amount: 300, gift_content: '①刷卡金300元\n②租車體驗券' };
+  const vg = s.pmcValidatePromoRow_(PH, prow(both), 'x');
+  eq(vg.map(i => i.code), ['VOUCHER_HIDES_GIFT'], '多選一又填 voucher_amount 要報');
+  if (!/2 選 1/.test(vg[0].message)) throw new Error('多選一的訊息要講出選項數：' + vg[0].message);
+  eq(s.pmcValidatePromoRow_(PH, prow(Object.assign({}, both, { gift_content: '行李箱' })), 'x').map(i => i.code), ['VOUCHER_HIDES_GIFT'], '單一贈品＋金額也要報');
+  eq(s.pmcValidatePromoRow_(PH, prow(Object.assign({}, both, { voucher_amount: '' })), 'x'), [], 'voucher_amount 留空就沒事');
 }
 
 console.log('2. runQACheck 檢查 13');

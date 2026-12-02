@@ -50,7 +50,10 @@ function onOpen() {
   // 活動快寫（activity-writer.gs ＋ ActivityWriter.html，2026-11-13 新增）：貼原文 → 解析 → 寫進表。同樣沒貼就不出現
   if (typeof openActivityWriter === 'function') menu.addItem('✍️ 活動快寫', 'openActivityWriter');
   menu.addToUi();
-    buildAutomationMenu_();
+  // 「🤖 資料自動化」選單由 benefits-parser.gs 提供；它現在住在另一個 Apps Script 專案
+  // （PMC 資料自動化），本專案沒有這個函式。少了 typeof 守衛，每次開試算表 onOpen 都會
+  // ReferenceError（2026-11-17 站長從執行記錄確認）。兩支放回同一個專案時這行照樣有效。
+  if (typeof buildAutomationMenu_ === 'function') buildAutomationMenu_();
 }
 
 // ==========================================
@@ -391,20 +394,23 @@ function validateReferentialIntegrity_(cards, spotlights, newCardholderPromos, c
   return problems;
 }
 
-// 精選活動 order 檢查（2026-10-11）。只回傳「警告」字串陣列，呼叫端絕不可擋匯出：
-// 前端依 order 排序（js/home-ui.js renderSpotlights），重複時同號維持試算表列順序、
-// 0／空白會被當 999 排到最後——不會壞，只是順序不再由編輯者掌控，所以只提醒。
-// 只看 active 的列（inactive 前端不顯示，order 填 0 很正常）。純函數，空陣列＝沒問題。
+// 精選活動 order 檢查（2026-10-11；2026-11-24 改為「置頂＋隨機」規則）。只回傳「警告」字串陣列，
+// 呼叫端絕不可擋匯出。order 是選填的置頂：填 1–3 的照號碼排最前面，空白／0 是正常寫法
+// （前端每次開頁隨機排，js/home-ui.js orderSpotlights）。只提醒兩種狀況：填了 1–3 以外的值
+// （不會置頂）、置頂號碼重複（同號依試算表列順序排）。規則與 tools/check-spotlights.js 一致。
+// 只看 active 的列。純函數，空陣列＝沒問題。
 function validateSpotlightOrder_(spotlights) {
+  const PIN_MAX = 3;
   const warnings = [];
   const byOrder = {};
 
   (spotlights || []).forEach(function(s, i) {
     if (!s || s.active === false) return;
     const who = s.merchant || s.card_name || ('第 ' + (i + 1) + ' 列');
+    if (s.order === undefined || s.order === null || s.order === '' || Number(s.order) === 0) return;
     const n = Number(s.order);
-    if (!(n > 0) || Math.floor(n) !== n) {
-      warnings.push('精選活動（Highlights）「' + who + '」的 order「' + s.order + '」（0 或空白視同未填）不是正整數，會被排到最後');
+    if (!(n >= 1 && n <= PIN_MAX) || Math.floor(n) !== n) {
+      warnings.push('精選活動（Highlights）「' + who + '」的 order「' + s.order + '」不是 1–' + PIN_MAX + '，不會置頂、會跟著隨機排');
       return;
     }
     (byOrder[n] = byOrder[n] || []).push(who);
@@ -412,7 +418,7 @@ function validateSpotlightOrder_(spotlights) {
 
   Object.keys(byOrder).forEach(function(n) {
     if (byOrder[n].length > 1) {
-      warnings.push('精選活動（Highlights）order ' + n + ' 重複：' + byOrder[n].join('、') + '（同號會依試算表列順序排）');
+      warnings.push('精選活動（Highlights）置頂 order ' + n + ' 重複：' + byOrder[n].join('、') + '（同號會依試算表列順序排）');
     }
   });
 
@@ -1155,7 +1161,7 @@ if (faqSheet) {
   const orderWarnings = validateSpotlightOrder_(spotlights);
   if (orderWarnings.length > 0) {
     ui.alert(
-      '⚠️ 精選活動排序提醒（不影響匯出）',
+      '⚠️ 精選活動置頂提醒（不影響匯出）',
       orderWarnings.slice(0, 10).join('\n') +
         (orderWarnings.length > 10 ? '\n…（其餘 ' + (orderWarnings.length - 10) + ' 個略）' : ''),
       ui.ButtonSet.OK
@@ -1663,6 +1669,15 @@ function pmcValidatePromoRow_(headers, row, label) {
   });
   if (pmcIsTrueCell_(val('active')) && pmcIsBlank_(val('new_customer_summary'))) {
     add('NO_SUMMARY', 'new_customer_summary', '已啟用，但 new_customer_summary（活動摘要）是空的——搜尋結果的新戶活動會沒有說明');
+  }
+  // voucher_amount 與 gift_content 同時有填（2026-12-02 聯邦綠卡「①刷卡金300元 ②租車體驗券」）：
+  // 新戶活動頁只要有 voucher_amount 就當定額回饋，大字、附屬列、詳情都只印金額，
+  // gift_content 一個字都不會出現——「好禮二選一」變成看不出在選什麼。
+  if (!pmcIsBlank_(val('voucher_amount')) && !pmcIsBlank_(val('gift_content'))) {
+    const giftCount = pmcGiftOptions_(val('gift_content')).length;
+    add('VOUCHER_HIDES_GIFT', 'voucher_amount', giftCount > 1
+      ? 'gift_content 是 ' + giftCount + ' 選 1，但 voucher_amount 也有填：新戶活動頁只會顯示金額，選項全部不見。刷卡金只是其中一個選項時，voucher_amount 與 voucher_usage 請留空'
+      : 'voucher_amount 與 gift_content 都有填：新戶活動頁只會顯示金額，贈品不會出現。二擇一的活動請把 voucher_amount 留空、選項寫進 gift_content（①…②…分行）');
   }
   return issues;
 }
@@ -2468,7 +2483,7 @@ function generatePromosPageHtml(exportData) {
 
   const generatedDisplay = pmcFormatDateDisplay_(updatedIso);
   const yearMonthLabel = todayIso.slice(0, 4) + '年' + parseInt(todayIso.slice(5, 7), 10) + '月';
-  const title = '信用卡新戶活動一覽（' + yearMonthLabel + '更新）｜首刷禮・新戶回饋懶人包 - Pick My Card';
+  const title = '信用卡新戶活動推薦（' + yearMonthLabel + '更新）｜首刷禮・新戶回饋懶人包 - Pick My Card';
   const seenNames = {};
   const sampleNameList = [];
   prepared.forEach(function (p) {
@@ -2495,6 +2510,7 @@ function generatePromosPageHtml(exportData) {
     updatedIso: updatedIso,
     generatedDisplay: generatedDisplay,
     count: prepared.length,
+    trustLineHtml: pmcRenderDataTrustLine_(groups, generatedDisplay),
     cardsHtml: cardsHtml,
     picksHtml: picksHtml,
     luggageHtml: luggageHtml,
@@ -3597,7 +3613,7 @@ function pmcBuildJsonLd_(prepared) {
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: '信用卡新戶活動一覽',
+    name: '信用卡新戶活動推薦',
     itemListElement: items
   };
   // 防止任何欄位含 "</script>" 提前關閉內嵌的 <script> 標籤
@@ -3643,6 +3659,22 @@ function pmcBuildBreadcrumbJsonLd_() {
 }
 
 // 清單頁 <main> 的內容（麵包屑 → 空狀態）。
+// 資料信任列（2026-11-29 站長要求）：引言下方一行小灰字「收錄 N 家銀行、N 張信用卡・資料更新 YYYY/M/D」，
+// 寫法同首頁搜尋區的 #trust-line（js/data-loader.js renderTrustLine）。數字照這次匯出實際上架的卡算（活動全過期的卡不算）；
+// 活動檔數刻意不寫（站長 2026-11-29：不要「N 檔新戶活動」）；
+// 日期＝「資料更新於」戳章同一個（promosUpdatedIso）。算不出卡數就不輸出。下面灰框的資安信任列（pmcRenderTrust_）不動。
+function pmcRenderDataTrustLine_(groups, dateDisplay) {
+  if (!groups || groups.length === 0) return '';
+  const banks = {};
+  groups.forEach(function (g) { if (g.card && g.card.bank) banks[g.card.bank] = true; });
+  const bankCount = Object.keys(banks).length;
+  return '    <p class="promos-trust-line">收錄 ' +
+    (bankCount > 0 ? '<b>' + bankCount + '</b> 家銀行、' : '') +
+    '<b>' + groups.length + '</b> 張信用卡' +
+    (dateDisplay ? '・<span class="promos-trust-date">資料更新 ' + pmcEscapeHtml_(dateDisplay) + '</span>' : '') +   // 窄螢幕換行時日期整段一起換，不會單獨掉到下一行
+    '</p>\n';
+}
+
 function pmcListMainHtml_(o) {
   return '' +
 // 麵包屑（2026-07-16 新增）：結構化資料另見 <head> 的 BreadcrumbList JSON-LD
@@ -3651,9 +3683,11 @@ function pmcListMainHtml_(o) {
 '    <a href="/">首頁</a><span class="promos-breadcrumb-sep" aria-hidden="true">›</span><span aria-current="page">新戶活動</span>\n' +
 '  </nav>\n' +
 '  <section class="promos-hero">\n' +
-'    <h1>信用卡新戶活動一覽</h1>\n' +
-// 引言一句話（站長 2026-11-17 定稿，原本是淡底卡片裡的兩段）。手機首屏要留給獎勵。
-'    <p class="promos-hero-lede">新戶辦卡推薦！一次比較信用卡首刷禮、加碼回饋及刷卡金回饋，並排比較。</p>\n' +
+'    <h1>信用卡新戶活動推薦</h1>\n' +   // 站長 2026-11-29 由「信用卡新戶活動一覽」改；<title> 同步
+// 引言（站長 2026-11-29 定稿；原 2026-11-17 版「新戶辦卡推薦！一次比較…並排比較。」）。手機首屏要留給獎勵。
+// 「Top 5」寫死：站長推薦區固定 5 檔（pmcSelectPicks_）；改上榜數量時這句要一起改。
+'    <p class="promos-hero-lede">申辦信用卡懶人包！整理各家信用卡首刷禮，一站比較卡片特色、一覽門檻條件及一般消費定義，還可以一鍵收藏活動。每月編輯推薦 Top 5 新戶禮。</p>\n' +
+(o.trustLineHtml || '') +
 '  </section>\n' +
 '\n' +
 // 信任列（2026-11-16）：放在第一顆申辦鈕（站長推薦）之前，只有一行，連到 FAQ 的「安全」分類。
@@ -3806,7 +3840,7 @@ function pmcPageShell_(o) {
 // 手抄件，不是共用元件；faq.html 又是抄 index.html 的 header-top，三邊都要手動
 // 同步（見 FAQ-README.md／promos.md 第 1 節）。
 // 站名刻意用 <span> 而非 <h1>：這頁真正的 SEO H1 是下面 hero 區塊的
-// 「信用卡新戶活動一覽」，同頁兩個 h1 對文件結構不利。
+// 「信用卡新戶活動推薦」（2026-11-29 由「…一覽」改名），同頁兩個 h1 對文件結構不利。
 // 右側原本試過頭像＋精簡 dropdown，站長裁定「副頁頭像做不到主站完整功能
 // （無法登出/管理），意義不大」，退回「返回首頁」鈕（同款 faq.html 的
 // .back-home-btn，這裡用 promos- 前綴）。
@@ -3904,7 +3938,7 @@ o.mainHtml +
 '  <!-- 法務連結：全站每頁都要有的入口（隱私權政策：AdSense／Analytics 條款與個資法第 8 條告知義務；\n' +
 '       使用須知與免責聲明：/terms 為唯一正本），新增頁面時記得一起帶上。 -->\n' +
 '  <p class="footer-legal">\n' +
-'    <a href="/privacy">隱私權政策</a><span class="footer-legal-dot" aria-hidden="true">·</span><a href="/terms">使用須知與免責聲明</a>\n' +
+'    <a href="/privacy" target="_blank" rel="noopener noreferrer">隱私權政策</a><span class="footer-legal-dot" aria-hidden="true">·</span><a href="/terms" target="_blank" rel="noopener noreferrer">使用須知與免責聲明</a>\n' +
 '  </p>\n' +
 '</footer>\n' +
 '\n' +

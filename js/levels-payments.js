@@ -1,5 +1,5 @@
 /* ============================================================
- * Pick My Card — js/levels-payments.js（載入順序 11/12）
+ * Pick My Card — js/levels-payments.js（載入順序第 11 支模組檔；完整順序以 index.html 的 <script> 標籤為準）
  * ⚠️ 本檔含 saveCardLevel()——CLAUDE.md 鐵則 1（🔒 最高等級）：
  * 只有「用戶親自點選」與「大小寫/空格正規化」兩個合法呼叫場景。
  * 區塊目錄（Grep 關鍵字）：
@@ -130,7 +130,7 @@ function describeSaveError(error) {
 // Save user's birthday month to Firestore and update pre-computed flag
 async function saveBirthdayMonth(month) {
     userBirthdayMonth = month;
-    isBirthdayMonth = month !== null && month === (new Date().getMonth() + 1);
+    isBirthdayMonth = month !== null && month === getTaiwanMonth();
 
     // 訪客：生日月份只有登入後才能設定（詳情頁的下拉是 disabled），這裡不會有東西要存
     if (!auth || !auth.currentUser) return { ok: true, volatile: true };
@@ -276,8 +276,6 @@ function openMyPaymentsModal() {
         modal.style.display = 'none';
         enableBodyScroll();
     };
-    window.closeMyPaymentsModal = closeModal;
-
     closeBtn.onclick = closeModal;
     modal.onclick = (e) => {
         if (e.target === modal) closeModal();
@@ -290,19 +288,21 @@ function openManagePaymentsModal() {
     const saveBtn = document.getElementById('save-payments-btn');
     const toggleAllBtn = document.getElementById('toggle-all-payments');
 
-    const isLoggedIn = currentUser !== null;
-
     paymentsSelection.innerHTML = '';
 
-    paymentsData.payments.forEach(payment => {
+    // 一列一個（2026-11-26，同選卡 modal 的清單列）：整列是 <label>，打開當下已勾選的排前面
+    const sortedPayments = [...paymentsData.payments].sort((a, b) =>
+        userSelectedPayments.has(b.id) - userSelectedPayments.has(a.id));
+    sortedPayments.forEach(payment => {
         const isSelected = userSelectedPayments.has(payment.id);
 
-        const paymentDiv = document.createElement('div');
-        paymentDiv.className = `card-checkbox ${isSelected ? 'selected' : ''}`;
+        const paymentDiv = document.createElement('label');
+        paymentDiv.className = `card-checkbox sel-row ${isSelected ? 'selected' : ''}`;
+        paymentDiv.htmlFor = `payment-${payment.id}`;
 
         paymentDiv.innerHTML = `
-            <input type="checkbox" id="payment-${payment.id}" value="${payment.id}" ${isSelected ? 'checked' : ''}>
-            <label for="payment-${payment.id}" class="card-checkbox-label">${payment.name}</label>
+            <span class="card-checkbox-label">${escapeHtml(payment.name)}</span>
+            <input type="checkbox" class="sel-check" id="payment-${escapeHtml(payment.id)}" value="${escapeHtml(payment.id)}" ${isSelected ? 'checked' : ''}>
         `;
 
         const checkbox = paymentDiv.querySelector('input');
@@ -314,15 +314,9 @@ function openManagePaymentsModal() {
         paymentsSelection.appendChild(paymentDiv);
     });
 
-    // 儲存列（2026-11-22，同選卡 modal）：打開當下的勾選＝比較基準，有改動才出現「已變更 N 個　取消　儲存設定」
+    // 打開當下的勾選＝比較基準：有改動「儲存」才可按（同選卡 modal，updateSelectionDirtyState）
     paymentsSelection._initialSelection = new Set(paymentsData.payments.filter(p => userSelectedPayments.has(p.id)).map(p => p.id));
     updateSelectionDirtyState('payments-selection');
-
-    saveBtn.disabled = false;
-    saveBtn.style.opacity = '1';
-    saveBtn.style.cursor = 'pointer';
-    toggleAllBtn.disabled = false;
-    toggleAllBtn.style.opacity = '1';
 
     // Toggle all payments
     let allSelected = userSelectedPayments.size === paymentsData.payments.length;
@@ -340,15 +334,13 @@ function openManagePaymentsModal() {
 
     // Setup modal controls
     const closeBtn = document.getElementById('close-payments-modal');
-    const cancelBtn = document.getElementById('cancel-payments-btn');
 
     const closeModal = () => {
         modal.style.display = 'none';
         enableBodyScroll();
     };
 
-    closeBtn.onclick = closeModal;
-    cancelBtn.onclick = closeModal;
+    closeBtn.onclick = closeModal;   // × 就是取消：不存直接關
     modal.onclick = (e) => {
         if (e.target === modal) closeModal();
     };
@@ -379,13 +371,14 @@ function openManagePaymentsModal() {
             if (label) {
                 const paymentName = label.textContent.toLowerCase();
                 if (paymentName.includes(searchTerm)) {
-                    paymentDiv.style.display = 'flex';
+                    paymentDiv.style.display = '';
                 } else {
                     paymentDiv.style.display = 'none';
                 }
             }
         });
     };
+    searchInput.dispatchEvent(new Event('input'));   // 清除鈕（✕）跟著藏起來
 
     modal.style.display = 'flex';
     disableBodyScroll();
@@ -668,7 +661,7 @@ async function loadUserPayments(userData = null) {
             return;
         }
 
-        // 雲端沒有設定：若訪客期間有儲存過選擇 → 靜默帶入並上傳（不彈窗）
+        // 雲端沒有設定：若訪客期間有儲存過選擇 → 帶入並上傳（用戶已在登入時同意，見 resolveGuestDataOnLogin）
         const guestPayments = readLocalJSON('selectedPayments_guest', null);
         if (guestPayments !== null) localStorage.removeItem('selectedPayments_guest');
         if (Array.isArray(guestPayments) && guestPayments.length > 0) {
