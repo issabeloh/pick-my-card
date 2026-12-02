@@ -49,11 +49,14 @@ function isPlaceholder(src) {
 // 線上檔名對 repo 檔名：同名，或以「-檔名」結尾。
 // ⚠️ 一個線上檔只歸給「最長」那個對得上的 repo 檔名：「權益解析-新卡-card-benefits-parser」
 //    同時以「-benefits-parser」結尾，不這樣做會被 benefits-parser.gs 一起認走（測試抓到的）。
+// 線上檔名多打的副檔名不算（2026-12-02：新增檔案時打成「highlights-check.gs」，
+// Apps Script 會照存成那個名字，整批部署因此停住）。
 function ownerOf(onlineName, allRepoFiles) {
   let best = null;
+  const name = String(onlineName).replace(/\.(gs|html)$/i, '');
   allRepoFiles.forEach(function (rf) {
     const b = baseName(rf);
-    if (onlineName === b || onlineName.endsWith('-' + b)) {
+    if (name === b || name.endsWith('-' + b)) {
       if (!best || b.length > baseName(best).length) best = rf;
     }
   });
@@ -119,6 +122,19 @@ function diffText(oldSrc, newSrc, maxLines) {
   return lines.slice(0, maxLines).map(mask).join('\n') + (lines.length > maxLines ? '\n…（還有 ' + (lines.length - maxLines) + ' 行）' : '');
 }
 
+// 對不到時列出線上「同類型、沒歸給任何 repo 檔」的檔名（2026-12-02：站長建了空檔仍對不到，
+// 原本的訊息看不出線上實際叫什麼——多打了 .gs、建到另一個專案、前後空白都長得像對的）。
+// JSON.stringify 讓空白與特殊字元看得見。
+function unmatchedHint(onlineFiles, repoFile, allRepoFiles) {
+  const type = onlineType(repoFile);
+  const same = allRepoFiles.filter(function (rf) { return onlineType(rf) === type; });
+  const orphans = onlineFiles.filter(function (f) { return f.type === type && !ownerOf(f.name, same); })
+    .map(function (f) { return JSON.stringify(f.name); });
+  return orphans.length
+    ? '線上沒對到任何 repo 檔的' + (type === 'HTML' ? ' HTML ' : '指令碼') + '檔：' + orphans.join('、') + '。'
+    : '線上沒有任何多出來的' + (type === 'HTML' ? ' HTML ' : '指令碼') + '檔：空檔可能建到另一個試算表的 Apps Script 了。';
+}
+
 // 純函數：算出要做什麼。readRepo(file) → 內容；versionsOf(file) → Set
 function buildPlan(onlineFiles, repoFiles, readRepo, versionsOf) {
   const items = [], errors = [];
@@ -127,7 +143,8 @@ function buildPlan(onlineFiles, repoFiles, readRepo, versionsOf) {
     const hits = matchOnline(onlineFiles, file, repoFiles);
     if (hits.length === 0) {
       errors.push('線上找不到對應「' + file + '」的' + (onlineType(file) === 'HTML' ? ' HTML ' : '指令碼') + '檔案。請把線上那支改名成「' + baseName(file) +
-        '」或「〇〇-' + baseName(file) + '」（例：使用說明-' + baseName(file) + '）；還沒有這個檔就先在線上新增一個同名的空檔。');
+        '」或「〇〇-' + baseName(file) + '」（例：使用說明-' + baseName(file) + '）；還沒有這個檔就先在線上新增一個同名的空檔。' +
+        unmatchedHint(onlineFiles, file, repoFiles));
       return;
     }
     if (hits.length > 1) {
