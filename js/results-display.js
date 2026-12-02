@@ -1009,8 +1009,7 @@ function createCardholderPromoElement(card, promo, rows, matchedMerchants, opts 
     const cardHeaderHtmlWithCta = opts.hideCardName ? '' : `
         <div class="card-header">
             <div class="card-name-with-pin">
-                <h3 class="card-name">${escapeHtml(card.name)}</h3>
-                <button type="button" class="card-detail-peek-btn" data-card-id="${escapeHtml(card.id)}" aria-label="查看卡片詳情" title="查看卡片詳情">ⓘ</button>
+                <h3 class="card-name"><span class="card-name-link" data-card-id="${escapeHtml(card.id)}" role="button" tabindex="0" title="查看卡片詳情">${escapeHtml(card.name)}</span></h3>
                 ${applyCtaBtnHtml}
             </div>
         </div>`;
@@ -1449,8 +1448,7 @@ function createCouponResultElement(coupon, amount) {
     couponDiv.innerHTML = `
         <div class="coupon-header">
             <div class="card-name-with-pin">
-                <div class="coupon-merchant with-thumb">${renderCardThumb(coupon.cardId)}${escapeHtml(coupon.cardName)}</div>
-                <button type="button" class="card-detail-peek-btn" data-card-id="${escapeHtml(coupon.cardId)}" aria-label="查看卡片詳情" title="查看卡片詳情">ⓘ</button>
+                <div class="coupon-merchant with-thumb card-name-link" data-card-id="${escapeHtml(coupon.cardId)}" role="button" tabindex="0" title="查看卡片詳情">${renderCardThumb(coupon.cardId)}${escapeHtml(coupon.cardName)}</div>
             </div>
         </div>
         <div class="card-details">
@@ -1600,8 +1598,7 @@ function createExcludedCardResultElement(result) {
     cardDiv.innerHTML = `
         <div class="card-header">
             <div class="card-name-with-pin">
-                <div class="card-name with-thumb">${renderCardThumb(result.card.id)}${escapeHtml(result.card.name)}</div>
-                <button type="button" class="card-detail-peek-btn" data-card-id="${escapeHtml(result.card.id)}" aria-label="查看卡片詳情" title="查看卡片詳情">ⓘ</button>
+                <div class="card-name with-thumb card-name-link" data-card-id="${escapeHtml(result.card.id)}" role="button" tabindex="0" title="查看卡片詳情">${renderCardThumb(result.card.id)}${escapeHtml(result.card.name)}</div>
             </div>
             <div class="badges-container"><div class="excluded-badge">一般消費排除</div></div>
         </div>
@@ -1672,8 +1669,7 @@ function createCardResultElement(result, originalAmount, searchedItem, isBest, i
     cardDiv.innerHTML = `
         <div class="card-header">
             <div class="card-name-with-pin">
-                <div class="card-name with-thumb">${renderCardThumb(result.card.id)}${result.card.name}</div>
-                <button type="button" class="card-detail-peek-btn" data-card-id="${result.card.id}" aria-label="查看卡片詳情" title="查看卡片詳情">ⓘ</button>
+                <div class="card-name with-thumb card-name-link" data-card-id="${escapeHtml(result.card.id)}" role="button" tabindex="0" title="查看卡片詳情">${renderCardThumb(result.card.id)}${escapeHtml(result.card.name)}</div>
                 ${merchantForPin && !isBasicCashback ? `
                     <button class="pin-btn ${pinned ? 'pinned' : ''}"
                             data-card-id="${result.card.id}"

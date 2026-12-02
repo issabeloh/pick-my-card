@@ -12,7 +12,7 @@ body {
     /* 2026-11-16 全幅版面：原本是 135° 灰漸層＋20px 外圈留白，白色內容像一張浮在灰底上的卡片
        （站長：「主要內容都浮在灰色背景前面，很怪」）。現在內容直接鋪在頁面上，這個底色只在
        .container 之外的頁尾看得到。成因與整套計畫見 docs/project/ui-refresh-diagnosis.md */
-    background: #f9fafb;
+    background: var(--ui-bg);
     min-height: 100vh;
 }
 
@@ -68,6 +68,13 @@ body {
     --ui-text-16: 16px;         /* 輸入框、強調內文（10；1rem 另有 9） */
     --ui-text-19: 19px;         /* 卡名（現在是 1.2rem＝19.2px） */
     --ui-text-28: 28px;         /* 回饋率主數字 */
+
+    /* 陰影 3 階（2026-11-23 漸層與陰影收斂）。值都取自本檔原有的值，定義當下畫面零變化。
+       只給「真的浮在別的東西上面」的元素用；卡片、按鈕、hover 不靠陰影分層（靠框線與底色）。
+       聚焦光暈（0 0 0 3px …）、用 inset 畫的框線、提示閃爍不是陰影，不用這組 */
+    --ui-shadow-1: 0 1px 3px rgba(0, 0, 0, 0.1);       /* 貼著頁面的浮動小鈕（回到頂端、回到推薦活動） */
+    --ui-shadow-2: 0 8px 24px rgba(15, 23, 42, 0.12);  /* 浮層：下拉選單、輸入建議、說明小窗 */
+    --ui-shadow-3: 0 20px 40px rgba(0, 0, 0, 0.2);     /* modal */
 }
 @media (min-width: 769px) {
     :root {
@@ -79,7 +86,7 @@ body {
    !important 必要：全站有 16 處「.xxx:focus { outline:none }」權重比裸 :focus-visible
    高，會把外框蓋掉；鍵盤焦點可見性必須贏過它們。 */
 :focus-visible {
-    outline: 2px solid #2563eb !important;
+    outline: 2px solid var(--ui-brand-bright) !important;
     outline-offset: 2px;
 }
 
@@ -106,7 +113,7 @@ html.pmc-returning-user #pmc-boot-loader {
     width: 36px;
     height: 36px;
     border: 3px solid #dbeafe;
-    border-top-color: #1e40af;
+    border-top-color: var(--ui-brand);
     border-radius: 50%;
     animation: spinner-rotate 0.7s linear infinite;
 }
@@ -167,10 +174,10 @@ html.pmc-embed .modal:not(#card-detail-modal) {
 /* Header */
 header {
     /* 2026-11-16：原本是 #1e40af → #3b82f6 的 135° 漸層，改單色（診斷見 ui-refresh-diagnosis.md） */
-    background: #1e40af;
+    background: var(--ui-brand);
     color: white;
     padding: 10px calc(var(--page-gutter) + 20px);
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    /* 陰影 2026-11-23 拿掉（首頁 11-16 起本來就沒有，FAQ／隱私權／使用須知比照） */
 }
 
 .header-top {
@@ -215,20 +222,6 @@ header {
     gap: 8px;
     line-height: 1.2;
 }
-
-.beta-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    font-size: 0.65rem;
-    font-weight: 600;
-    background: linear-gradient(135deg, #1e40af, #3b82f6);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 4px;
-    letter-spacing: 0.5px;
-    color: #ffffff;
-    box-shadow: 0 2px 4px rgba(30, 64, 175, 0.3);
-}
-
 /* 桌機 header 導覽（2026-07-16 新增）：新戶活動＋FAQ 入口從側選單搬到這裡。
    手機（≤768px）隱藏，側選單 .sidebar-page-links 兩張卡片維持原樣。 */
 .header-page-links {
@@ -431,7 +424,7 @@ header {
 
 .auth-btn {
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: var(--ui-radius-md);
     border: 1px solid rgba(255,255,255,0.5);
     background: rgba(255,255,255,0.15);
     color: white;
@@ -476,7 +469,7 @@ header {
     color: white;
     cursor: pointer;
     transition: background 0.2s;
-    font-size: 14px;
+    font-size: var(--ui-text-14);
 }
 
 .avatar-btn:hover {
@@ -496,11 +489,11 @@ header {
 }
 
 .avatar-dropdown-signin {
-    color: #2563eb;
+    color: var(--ui-brand-bright);
 }
 
 .avatar-dropdown-signin svg {
-    color: #2563eb;
+    color: var(--ui-brand-bright);
 }
 
 .avatar-dropdown-signin:hover {
@@ -523,7 +516,7 @@ header {
     right: 0;
     min-width: 180px;
     background: white;
-    border-radius: 12px;
+    border-radius: var(--ui-radius-lg);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
     z-index: 1000;
     padding: 6px 0;
@@ -544,9 +537,9 @@ header {
     align-items: center;
     gap: 10px;
     padding: 10px 16px;
-    color: #374151;
+    color: var(--ui-ink-2);
     text-decoration: none;
-    font-size: 14px;
+    font-size: var(--ui-text-14);
     transition: background 0.15s;
     cursor: pointer;
 }
@@ -557,7 +550,7 @@ header {
 
 .avatar-dropdown-item svg {
     flex-shrink: 0;
-    color: #6b7280;
+    color: var(--ui-ink-3);
 }
 
 .avatar-dropdown-divider {
@@ -581,8 +574,8 @@ header {
 /* 刪除帳號入口（2026-08-20）：比登出更危險，所以視覺上更「冷」——預設灰字，
    hover 才轉紅。登出用的是常態紅字，兩者刻意不同，避免在下拉裡看成同一類動作。 */
 .avatar-dropdown-danger {
-    color: #6b7280;
-    font-size: 13px;
+    color: var(--ui-ink-3);
+    font-size: var(--ui-text-13);
 }
 
 .avatar-dropdown-danger svg {
@@ -772,7 +765,6 @@ header {
 .danger-btn:hover:not(:disabled) {
     background: #b91c1c;
     box-shadow: 0 4px 8px rgba(220, 38, 38, 0.3);
-    transform: translateY(-1px);
 }
 
 .danger-btn:disabled {
@@ -799,7 +791,7 @@ header h1 {
     max-width: calc(var(--page-w) - 40px);
     margin: 12px auto 0;
     padding: 8px 14px;
-    border-radius: 8px;
+    border-radius: var(--ui-radius-md);
     background: #f3f4f6;
 }
 
@@ -814,7 +806,7 @@ header h1 {
     width: 16px;
     height: 16px;
     flex-shrink: 0;
-    color: #6b7280;
+    color: var(--ui-ink-3);
 }
 
 .announcement-text-wrapper {
@@ -826,7 +818,7 @@ header h1 {
 }
 
 .announcement-text {
-    color: #111827;
+    color: var(--ui-ink-1);
     text-decoration: none;
     font-size: 0.85rem;
     font-weight: 400;
@@ -854,7 +846,7 @@ header h1 {
     display: inline-block;
     flex-shrink: 0;
     /* 2026-11-16：原本是半透明白底的膠囊，改成純文字（灰），不再是盒子裡的盒子 */
-    color: #6b7280;
+    color: var(--ui-ink-3);
     font-size: 0.75rem;
     font-weight: 500;
     margin-right: 8px;
@@ -873,7 +865,7 @@ header h1 {
 /* 2026-07-20 取消自動輪播後改為顯示：n/N 是「還有其他則公告」的唯一線索 */
 .announcement-indicator {
     font-size: 0.75rem;
-    color: #6b7280;
+    color: var(--ui-ink-3);
     white-space: nowrap;
     padding: 0 2px;
 }
@@ -881,14 +873,14 @@ header h1 {
 .announcement-btn {
     background: none;
     border: none;
-    color: #6b7280;
+    color: var(--ui-ink-3);
     font-size: 1.05rem;
     cursor: pointer;
     /* 大 padding＋負縱向 margin：點擊區 ≥36px 但不撐高公告列、少佔文字寬度 */
     padding: 10px 9px;
     margin: -8px 0;
     min-width: 36px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     transition: all 0.2s ease;
     line-height: 1;
     opacity: 0.8;
@@ -1363,7 +1355,6 @@ main {
 
 .tag-item:hover {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    transform: translateY(-1px);
 }
 
 .tag-item.dragging {
@@ -1524,7 +1515,6 @@ main {
 
 .custom-option-item:hover {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    transform: translateY(-1px);
 }
 
 
@@ -1665,7 +1655,7 @@ main {
 .custom-option-form input:focus {
     outline: none;
     border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 0 3px rgba(107, 182, 255, 0.1);
 }
 
 /* Emoji Picker */
@@ -1913,7 +1903,7 @@ main {
 .line-icon {
     display: inline-flex;
     align-items: center;
-    color: #6b7280;
+    color: var(--ui-ink-3);
 }
 .line-icon svg {
     width: 1.1em;
@@ -1949,7 +1939,7 @@ label {
     display: block;
     margin-bottom: 14px;
     font-weight: 600;
-    color: #374151;
+    color: var(--ui-ink-2);
 }
 
 input[type="text"],
@@ -1957,9 +1947,9 @@ input[type="search"],
 input[type="number"] {
     width: 100%;
     padding: 16px;
-    border: 2px solid #e5e7eb;
-    border-radius: 12px;
-    font-size: 16px;
+    border: 2px solid var(--ui-line);
+    border-radius: var(--ui-radius-lg);
+    font-size: var(--ui-text-16);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -2031,7 +2021,7 @@ input[type="number"]:focus {
 }
 
 .matched-item.partial-match .parking-jump-link {
-    color: #374151;
+    color: var(--ui-ink-2);
     text-decoration: underline;
     cursor: pointer;
     font-weight: 600;
@@ -2066,7 +2056,7 @@ input[type="number"]:focus {
     font-size: 18px;
     font-weight: 600;
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: background-color 0.2s ease;
 }
 
 .calculate-btn.compact {
@@ -2079,45 +2069,44 @@ input[type="number"]:focus {
 }
 
 .calculate-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+    /* 2026-11-23 站長同意：原本往上浮 2px＋大片藍色光暈，改成只換亮一階的藍 */
+    background: var(--ui-brand-bright);
 }
 
 .calculate-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
+    background: var(--ui-brand);
 }
 
 /* Results section */
 .results-section {
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--ui-line);
     padding-top: 20px;
 }
 
 .results-section h2,
 .threshold-results-section h2 {
     margin-bottom: 16px;
-    color: #111827;
+    color: var(--ui-ink-1);
     font-size: 1.5rem;
 }
 
 /* Merchant payment info */
 .merchant-payment-info {
-    background-color: #f9fafb;
-    border: 1px solid #e5e7eb;
-    border-radius: 6px;
+    background-color: var(--ui-bg);
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius-sm);
     padding: 10px 14px;
     margin-bottom: 16px;
     font-size: 0.75rem;
-    color: #6b7280;
+    color: var(--ui-ink-3);
     line-height: 1.5;
 }
 
 .merchant-payment-title {
     font-weight: 500;
-    color: #6b7280;
+    color: var(--ui-ink-3);
     margin-bottom: 6px;
 }
 
@@ -2131,7 +2120,7 @@ input[type="number"]:focus {
 
 .merchant-payment-item .payment-label {
     font-weight: 500;
-    color: #6b7280;
+    color: var(--ui-ink-3);
     margin-right: 4px;
 }
 
@@ -2139,7 +2128,7 @@ input[type="number"]:focus {
 .merchant-payment-note.with-divider {
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--ui-line);
 }
 
 .merchant-payment-note-text {
@@ -2153,7 +2142,7 @@ input[type="number"]:focus {
 
 .merchant-payment-note-detail {
     margin-top: 6px;
-    color: #6b7280;
+    color: var(--ui-ink-3);
 }
 
 .merchant-payment-note-detail[hidden] {
@@ -2165,14 +2154,14 @@ input[type="number"]:focus {
     color: #9ca3af;
 }
 
-/* 推薦連結樣式 */
+/* 推薦連結樣式（2026-11-23 站長選 A 案「灰框通知列」：原本黃漸層大框＋🎁＋整條橘色大按鈕，AI 感太重）
+   白底灰框、線條禮物圖示（同詳情頁申辦膠囊的 .cd-gift，js/cashback-engine.js displayReferralLink）、墨色文字、藍字連結 */
 .referral-link-info {
-    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-    border: 1px solid #fbbf24;
-    border-radius: 8px;
-    padding: 12px 16px;
+    background: #fff;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius-md);
+    padding: 10px 14px;
     margin-bottom: 16px;
-    box-shadow: 0 2px 4px rgba(251, 191, 36, 0.1);
 }
 
 .referral-link-content {
@@ -2183,40 +2172,30 @@ input[type="number"]:focus {
 }
 
 .referral-link-icon {
-    font-size: 1.25rem;
+    display: flex;
     flex-shrink: 0;
+    color: var(--ui-ink-3);
 }
 
 .referral-link-text {
     flex: 1;
-    font-size: 0.875rem;
-    color: #78350f;
-    font-weight: 500;
+    font-size: var(--ui-text-14);
+    color: var(--ui-ink-2);
     line-height: 1.5;
     min-width: 200px;
 }
 
 .referral-link-button {
-    background-color: #f59e0b;
-    color: white;
-    padding: 6px 16px;
-    border-radius: 6px;
+    color: var(--ui-brand-bright);
     text-decoration: none;
-    font-size: 0.875rem;
+    font-size: var(--ui-text-14);
     font-weight: 600;
-    transition: all 0.2s ease;
     white-space: nowrap;
     flex-shrink: 0;
 }
 
 .referral-link-button:hover {
-    background-color: #d97706;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(217, 119, 6, 0.3);
-}
-
-.referral-link-button:active {
-    transform: translateY(0);
+    text-decoration: underline;
 }
 
 @media (max-width: 768px) {
@@ -2224,15 +2203,15 @@ input[type="number"]:focus {
         gap: 8px;
     }
 
+    /* 手機：文字接在圖示右邊，連結自成一行、和文字左緣對齊（圖示 18px＋間距 8px＋2px） */
     .referral-link-text {
-        min-width: 100%;
-        font-size: 0.8125rem;
+        flex: 1 1 0;
+        min-width: 0;
     }
 
     .referral-link-button {
-        width: 100%;
-        text-align: center;
-        margin-top: 4px;
+        flex-basis: 100%;
+        padding-left: 28px;
     }
 }
 
@@ -2272,14 +2251,14 @@ input[type="number"]:focus {
 
 /* Coupon results section */
 .coupon-results-section {
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--ui-line);
     padding-top: 20px;
     margin-top: 30px;
 }
 
 .coupon-results-section h2 {
     margin-bottom: 16px;
-    color: #111827;
+    color: var(--ui-ink-1);
     font-size: 1.5rem;
 }
 
@@ -2318,14 +2297,14 @@ input[type="number"]:focus {
 
 /* Parking Benefits Styles */
 .parking-benefits-section {
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--ui-line);
     padding-top: 20px;
     margin-top: 30px;
 }
 
 .parking-benefits-section h2 {
     margin-bottom: 16px;
-    color: #111827;
+    color: var(--ui-ink-1);
     font-size: 1.5rem;
 }
 
@@ -2339,15 +2318,9 @@ input[type="number"]:focus {
 
 .parking-benefit-item {
     border: 1px solid #3b82f6;
-    border-radius: 8px;
+    border-radius: var(--ui-radius-md);
     padding: 16px;
-    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-    transition: all 0.3s ease;
-}
-
-.parking-benefit-item:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+    background: #eff6ff;   /* 2026-11-23 漸層改單色，hover 不再浮起 */
 }
 
 .parking-header {
@@ -2359,19 +2332,18 @@ input[type="number"]:focus {
 .parking-card-name {
     font-size: 1.1rem;
     font-weight: 700;
-    color: #1e40af;
+    color: var(--ui-brand);
 }
 
 .parking-benefit-highlight {
     background: #2563eb;
     color: white;
     padding: 12px 16px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-size: 1.1rem;
     font-weight: 700;
     text-align: center;
     margin: 12px 0;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
 }
 
 .parking-details {
@@ -2384,12 +2356,12 @@ input[type="number"]:focus {
     display: flex;
     align-items: flex-start;
     padding: 4px 0;
-    font-size: 14px;
+    font-size: var(--ui-text-14);
     line-height: 1.5;
 }
 
 .parking-label {
-    color: #1e40af;
+    color: var(--ui-brand);
     font-weight: 500;
     min-width: 50px;
     flex-shrink: 0;
@@ -2415,7 +2387,7 @@ input[type="number"]:focus {
     }
 
     .parking-detail-item {
-        font-size: 13px;
+        font-size: var(--ui-text-13);
     }
 }
 
@@ -2455,8 +2427,8 @@ input[type="number"]:focus {
     padding: 8px 10px;
     background: #f0f9ff;
     border: 1px solid #bae6fd;
-    border-radius: 6px;
-    font-size: 12px;
+    border-radius: var(--ui-radius-sm);
+    font-size: var(--ui-text-12);
     color: #0c4a6e;
     line-height: 1.5;
     max-width: 360px;
@@ -2588,21 +2560,21 @@ input[type="number"]:focus {
    New Cardholder Promos Section
    ========================================== */
 .cardholder-promos-section {
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--ui-line);
     padding-top: 20px;
     margin-top: 30px;
 }
 
 .cardholder-promos-section h2 {
     margin-bottom: 8px;
-    color: #111827;
+    color: var(--ui-ink-1);
     font-size: 1.5rem;
 }
 
 .cardholder-promos-desc {
     margin-bottom: 16px;
-    color: #6b7280;
-    font-size: 14px;
+    color: var(--ui-ink-3);
+    font-size: var(--ui-text-14);
 }
 
 /* 「看全部新戶活動」pill 連結（2026-07-19 站長定案：原純文字連結改按鈕 pill；
@@ -2616,10 +2588,10 @@ input[type="number"]:focus {
     margin-top: 6px;
     margin-left: 2px;
     border: 1px solid #7dd3fc;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     background: #ffffff;
     color: #0369a1;
-    font-size: 13px;
+    font-size: var(--ui-text-13);
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
@@ -2635,10 +2607,10 @@ input[type="number"]:focus {
     margin: 0 0 22px;
     padding: 10px 12px;
     color: #fff;
-    font-size: 14px;
+    font-size: var(--ui-text-14);
     font-weight: 600;
     text-align: center;
-    border-radius: 8px;
+    border-radius: var(--ui-radius-md);
     background: #1f2937;
 }
 
@@ -2656,8 +2628,8 @@ input[type="number"]:focus {
     max-width: 42%;
     height: auto;
     margin: 0 0 12px 16px;
-    border-radius: 8px;
-    border: 1px solid #e5e7eb;
+    border-radius: var(--ui-radius-md);
+    border: 1px solid var(--ui-line);
     cursor: zoom-in;
 }
 @media (max-width: 600px) {
@@ -2679,7 +2651,7 @@ input[type="number"]:focus {
 /* Cardholder promo cards reuse .card-result + .card-details + .detail-item
    styling so they look consistent with the regular comparison results. */
 .cardholder-promo-item .promo-summary {
-    color: #111827;
+    color: var(--ui-ink-1);
     font-size: 15px;
     font-weight: 700;
     line-height: 1.5;
@@ -2719,16 +2691,16 @@ input[type="number"]:focus {
 }
 .card-apply-cta-text {
     min-width: 0;
-    font-size: 14px;
+    font-size: var(--ui-text-14);
     font-weight: 700;
     line-height: 1.45;
     overflow-wrap: anywhere;   /* 長文字（「透過連結申辦，再享200元刷卡金」）在窄欄換行，不截成「…」（2026-11-22 站長） */
 }
 .card-apply-cta-trust {
     margin: 0 0 0 16px;
-    font-size: 12px;
+    font-size: var(--ui-text-12);
     line-height: 1.5;
-    color: #6b7280;
+    color: var(--ui-ink-3);
 }
 
 /* Mobile: 詳情頁已有浮動申辦膠囊（.cd-fab），新戶活動區
@@ -2750,10 +2722,10 @@ input[type="number"]:focus {
    期限 / 備註 keep the default muted italic style of .cashback-condition.
    Blue rate banner uses plain bold blue text (no background). */
 #card-benefits-section .cashback-condition.parking-strong-line {
-    color: #111827;
+    color: var(--ui-ink-1);
     font-weight: 700;
     font-style: normal;
-    font-size: 13px;
+    font-size: var(--ui-text-13);
 }
 
 /* Promo type chips on the detail-page promo card */
@@ -2767,8 +2739,8 @@ input[type="number"]:focus {
 .promo-type-chip {
     display: inline-block;
     padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 12px;
+    border-radius: var(--ui-radius-pill);
+    font-size: var(--ui-text-12);
     font-weight: 600;
     line-height: 1.5;
     border: 1px solid transparent;
@@ -2788,14 +2760,14 @@ input[type="number"]:focus {
 
 .promo-type-chip.promo-type-voucher {
     background: #dbeafe;
-    color: #1e40af;
+    color: var(--ui-brand);
     border-color: #93c5fd;
 }
 
 .promo-type-chip.promo-type-default {
-    background: #f3f4f6;
-    color: #374151;
-    border-color: #e5e7eb;
+    background: var(--ui-fill);
+    color: var(--ui-ink-2);
+    border-color: var(--ui-line);
 }
 
 /* No 3-column grid for promo cards — '匹配項目' moved out, so each
@@ -2823,7 +2795,7 @@ input[type="number"]:focus {
     font-size: 12.5px;
     font-weight: 700;
     text-decoration: none;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     border: none;
     text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
     box-shadow:
@@ -2922,18 +2894,18 @@ input[type="number"]:focus {
 
 .card-result.no-cashback {
     opacity: 0.6;
-    background: #f9fafb;
+    background: var(--ui-bg);
 }
 
 /* 一般消費排除卡（2026-10-11 站長要求）：整張灰色調、只有卡名＋排除項目。
    不用 opacity（no-cashback 那招）——ⓘ 詳情鈕要維持可點、項目文字要讀得清楚 */
 .card-result.excluded-card {
     background: #f3f4f6;
-    border-color: #e5e7eb;
+    border-color: var(--ui-line);
 }
 
 .card-result.excluded-card .card-name {
-    color: #6b7280;
+    color: var(--ui-ink-3);
 }
 
 /* 顏色、圓角、字重由「標籤的兩種樣式」統一給（Grep 該標題） */
@@ -2944,15 +2916,15 @@ input[type="number"]:focus {
 }
 
 .excluded-card-body {
-    font-size: 13px;
-    color: #6b7280;
+    font-size: var(--ui-text-13);
+    color: var(--ui-ink-3);
     line-height: 1.6;
 }
 
 /* 排除項目是這張卡的重點：深灰粗體（不用一般匹配項目的藍色，藍色是「有得刷」的語氣） */
 .excluded-card-body strong,
 .rate-card-excluded .matched-merchant strong {
-    color: #374151;
+    color: var(--ui-ink-2);
     font-weight: 700;
 }
 
@@ -2962,11 +2934,11 @@ input[type="number"]:focus {
 }
 
 .rate-card-excluded .rate-card-title {
-    color: #6b7280;
+    color: var(--ui-ink-3);
 }
 
 .excluded-detail-note {
-    font-size: 12px;
+    font-size: var(--ui-text-12);
     color: #9ca3af;
     margin-bottom: 2px;
 }
@@ -3142,16 +3114,33 @@ input[type="number"]:focus {
     border-color: var(--ui-line);
     color: var(--ui-ink-2);
 }
-/* 結果卡（含領券卡）的「詳情」鈕框線跟小抄鈕一樣用 --ui-line（2026-11-23 站長看對照圖同意，原本 #d1d5db）。
-   同一顆 .card-detail-peek-btn 也出現在推薦活動，那區還沒換，輪到時再一起看（選卡 modal 2026-11-26 起沒有詳情鈕） */
-.card-result .card-detail-peek-btn,
-.coupon-item .card-detail-peek-btn {
-    border-color: var(--ui-line);
+/* 搜尋結果點卡名進詳情頁（2026-12-02 站長選 A 案）：四種結果卡（一般、領券、新戶活動、一般消費排除）
+   拿掉「ⓘ 詳情」膠囊，卡名（連縮圖）整塊可點，名字後面一個灰色「›」（同公告列「1/5 ›」）。
+   元素是 .card-name-link（role=button、tabindex=0、data-card-id），點擊與鍵盤在 js/home-ui.js「釘選按鈕事件委託」。
+   ⚠️ 這顆鈕以前是淡灰 ⓘ 時用戶找不到詳情（見下方 .card-detail-peek-btn 的沿革），上線後看 view_card_detail 有沒有掉。
+   選卡 modal 與推薦活動的 ⓘ 詳情鈕不受影響 */
+.card-name-link {
+    cursor: pointer;
+}
+/* 「›」不佔換行寬度（負的右邊距抵掉自己的寬度）：最優卡名的可用寬度是量過的（ui-refresh-diagnosis.md 3.5，
+   360px 手機約 200px），多一個「›」會讓「中信 Uniopen 聯名卡」這類長卡名換行。它只會往右懸出一點，落在角標預留的空白裡 */
+.card-name-link::after {
+    content: "›";
+    margin-left: 6px;
+    margin-right: calc(-6px - 0.45em);
+    color: var(--ui-ink-3);
+    font-weight: 500;
+}
+@media (hover: hover) {
+    .card-name-link:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
 }
 .card-result .pin-btn:not(.pinned):hover {
     background: #f3f4f6;
     border-color: #9ca3af;
-    color: #111827;
+    color: var(--ui-ink-1);
 }
 
 .card-details {
@@ -3248,7 +3237,7 @@ input[type="number"]:focus {
 }
 /* 達成條件: label on its own line, content (black) below it */
 .promo-condition-text {
-    color: #111827;
+    color: var(--ui-ink-1);
     margin-top: 2px;
 }
 .cardholder-promo-item .detail-value .cashback-amount {
@@ -3268,7 +3257,7 @@ input[type="number"]:focus {
 
 /* No results styling */
 .no-results {
-    color: #374151;
+    color: var(--ui-ink-2);
     margin-bottom: 12px;
     font-size: 1.2rem;
 }
@@ -3440,7 +3429,7 @@ input[type="number"]:focus {
     overflow-y: auto;
     /* 滑到頂/底不再橡皮筋回彈、也不把捲動傳給背景頁 */
     overscroll-behavior: none;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--ui-shadow-3);
 }
 
 .modal-header {
@@ -3515,7 +3504,7 @@ input[type="number"]:focus {
 }
 
 /* 卡片詳情鈕（ⓘ 詳情）：全站只有這一組樣式——白底灰框膠囊、26px 高（2026-11-16 站長要求一致化）。
-   搜尋結果卡、領券卡、推薦活動 modal 都吃這裡（選卡 modal 2026-11-26 起拿掉了詳情鈕），
+   推薦活動 modal 吃這裡（搜尋結果卡 2026-12-02 起改成點卡名，見 .card-name-link；選卡 modal 2026-11-26 起拿掉了詳情鈕），
    **不要再依所在位置另開顏色或尺寸的覆寫**；桌機密度的縮小值在檔尾「結果卡次行按鈕」。
    沿革：最早是淡灰 ⓘ 純字符（用戶反映找不到）→ 淺藍膠囊 → 結果卡先改白底灰框 → 全站跟進。 */
 .card-detail-peek-btn {
@@ -3525,7 +3514,7 @@ input[type="number"]:focus {
     gap: 3px;
     height: 26px;
     padding: 0 11px 0 9px;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--ui-line);   /* 2026-12-02 站長同意（原 #d1d5db） */
     background: #fff;
     color: var(--ui-ink-2);
     font-size: var(--ui-text-13);
@@ -3571,12 +3560,12 @@ input[type="number"]:focus {
     -webkit-tap-highlight-color: transparent;
 }
 .calc-breakdown-btn:hover {
-    text-decoration-color: #374151;
+    text-decoration-color: var(--ui-ink-2);
 }
 .calc-breakdown-btn[aria-expanded="true"],
 .calc-breakdown-btn.active {
     text-decoration-style: solid;
-    text-decoration-color: #111827;
+    text-decoration-color: var(--ui-ink-1);
 }
 .calc-breakdown-btn:focus-visible {
     outline: 2px solid #3b82f6;
@@ -3774,7 +3763,7 @@ input[type="number"]:focus {
     font-size: var(--ui-text-14);
     color: var(--ui-ink-2);
     text-align: center;
-    background: linear-gradient(135deg, var(--ui-line), var(--ui-bg));
+    background: var(--ui-fill);
 }
 
 /* 摘要列 */
@@ -4419,7 +4408,7 @@ input[type="number"]:focus {
     background: #fff;
     border-radius: var(--ui-radius-md);
     padding: 10px 12px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--ui-shadow-2);
     max-width: min(320px, calc(100vw - 24px));
     width: max-content;
     z-index: 1200;   /* fallback 用（原生 popover 在 top layer，不吃 z-index） */
@@ -4499,22 +4488,13 @@ input[type="number"]:focus {
 }
 
 .save-btn {
-    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    /* 2026-11-23 站長選 A：原本 #3b82f6 → #1d4ed8 漸層＋藍色陰影，改單色（和原本就單色的選卡／行動支付／回報鈕同色，
+       那三顆的 id 規則因此合併掉） */
+    background: #3b82f6;
     color: white;
-    box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
 }
 
 .save-btn:hover {
-    background: linear-gradient(135deg, var(--ui-brand-bright) 0%, var(--ui-brand) 100%);
-    box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
-    transform: translateY(-1px);
-}
-
-#submit-feedback-btn {
-    background: #3b82f6;
-}
-
-#submit-feedback-btn:hover {
     background: var(--ui-brand-bright);
 }
 
@@ -5351,7 +5331,7 @@ input[type="text"].cashback-search-input {
     border-radius: 50%;
     /* 常駐淺灰圓底：純字符 ✕ 在白底輸入框裡太不明顯，用戶會找不到 */
     background: #e5e7eb;
-    color: #6b7280;
+    color: var(--ui-ink-3);
     font-size: 11px;
     line-height: 1;
     cursor: pointer;
@@ -5361,7 +5341,7 @@ input[type="text"].cashback-search-input {
     transition: color 0.15s ease, background 0.15s ease;
 }
 .input-clear-btn:hover {
-    color: #374151;
+    color: var(--ui-ink-2);
     background: #d1d5db;
 }
 .input-clear-btn[hidden] {
@@ -5371,7 +5351,7 @@ input[type="text"].cashback-search-input {
 .cashback-search-input:focus {
     outline: none;
     border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 0 3px rgba(107, 182, 255, 0.1);
 }
 
 .cashback-search-empty {
@@ -5935,99 +5915,27 @@ mark.cashback-search-hl {
 
 .billing-dates-title {
     margin: 0 0 12px 0;
-    font-size: 13px;
+    font-size: var(--ui-text-13);
     font-weight: 500;
-    color: #6b7280;
+    color: var(--ui-ink-3);
     display: flex;
     align-items: center;
     gap: 6px;
 }
-
-.billing-dates-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-}
-
-.date-input-item {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.date-label {
-    font-size: 12px;
-    font-weight: 500;
-    color: #6b7280;
-    text-transform: uppercase;
-    letter-spacing: 0.025em;
-}
-
-.date-input-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.date-input {
-    width: 50px;
-    padding: 6px 8px;
-    border: 1px solid #e5e7eb;
-    border-radius: 4px;
-    font-size: 14px;
-    font-weight: 500;
-    text-align: center;
-    background: #fafafa;
-    transition: all 0.2s ease;
-}
-
-.date-input:hover {
-    border-color: #d1d5db;
-    background: white;
-}
-
-.date-input:focus {
-    outline: none;
-    border-color: #3b82f6;
-    background: white;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-
-.date-input:not(:placeholder-shown) {
-    border-color: #10b981;
-    background: white;
-    font-weight: 600;
-}
-
-.date-input:invalid {
-    border-color: #ef4444;
-}
-
-.date-input::placeholder {
-    color: #9ca3af;
-    font-weight: normal;
-}
-
 .date-suffix {
-    font-size: 13px;
-    color: #6b7280;
+    font-size: var(--ui-text-13);
+    color: var(--ui-ink-3);
     font-weight: 500;
 }
 
 /* 響應式設計 */
-@media (max-width: 480px) {
-    .billing-dates-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
-}
 
 .btn-icon {
-    font-size: 14px;
+    font-size: var(--ui-text-14);
 }
 
 .btn-text {
-    font-size: 13px;
+    font-size: var(--ui-text-13);
 }
 
 .chip-clickable {
@@ -6036,7 +5944,6 @@ mark.cashback-search-hl {
 }
 
 .chip-clickable:hover {
-    transform: translateY(-1px);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
@@ -6091,43 +5998,6 @@ mark.cashback-search-hl {
 .card-official-site-link[hidden] {
     display: none;
 }
-
-/* 年費和免年費條件縮小文字 */
-.info-value-small {
-    font-size: 12px !important;
-    color: #6b7280 !important;
-    line-height: 1.3;
-}
-
-/* 調整日期輸入欄位大小 - 覆蓋原有样式 */
-.date-input {
-    width: 45px !important;
-    min-width: 45px;
-    padding: 5px 6px !important;
-    font-size: 13px !important;
-}
-
-/* 內聯日期輸入樣式 */
-.dates-inline-wrapper {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-.date-input-inline {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.date-label-small {
-    font-size: 12px;
-    color: #6b7280;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
 /* 年費和免年費條件繁直排列 */
 .fee-annual-section {
     display: flex;
@@ -6169,15 +6039,15 @@ mark.cashback-search-hl {
 }
 
 .info-label {
-    font-size: 14px;
+    font-size: var(--ui-text-14);
     font-weight: 600;
-    color: #374151;
+    color: var(--ui-ink-2);
     margin-bottom: 4px;
 }
 
 .info-value {
-    font-size: 14px;
-    color: #111827;
+    font-size: var(--ui-text-14);
+    color: var(--ui-ink-1);
     line-height: 1.4;
 }
 
@@ -6203,7 +6073,7 @@ mark.cashback-search-hl {
 .fee-waiver-text::before {
     content: '免年費條件: ';
     font-weight: 600;
-    color: #374151;
+    color: var(--ui-ink-2);
     font-style: normal;
 }
 
@@ -6284,7 +6154,7 @@ mark.cashback-search-hl {
     border-radius: 50%;
     width: 20px;
     height: 20px;
-    font-size: 12px;
+    font-size: var(--ui-text-12);
     font-weight: bold;
     cursor: pointer;
     margin-left: 6px;
@@ -6303,7 +6173,7 @@ mark.cashback-search-hl {
 .input-guide {
     background: #f0f9ff;
     border: 1px solid #bae6fd;
-    border-radius: 8px;
+    border-radius: var(--ui-radius-md);
     padding: 16px;
     margin: 12px 0;
     animation: slideDown 0.3s ease-out;
@@ -6335,7 +6205,7 @@ mark.cashback-search-hl {
 
 .guide-list li {
     color: #0c4a6e;
-    font-size: 13px;
+    font-size: var(--ui-text-13);
     line-height: 1.8;
     padding: 4px 0;
 }
@@ -6374,8 +6244,8 @@ mark.cashback-search-hl {
 /* 2026-10-21：頁尾文字由白字改深色字。白字放在 body 灰漸層上對比只有約 1.5:1
    （WCAG 要 4.5:1），手機上 10–11px 的小標幾乎看不見；#374151 在漸層最深處約 5.4:1。 */
 .social-media-title {
-    color: #374151;
-    font-size: 12px;
+    color: var(--ui-ink-2);
+    font-size: var(--ui-text-12);
     font-weight: 600;
     margin: 0;
     text-transform: uppercase;
@@ -6398,19 +6268,17 @@ mark.cashback-search-hl {
     /* 2026-11-16：原本是半透明白＋毛玻璃，配的是灰漸層底；頁尾底色改成 #f9fafb 之後
        半透明白幾乎看不出按鈕外形，改實心白底＋灰框 */
     background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius-md);
     color: #1f2937;
     text-decoration: none;
-    font-size: 13px;
+    font-size: var(--ui-text-13);
     transition: all 0.3s ease;
 }
 
 .social-link:hover {
     background: #fff;
     border-color: #d1d5db;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .social-link.threads:hover {
@@ -6420,7 +6288,7 @@ mark.cashback-search-hl {
 }
 
 .social-link.sponsor:hover {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: #6d5dc9;
     border-color: transparent;
     color: white;
 }
@@ -6428,19 +6296,19 @@ mark.cashback-search-hl {
 /* 站內頁連結 hover 上色（2026-07-16 站長要求：有顏色、不要動態）。
    新戶活動＝品牌琥珀黃、FAQ＝主站藍、關於＝薄荷綠。 */
 .social-link.promos:hover {
-    background: linear-gradient(180deg, #ffe066 0%, #ffc933 100%);
+    background: #ffd34d;
     border-color: transparent;
     color: #7a4e00;
 }
 
 .social-link.faq:hover {
-    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+    background: var(--ui-brand);
     border-color: transparent;
     color: white;
 }
 
 .social-link.about:hover {
-    background: linear-gradient(135deg, #059669 0%, #34d399 100%);
+    background: #059669;
     border-color: transparent;
     color: white;
 }
@@ -6467,15 +6335,15 @@ mark.cashback-search-hl {
 
 .social-text {
     font-weight: 500;
-    font-size: 12px;
+    font-size: var(--ui-text-12);
 }
 
 /* 法務連結（隱私權政策／使用須知與免責聲明）：2026-10-21 由膠囊按鈕改成頁尾一行小字。
    它是法務入口不是行銷連結——要找得到、不要搶戲，所以不給按鈕外框也不帶 ↗。 */
 .footer-legal {
     margin: 20px 0 0;
-    font-size: 12px;
-    color: #374151;
+    font-size: var(--ui-text-12);
+    color: var(--ui-ink-2);
 }
 
 .footer-legal a {
@@ -6492,7 +6360,7 @@ mark.cashback-search-hl {
 
 .footer-legal-dot {
     margin: 0 8px;
-    color: #6b7280;
+    color: var(--ui-ink-3);
 }
 
 /* Mobile responsiveness for social media
@@ -6525,7 +6393,7 @@ mark.cashback-search-hl {
     }
 
     .social-media-title {
-        font-size: 12px;
+        font-size: var(--ui-text-12);
         letter-spacing: 0.08em;
     }
 
@@ -6549,7 +6417,7 @@ mark.cashback-search-hl {
         justify-content: center;
         min-height: 44px;
         padding: 6px 10px;
-        border-radius: 12px;
+        border-radius: var(--ui-radius-lg);
         gap: 6px;
         text-align: center;
         line-height: 1.3;
@@ -6562,7 +6430,7 @@ mark.cashback-search-hl {
     }
 
     .social-text {
-        font-size: 14px;
+        font-size: var(--ui-text-14);
     }
 
     .footer-legal {
@@ -6573,7 +6441,7 @@ mark.cashback-search-hl {
 
 .auth-btn.secondary {
     background: #f3f4f6;
-    color: #374151;
+    color: var(--ui-ink-2);
 }
 
 .auth-btn.secondary:hover {
@@ -6587,8 +6455,8 @@ mark.cashback-search-hl {
     margin: 16px auto 0;
     padding: 0 24px 28px;   /* 下方留白：這是全頁最後一行，貼著螢幕底緣很擠 */
     text-align: center;
-    font-size: 12px;
-    color: #374151;   /* 原 #6b7280：灰底上對比不足，見 .social-media-title 註解 */
+    font-size: var(--ui-text-12);
+    color: var(--ui-ink-2);   /* 原 #6b7280：灰底上對比不足，見 .social-media-title 註解 */
 }
 
 @media (max-width: 768px) {
@@ -6631,7 +6499,7 @@ mark.cashback-search-hl {
 .ad-row-frame {
     padding: 0 8px;
     border: 1px solid transparent;
-    border-radius: 12px;
+    border-radius: var(--ui-radius-lg);
 }
 
 .ad-row-label {
@@ -6651,7 +6519,7 @@ mark.cashback-search-hl {
 .ad-row:has(.ad-row-unit[data-ad-status="filled"]) .ad-row-frame,
 .ad-row:has(.ad-row-unit[data-ad-status="unfill-optimized"]) .ad-row-frame {
     padding: 6px 8px 8px;
-    border-color: #e5e7eb;
+    border-color: var(--ui-line);
     background: #f9fafb;
     text-align: left;
 }
@@ -6664,7 +6532,7 @@ mark.cashback-search-hl {
     border: 1px solid #d1d5db;
     border-radius: 4px;
     background: #fff;
-    color: #6b7280;
+    color: var(--ui-ink-3);
     font-size: 11px;
     line-height: 16px;
 }
@@ -6693,7 +6561,7 @@ mark.cashback-search-hl {
 
 @media (max-width: 600px) {
     .finance-warning-row {
-        font-size: 14px;
+        font-size: var(--ui-text-14);
         padding: 12px 16px;
         letter-spacing: 1px;
     }
@@ -6851,7 +6719,7 @@ mark.cashback-search-hl {
     position: absolute;
     top: -8px;
     right: -8px;
-    background: #f59e0b;
+    background: var(--ui-yellow);
     color: white;
     font-size: 0.7rem;
     font-weight: bold;
@@ -6870,10 +6738,10 @@ mark.cashback-search-hl {
     height: 22px;
     padding: 0 9px 0 7px;
     background: #fef3c7;
-    border: 1px solid #f59e0b;
-    border-radius: 999px;
+    border: 1px solid var(--ui-yellow);
+    border-radius: var(--ui-radius-pill);
     color: #b45309;
-    font-size: 12px;
+    font-size: var(--ui-text-12);
     font-weight: 600;
     line-height: 1;
     cursor: pointer;
@@ -6890,13 +6758,13 @@ mark.cashback-search-hl {
 
 .pin-btn:hover {
     background: #fde68a;
-    border-color: #f59e0b;
+    border-color: var(--ui-yellow);
     color: #92400e;
 }
 
 .pin-btn.pinned {
-    background: #f59e0b;
-    border-color: #f59e0b;
+    background: var(--ui-yellow);
+    border-color: var(--ui-yellow);
     color: #ffffff;
 }
 .pin-btn.pinned::after {
@@ -6918,7 +6786,7 @@ mark.cashback-search-hl {
     background: rgba(16, 185, 129, 0.95);
     color: white;
     padding: 8px 16px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-size: 0.875rem;
     font-weight: 500;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
@@ -6981,11 +6849,11 @@ mark.cashback-search-hl {
     border-radius: 50%;
     border: 1px solid rgba(107, 114, 128, 0.2);
     background: rgba(107, 114, 128, 0.15);
-    color: #374151;
+    color: var(--ui-ink-2);
     cursor: pointer;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--ui-shadow-1);
     backdrop-filter: blur(8px);
     z-index: 999;
     overflow: visible;
@@ -7013,7 +6881,7 @@ mark.cashback-search-hl {
     background: rgba(31, 41, 55, 0.92);
     color: #ffffff;
     padding: 4px 10px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-size: 0.75rem;
     font-weight: 600;
     opacity: 0;
@@ -7057,11 +6925,11 @@ mark.cashback-search-hl {
     border-radius: 50%;
     border: 1px solid rgba(107, 114, 128, 0.2);
     background: rgba(107, 114, 128, 0.15);
-    color: #374151;
+    color: var(--ui-ink-2);
     cursor: pointer;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--ui-shadow-1);
     backdrop-filter: blur(8px);
     z-index: 999;
     transition: all 0.2s ease;
@@ -7101,7 +6969,7 @@ mark.cashback-search-hl {
 .feedback-textarea:focus {
     outline: none;
     border-color: var(--ui-brand-bright);
-    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    box-shadow: 0 0 0 3px rgba(107, 182, 255, 0.1);
 }
 
 
@@ -7582,532 +7450,14 @@ mark.cashback-search-hl {
     }
 
     .auth-provider-btn {
-        font-size: 13px;
+        font-size: var(--ui-text-13);
         padding: 10px 12px;
     }
 
     .auth-input {
-        font-size: 16px; /* Prevents zoom on iOS */
+        font-size: var(--ui-text-16); /* Prevents zoom on iOS */
     }
 }
-
-/* ============================================
-   Product Introduction Section (Landing Page)
-   ============================================ */
-
-.product-intro-section {
-    padding: 40px 20px;
-    border-bottom: 1px solid #e5e7eb;
-    margin-bottom: 30px;
-    max-width: 900px;
-    margin-left: auto;
-    margin-right: auto;
-}
-
-/* Hero Lead (主視覺第一層 - 最重點) */
-.hero-lead {
-    text-align: center;
-    margin-bottom: 16px;
-}
-
-.hero-lead-title {
-    font-size: 2.75rem;
-    font-weight: 800;
-    color: #111827;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-    margin-bottom: 28px;
-}
-
-.hero-lead-title .brand-name {
-    font-weight: 800;
-    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-}
-
-.hero-lead-sub {
-    font-size: 1.25rem;
-    color: #4b5563;
-    line-height: 1.5;
-    margin: 0;
-}
-
-.hero-lead-sub .card-count {
-    font-weight: 700;
-    color: #1f43b3;
-}
-
-/* Curtain-opening divider between hero-lead and hero-section */
-.hero-divider {
-    width: 1px;
-    height: 72px;
-    margin: 32px auto;
-    background: linear-gradient(to bottom, transparent, #d1d5db 40%, #d1d5db 60%, transparent);
-}
-
-/* Hero Section */
-.hero-section {
-    text-align: center;
-    margin-bottom: 48px;
-}
-
-.hero-title {
-    font-size: 2rem;
-    font-weight: 700;
-    color: #111827;
-    margin-bottom: 12px;
-    line-height: 1.2;
-}
-
-.hero-subtitle {
-    font-size: 1.1rem;
-    color: #6b7280;
-    line-height: 1.6;
-    max-width: 600px;
-    margin: 0 auto;
-}
-
-/* Features Grid */
-.features-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 24px;
-    margin-bottom: 48px;
-}
-
-/* Feature Card */
-.feature-card {
-    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    padding: 32px 24px;
-    text-align: center;
-    transition: all 0.3s ease;
-}
-
-/* Hover effect removed - users shouldn't think cards are clickable */
-
-.feature-icon-placeholder {
-    margin-bottom: 20px;
-}
-
-.feature-icon {
-    width: 200px;
-    height: 200px;
-    object-fit: contain;
-    display: block;
-    margin: 0 auto;
-}
-
-.icon-box {
-    font-size: 3rem;
-    line-height: 1;
-    display: inline-block;
-}
-
-.feature-title {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #111827;
-    margin-bottom: 12px;
-}
-
-.feature-description {
-    font-size: 0.95rem;
-    color: #6b7280;
-    line-height: 1.6;
-    margin: 0;
-}
-
-/* Features Grid Redesign - 左右兩欄佈局 */
-.features-grid-redesign {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 24px;
-    margin-bottom: 48px;
-}
-
-/* Feature Card New - 新設計的卡片 */
-.feature-card-new {
-    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-    border: 1px solid #e5e7eb;
-    border-radius: 16px;
-    padding: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-}
-
-/* Feature Media - 影片容器 */
-.feature-media {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: #f3f4f6;
-    overflow: hidden;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.feature-video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-/* 當影片尚未載入時的佔位圖示 */
-.feature-media .icon-box {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 4rem;
-    z-index: 1;
-}
-
-.feature-video + .icon-box {
-    display: none;
-}
-
-/* Feature Content - 文字內容區域 */
-.feature-content {
-    padding: 24px 20px;
-    text-align: center;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.feature-content .feature-title {
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: #111827;
-    margin-bottom: 12px;
-}
-
-.feature-content .feature-description {
-    font-size: 0.9rem;
-    color: #6b7280;
-    line-height: 1.7;
-    margin: 0;
-}
-
-/* 響應式設計 - 平板 */
-@media (max-width: 968px) {
-    .features-grid-redesign {
-        gap: 24px;
-    }
-
-    .feature-content {
-        padding: 24px 20px;
-    }
-
-    .feature-content .feature-title {
-        font-size: 1.25rem;
-    }
-
-    .feature-content .feature-description {
-        font-size: 0.95rem;
-    }
-}
-
-/* 響應式設計 - 手機 */
-@media (max-width: 768px) {
-    .features-grid-redesign {
-        grid-template-columns: 1fr;
-        gap: 24px;
-    }
-
-    /* 手機版左右卡片都改為圖上文下 */
-    .feature-card-right {
-        flex-direction: column;
-    }
-
-    /* 確保手機版 feature-content 在 feature-media 之後 */
-    .feature-card-right .feature-content {
-        order: 2;
-    }
-
-    .feature-card-right .feature-media {
-        order: 1;
-    }
-
-    .feature-media {
-        aspect-ratio: 16 / 10;
-    }
-
-    .feature-content {
-        padding: 24px 20px;
-    }
-
-    .feature-content .feature-title {
-        font-size: 1.125rem;
-    }
-
-    .feature-content .feature-description {
-        font-size: 0.9rem;
-        line-height: 1.6;
-    }
-}
-
-/* CTA Section */
-.cta-section {
-    text-align: center;
-}
-
-.cta-button {
-    padding: 16px 48px;
-    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
-    color: white;
-    border: none;
-    border-radius: 12px;
-    font-size: 1.125rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-}
-
-.cta-button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4);
-}
-
-.cta-button:active {
-    transform: translateY(0);
-}
-
-.cta-hint {
-    margin-top: 16px;
-    font-size: 0.875rem;
-    color: #9ca3af;
-}
-
-/* Use Cases Section */
-.use-cases-section {
-    margin-top: 64px;
-}
-
-.use-cases-list {
-    display: flex;
-    flex-direction: column;
-    gap: 40px;
-    margin-bottom: 48px;
-}
-
-.use-case-item {
-    display: flex;
-    align-items: center;
-    gap: 32px;
-}
-
-.use-case-image {
-    flex: 0 0 240px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.icon-box-large {
-    font-size: 4rem;
-    line-height: 1;
-    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    padding: 40px;
-    width: 240px;
-    height: 240px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.use-case-media {
-    width: 240px;
-    height: 240px;
-    object-fit: cover;
-    border-radius: 12px;
-    border: 1px solid #e5e7eb;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.use-case-content {
-    flex: 1;
-    text-align: left;
-}
-
-.use-case-title {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #111827;
-    margin-bottom: 12px;
-}
-
-.use-case-description {
-    font-size: 0.9rem;
-    color: #6b7280;
-    line-height: 1.75;
-    margin: 0;
-}
-
-/* Mobile Responsive */
-@media (max-width: 768px) {
-    .product-intro-section {
-        padding: 32px 0;
-    }
-
-    .hero-lead {
-        margin-bottom: 12px;
-    }
-
-    .hero-lead-title {
-        font-size: 2rem;
-        margin-bottom: 20px;
-    }
-
-    .hero-lead-sub {
-        font-size: 1.05rem;
-    }
-
-    .hero-divider {
-        height: 56px;
-        margin: 24px auto;
-    }
-
-    .hero-section {
-        margin-bottom: 32px;
-    }
-
-    .hero-title {
-        font-size: 1.5rem;
-    }
-
-    .hero-subtitle {
-        font-size: 1rem;
-    }
-
-    .features-grid {
-        grid-template-columns: 1fr;
-        gap: 16px;
-        margin-bottom: 32px;
-    }
-
-    .feature-card {
-        padding: 24px 20px;
-    }
-
-    .icon-box {
-        font-size: 2.5rem;
-    }
-
-    .feature-title {
-        font-size: 1.125rem;
-    }
-
-    .feature-description {
-        font-size: 0.875rem;
-    }
-
-    .cta-button {
-        width: 100%;
-        padding: 14px 32px;
-        font-size: 1rem;
-    }
-
-    /* Use Cases Mobile */
-    .use-cases-section {
-        margin-top: 48px;
-    }
-
-    .use-cases-list {
-        gap: 32px;
-        margin-bottom: 32px;
-    }
-
-    .use-case-item {
-        flex-direction: column !important;
-        gap: 24px;
-        text-align: center;
-    }
-
-    .use-case-image {
-        flex: 0 0 auto;
-    }
-
-    .icon-box-large {
-        width: 200px;
-        height: 200px;
-        padding: 40px;
-        font-size: 4rem;
-    }
-
-    .use-case-media {
-        width: 200px;
-        height: 200px;
-    }
-
-    .use-case-content {
-        text-align: center;
-    }
-
-    .use-case-title {
-        font-size: 1.125rem;
-    }
-
-    .use-case-description {
-        font-size: 0.875rem;
-    }
-}
-
-@media (max-width: 480px) {
-    .hero-lead-title {
-        font-size: 1.625rem;
-    }
-
-    .hero-lead-sub {
-        font-size: 1rem;
-    }
-
-    .hero-title {
-        font-size: 1.25rem;
-    }
-
-    .hero-subtitle {
-        font-size: 0.9375rem;
-    }
-
-    .feature-card {
-        padding: 20px 16px;
-    }
-
-    /* Use Cases Small Mobile */
-    .icon-box-large {
-        width: 160px;
-        height: 160px;
-        padding: 30px;
-        font-size: 3rem;
-    }
-
-    .use-case-media {
-        width: 160px;
-        height: 160px;
-    }
-
-    .use-case-title {
-        font-size: 1.125rem;
-    }
-
-    .use-case-description {
-        font-size: 0.875rem;
-    }
-}
-
 /* WebView Warning Modal Styles */
 .webview-warning-content {
     max-width: 500px;
@@ -8317,7 +7667,7 @@ mark.cashback-search-hl {
     border-radius: 50%;
     background: transparent;
     color: #1976d2;
-    font-size: 13px;
+    font-size: var(--ui-text-13);
     line-height: 1;
     cursor: pointer;
     display: inline-flex;
@@ -8347,7 +7697,7 @@ mark.cashback-search-hl {
 /* 提示訊息文字 */
 .hint-message {
     display: block;
-    font-size: 13px;
+    font-size: var(--ui-text-13);
     color: #1976d2;
     font-weight: 600;
     margin-bottom: 8px;
@@ -8372,7 +7722,7 @@ mark.cashback-search-hl {
     color: #1976d2;
     padding: 6px 12px;
     border-radius: 16px;
-    font-size: 12px;
+    font-size: var(--ui-text-12);
     cursor: pointer;
     transition: all 0.2s;
 }
@@ -8380,7 +7730,6 @@ mark.cashback-search-hl {
 .hint-button:hover {
     background: #2196f3;
     color: white;
-    transform: translateY(-1px);
     box-shadow: 0 2px 4px rgba(33, 150, 243, 0.3);
 }
 
@@ -8413,14 +7762,14 @@ mark.cashback-search-hl {
 
     /* 2026-11-16 站長回報手機上字太小（原本文案 12px、建議鈕 11px，比桌機還小）：文案 14px、建議鈕 13px */
     .hint-message {
-        font-size: 14px;
+        font-size: var(--ui-text-14);
         line-height: 1.5;
         margin-bottom: 8px;
     }
 
     .hint-button {
         padding: 7px 13px;
-        font-size: 13px;
+        font-size: var(--ui-text-13);
     }
 
     .hint-suggestions {
@@ -8440,7 +7789,7 @@ mark.cashback-search-hl {
     color: white;
     padding: 6px;
     cursor: pointer;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     transition: background 0.2s;
     flex-shrink: 0;
 }
@@ -8519,7 +7868,7 @@ mark.cashback-search-hl {
 
 .sidebar-close-btn:hover {
     background: #f3f4f6;
-    color: #374151;
+    color: var(--ui-ink-2);
 }
 
 .sidebar-content {
@@ -8666,7 +8015,7 @@ mark.cashback-search-hl {
     align-items: center;
     gap: 10px;
     padding: 10px 12px;
-    border-radius: 12px;
+    border-radius: var(--ui-radius-lg);
     background: #fff7e0;
     border: 1px solid #ffe29a;
     box-shadow: none;
@@ -8881,7 +8230,7 @@ mark.cashback-search-hl {
 
 .sidebar .manage-cards-btn:hover {
     background: #f3f4f6;
-    color: #374151;
+    color: var(--ui-ink-2);
 }
 
 /* ============================================
@@ -9166,7 +8515,7 @@ mark.cashback-search-hl {
        ⚠️ .avatar-btn 或 .guest-avatar-icon 的尺寸改了，這個數字要跟著改。 */
     min-height: 36px;
     padding: 5px 14px;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     background: rgba(255, 255, 255, 0.16);
     border: 1px solid rgba(255, 255, 255, 0.3);
     color: #ffffff;
@@ -9281,7 +8630,7 @@ mark.cashback-search-hl {
 
     .auth-btn {
         padding: 5px 10px;
-        font-size: 13px;
+        font-size: var(--ui-text-13);
     }
 
     #user-name {
@@ -9580,7 +8929,7 @@ html.pmc-onboard #search-hints-container {
     transition: color .2s, background .2s, border-color .2s;
 }
 .spotlight-nav-btn:hover {
-    color: #1e40af;
+    color: var(--ui-brand);
     background: #f3f4f6;
     border-color: #c7d2fe;
 }
@@ -9909,7 +9258,7 @@ html.pmc-onboard #search-hints-container {
 /* 精準搜尋零結果提示（合併框下方） */
 .exact-search-empty-hint {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--ui-text-13);
     line-height: 1.5;
     color: #b45309;
 }
@@ -9967,7 +9316,7 @@ html.pmc-onboard #search-hints-container {
     background: #fff;
     border: 1px solid var(--ui-line);
     border-radius: var(--ui-radius-md);
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    box-shadow: var(--ui-shadow-2);
     max-height: 320px;
     overflow-y: auto;
     z-index: 60;
@@ -10108,13 +9457,13 @@ html.pmc-onboard #search-hints-container {
 .mc-related {
     padding: 11px calc(var(--page-gutter) + 30px);   /* 底色滿版、內容對齊 */
     background: #f3f4f6;
-    border-top: 1px solid #e5e7eb;
-    border-bottom: 1px solid #e5e7eb;
+    border-top: 1px solid var(--ui-line);
+    border-bottom: 1px solid var(--ui-line);
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 6px 14px;
-    font-size: 13px;
+    font-size: var(--ui-text-13);
     line-height: 1.7;
 }
 
@@ -10163,7 +9512,7 @@ html.pmc-onboard #search-hints-container {
 }
 
 .mc-related-meta {
-    color: #6b7280;
+    color: var(--ui-ink-3);
 }
 
 .mc-related-go {
@@ -10227,7 +9576,7 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .home-view-switch > button:hover { background: rgba(255, 255, 255, .26); }
 .home-view-switch > button.on {
     background: #fff;
-    color: #1e40af;
+    color: var(--ui-brand);
     font-weight: 900;
     padding-top: 13px;   /* 選中的那張稍微高一點，像被抽出來的文件夾 */
     box-shadow: 0 -4px 10px -6px rgba(15, 23, 42, .35);
@@ -10262,28 +9611,28 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .app-layout:has(> .sidebar[hidden]) { grid-template-columns: 1fr; }
 
 .mp-page {
-    color: #111827;
+    color: var(--ui-ink-1);
     margin: 0 -8px;   /* 手機 main 左右留白較大，收據吃滿一點 */
 }
 .mp-page[hidden] { display: none; }
 .mp-page button { font-family: inherit; }
-.mp-page button:focus-visible, .mp-page input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.mp-page button:focus-visible, .mp-page input:focus-visible { outline: 2px solid var(--ui-brand-bright); outline-offset: 2px; }
 .mp-iconbtn {
     flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0;
-    background: rgba(17, 24, 39, .08); color: #374151; font-size: 18px;
+    background: rgba(17, 24, 39, .08); color: var(--ui-ink-2); font-size: 18px;
     display: grid; place-items: center; cursor: pointer;
 }
 /* 頁面說明卡：三步驟 */
-.mp-intro { max-width: 738px; margin: 0 auto 14px; background: linear-gradient(180deg, #eff6ff, #f7faff); border: 1px solid #dbeafe; border-radius: 16px; padding: 12px 14px; box-sizing: border-box; }
+.mp-intro { max-width: 738px; margin: 0 auto 14px; background: #eff6ff; border: 1px solid #dbeafe; border-radius: var(--ui-radius-lg); padding: 12px 14px; box-sizing: border-box; }
 .mp-steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
 .mp-steps[hidden] { display: none; }
 /* 使用教學的收合鈕（預設收合） */
 .mp-intro-toggle { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; padding: 0; margin: 0; font: inherit; font-size: 13.5px; font-weight: 800; color: #1e3a8a; cursor: pointer; text-align: left; }
 .mp-intro-toggle svg { width: 14px; height: 14px; transition: transform .2s ease; }
 .mp-intro-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
-.mp-steps li { display: flex; align-items: center; gap: 9px; font-size: 13.5px; line-height: 1.45; color: #374151; margin: 0; }
+.mp-steps li { display: flex; align-items: center; gap: 9px; font-size: 13.5px; line-height: 1.45; color: var(--ui-ink-2); margin: 0; }
 .mp-steps strong { color: #1e3a8a; font-weight: 800; }
-.mp-step-n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #1e40af; color: #fff; font: 800 12px/22px ui-monospace, Menlo, monospace; text-align: center; }
+.mp-step-n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ui-brand); color: #fff; font: 800 12px/22px ui-monospace, Menlo, monospace; text-align: center; }
 /* 手機／平板：單欄，依序＝存圖／編輯鈕 → 搜尋 → 提示 → 設定 → 小抄 → 商家數（右側）（.mp-side/.mp-main 用 contents 把子元素攤平排序） */
 .mp-layout { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; }
 .mp-side, .mp-main { display: contents; }
@@ -10297,60 +9646,60 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .mp-deadbar { order: 9; }
 .mp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; width: 100%; max-width: 460px; margin: 0 auto 10px; box-sizing: border-box; padding: 0 2px; }
 .mp-act { display: grid; gap: 4px; justify-items: stretch; min-width: 0; }
-.mp-act-note { font-size: 11.5px; line-height: 1.4; color: #6b7280; text-align: center; }
-.mp-act-save { display: flex; align-items: center; justify-content: center; gap: 7px; height: 40px; border: 0; border-radius: 12px; background: #111827; color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.mp-act-note { font-size: 11.5px; line-height: 1.4; color: var(--ui-ink-3); text-align: center; }
+.mp-act-save { display: flex; align-items: center; justify-content: center; gap: 7px; height: 40px; border: 0; border-radius: var(--ui-radius-lg); background: #111827; color: #fff; font-size: var(--ui-text-14); font-weight: 800; cursor: pointer; font-family: inherit; }
 .mp-act-save svg { width: 15px; height: 15px; }
 .mp-act-save:disabled { opacity: .4; cursor: default; }
-.mp-count { grid-column: 1 / -1; font-size: 12.5px; font-weight: 700; color: #6b7280; margin-top: 4px; }
+.mp-count { grid-column: 1 / -1; font-size: 12.5px; font-weight: 700; color: var(--ui-ink-3); margin-top: 4px; }
 .mp-count:empty { display: none; }
 .mp-actions .mp-count { display: none; }   /* 手機：商家數改顯示在小抄下方右側（#mp-count-m） */
 .mp-count-m { width: 100%; max-width: 460px; margin: 6px auto 0; padding: 0 4px; box-sizing: border-box; text-align: right; }
 .mp-edit-btn {
     display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; box-sizing: border-box;
-    border: 1.5px solid #1e40af; background: #fff; color: #1e40af; border-radius: 12px;
-    padding: 0 12px; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit;
+    border: 1.5px solid var(--ui-brand); background: #fff; color: var(--ui-brand); border-radius: var(--ui-radius-lg);
+    padding: 0 12px; font-size: var(--ui-text-14); font-weight: 800; cursor: pointer; font-family: inherit;
 }
 .mp-edit-btn svg { width: 13px; height: 13px; }
 .mp-edit-btn svg[hidden] { display: none; }
-.mp-edit-btn.on { background: #1e40af; color: #fff; }
-.mp-tools:not([hidden]) { width: 100%; max-width: 460px; margin: 0 auto 10px; box-sizing: border-box; background: #f5f7fa; border: 1px solid #e3e7ee; border-radius: 14px; padding: 10px 12px; }
+.mp-edit-btn.on { background: var(--ui-brand); color: #fff; }
+.mp-tools:not([hidden]) { width: 100%; max-width: 460px; margin: 0 auto 10px; box-sizing: border-box; background: #f5f7fa; border: 1px solid #e3e7ee; border-radius: var(--ui-radius-lg); padding: 10px 12px; }
 .mp-tools[hidden] { display: none; }
 .mp-searchbox { position: relative; width: 100%; max-width: 460px; margin: 0 auto 8px; }
 .mp-search-clear {
     position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%;
-    border: 0; background: #e5e7eb; color: #4b5563; font-size: 13px; cursor: pointer; display: grid; place-items: center;
+    border: 0; background: #e5e7eb; color: #4b5563; font-size: var(--ui-text-13); cursor: pointer; display: grid; place-items: center;
 }
 .mp-search-clear[hidden] { display: none; }
-.mp-guest-note { max-width: 460px; margin: 0 auto 12px; padding: 9px 12px; box-sizing: border-box; border-radius: 10px; background: #eff6ff; font-size: 13px; line-height: 1.6; color: #374151; }
+.mp-guest-note { max-width: 460px; margin: 0 auto 12px; padding: 9px 12px; box-sizing: border-box; border-radius: var(--ui-radius-md); background: #eff6ff; font-size: var(--ui-text-13); line-height: 1.6; color: var(--ui-ink-2); }
 .mp-guest-note[hidden] { display: none; }
 .mp-guest-login { border: 0; background: none; padding: 0; font: inherit; font-weight: 800; color: var(--ui-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
 .mp-guest-login:hover { color: var(--ui-link-hover); text-decoration-thickness: 2px; }
 #mappings-page .mp-search {
-    flex: 1; min-width: 0; width: 100%; box-sizing: border-box; font-size: 16px; padding: 9px 40px 9px 38px;
+    flex: 1; min-width: 0; width: 100%; box-sizing: border-box; font-size: var(--ui-text-16); padding: 9px 40px 9px 38px;
     /* 左側放大鏡：與查詢頁 .cashback-search-input 同一個圖示 */
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%239ca3af'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: 13px center; background-size: 15px 15px;
-    border: 1.5px solid #e1e5ec; border-radius: 12px; background-color: #fff; color: #111827; margin: 0;
+    border: 1.5px solid #e1e5ec; border-radius: var(--ui-radius-lg); background-color: #fff; color: var(--ui-ink-1); margin: 0;
 }
-#mappings-page .mp-search::placeholder { color: #9ca3af; font-size: 14px; }
+#mappings-page .mp-search::placeholder { color: #9ca3af; font-size: var(--ui-text-14); }
 .mp-tools { display: flex; flex-direction: column; gap: 8px; }
 .mp-tools.mp-disabled { opacity: .45; pointer-events: none; }
 .mp-bar { display: flex; align-items: center; gap: 8px; min-height: 30px; flex-wrap: wrap; }
 .mp-grow { flex: 1; }
-.mp-seg { display: inline-flex; background: rgba(17, 24, 39, .08); border-radius: 10px; padding: 2px; gap: 2px; }
+.mp-seg { display: inline-flex; background: rgba(17, 24, 39, .08); border-radius: var(--ui-radius-md); padding: 2px; gap: 2px; }
 .mp-seg button {
-    border: 0; background: transparent; border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 700;
+    border: 0; background: transparent; border-radius: var(--ui-radius-md); padding: 5px 10px; font-size: var(--ui-text-13); font-weight: 700;
     color: #4b5563; cursor: pointer; white-space: nowrap; display: inline-grid; place-items: center; min-height: 28px;
 }
-.mp-seg button.on { background: #fff; color: #111827; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.mp-seg button.on { background: #fff; color: var(--ui-ink-1); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
 .mp-seg button svg { width: 16px; height: 16px; }
 .mp-a-s { font-size: 11px; }
-.mp-a-l { font-size: 16px; }
-.mp-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; white-space: nowrap; }
+.mp-a-l { font-size: var(--ui-text-16); }
+.mp-chk { display: inline-flex; align-items: center; gap: 6px; font-size: var(--ui-text-13); font-weight: 700; color: var(--ui-ink-2); cursor: pointer; white-space: nowrap; }
 /* 配卡區在 main 裡，全站 label 樣式會套上來；用 id 提特異性蓋回（見 ui-display.md 第 11 節「CSS 特異性」） */
-#mappings-page label.mp-chk { font-size: 13px; font-weight: 700; margin: 0; display: inline-flex; color: #374151; }
-#mappings-page .mp-sheet label { font-size: 12px; font-weight: 500; margin: 0; color: #6b7280; display: grid; gap: 6px; }
-#mappings-page label.mp-pk { font-size: 14px; font-weight: 500; margin: 0; color: #111827; display: flex; }
+#mappings-page label.mp-chk { font-size: var(--ui-text-13); font-weight: 700; margin: 0; display: inline-flex; color: var(--ui-ink-2); }
+#mappings-page .mp-sheet label { font-size: var(--ui-text-12); font-weight: 500; margin: 0; color: var(--ui-ink-3); display: grid; gap: 6px; }
+#mappings-page label.mp-pk { font-size: var(--ui-text-14); font-weight: 500; margin: 0; color: var(--ui-ink-1); display: flex; }
 .mp-chk input { width: 16px; height: 16px; margin: 0; accent-color: #111827; }
 .mp-chk.na { color: #9ca3af; font-weight: 500; cursor: default; }
 /* 雙欄時「顯示等級／方案」仍在原位，只是變灰不可勾 */
@@ -10358,13 +9707,13 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .mp-chk.dis input { accent-color: #b6bcc6; cursor: not-allowed; }
 .mp-upd {
     display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid #c7ced9; background: #fff;
-    border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 700; color: #111827; cursor: pointer; white-space: nowrap;
+    border-radius: var(--ui-radius-pill); padding: 5px 11px; font-size: var(--ui-text-13); font-weight: 700; color: var(--ui-ink-1); cursor: pointer; white-space: nowrap;
 }
 .mp-upd svg { width: 13px; height: 13px; }
 .mp-upd:disabled { color: #9ca3af; cursor: default; }
 .mp-upd.busy svg { animation: mp-spin .9s linear infinite; }
 @keyframes mp-spin { to { transform: rotate(360deg); } }
-.mp-tip { font-size: 12px; color: #6b7280; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 2px 2px 8px; width: 100%; max-width: 460px; margin: 0 auto; box-sizing: border-box; }
+.mp-tip { font-size: var(--ui-text-12); color: var(--ui-ink-3); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 2px 2px 8px; width: 100%; max-width: 460px; margin: 0 auto; box-sizing: border-box; }
 .mp-tip svg { width: 11px; height: 11px; vertical-align: -1px; margin-right: 3px; color: #9ca3af; }
 .mp-dot { color: #c4c9d2; }
 .mp-tip[hidden] { display: none; }
@@ -10372,22 +9721,22 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .mp-deadbar { width: 100%; max-width: 460px; margin: 12px auto 0; display: flex; justify-content: center; }
 .mp-deadbar[hidden] { display: none; }
 .mp-btn-danger {
-    border: 1.5px solid #fca5a5; background: #fff; color: #b91c1c; border-radius: 12px; padding: 9px 14px;
-    font-size: 14px; font-weight: 800; cursor: pointer; width: 100%;
+    border: 1.5px solid #fca5a5; background: #fff; color: #b91c1c; border-radius: var(--ui-radius-lg); padding: 9px 14px;
+    font-size: var(--ui-text-14); font-weight: 800; cursor: pointer; width: 100%;
 }
 .mp-btn-danger.confirm { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 .mp-notice {
-    max-width: 460px; margin: 0 auto 10px; background: #fff; border-radius: 12px; padding: 9px 12px;
-    font-size: 12.5px; line-height: 1.55; color: #374151; display: grid; gap: 3px; box-shadow: inset 0 0 0 1.5px #bfdbfe;
+    max-width: 460px; margin: 0 auto 10px; background: #fff; border-radius: var(--ui-radius-lg); padding: 9px 12px;
+    font-size: 12.5px; line-height: 1.55; color: var(--ui-ink-2); display: grid; gap: 3px; box-shadow: inset 0 0 0 1.5px #bfdbfe;
 }
 .mp-notice[hidden] { display: none; }
-.mp-notice b { color: #111827; }
+.mp-notice b { color: var(--ui-ink-1); }
 .mp-notice .bad { color: #b91c1c; }
 .mp-paper { width: 100%; max-width: 460px; margin: 0 auto; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .16)); }
-.mp-empty { background: #fff; border-radius: 14px; padding: 28px 20px; text-align: center; color: #6b7280; font-size: 13px; line-height: 1.6; }
+.mp-empty { background: #fff; border-radius: var(--ui-radius-lg); padding: 28px 20px; text-align: center; color: var(--ui-ink-3); font-size: var(--ui-text-13); line-height: 1.6; }
 .mp-empty p { margin: 0; }
-.mp-empty-title { font-size: 16px; font-weight: 800; color: #374151; margin-bottom: 6px !important; }
-.mp-retry { margin-top: 12px; border: 0; border-radius: 10px; padding: 8px 16px; background: #111827; color: #fff; font-weight: 700; cursor: pointer; }
+.mp-empty-title { font-size: var(--ui-text-16); font-weight: 800; color: var(--ui-ink-2); margin-bottom: 6px !important; }
+.mp-retry { margin-top: 12px; border: 0; border-radius: var(--ui-radius-md); padding: 8px 16px; background: #111827; color: #fff; font-weight: 700; cursor: pointer; }
 
 /* ---- 收據本體 ---- */
 .mp-rc {
@@ -10400,7 +9749,7 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .mp-rc.lg { --fs: 17px; --rs: 16px; --ds: 12px; --rowpad: 9px; --lab: 11px; --thw: 32px; --thh: 20px; --c2: 58px; --c3: 58px; }
 .mp-rc-head { text-align: center; display: grid; gap: 2px; position: relative; }
 /* 「更新活動」釘在小抄右上角（與月份同一行），不佔標題的置中位置 */
-.mp-rc-head .mp-upd { position: absolute; top: -4px; right: 0; padding: 3px 9px; font-size: 12px; gap: 4px; }
+.mp-rc-head .mp-upd { position: absolute; top: -4px; right: 0; padding: 3px 9px; font-size: var(--ui-text-12); gap: 4px; }
 .mp-rc-head .mp-upd svg { width: 12px; height: 12px; }
 .mp-store { font: 700 9.5px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .24em; color: var(--sub); }
 .mp-title { font-size: 18px; font-weight: 900; letter-spacing: .18em; }
@@ -10426,8 +9775,8 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .mp-cap { font: 500 var(--ds)/1.2 ui-monospace, Menlo, monospace; color: var(--sub); white-space: nowrap; }
 .mp-cn { font-size: calc(var(--ds) + 1px); line-height: 1.2; color: var(--sub); white-space: nowrap; }
 .mp-e-cap { text-align: right; margin: -1px 0 3px; }
-.mp-sec { display: flex; align-items: center; gap: 6px; margin: 12px 0 1px; font-size: 12px; font-weight: 900; letter-spacing: .12em; color: var(--cat); }
-.mp-rc.lg .mp-sec { font-size: 14px; }
+.mp-sec { display: flex; align-items: center; gap: 6px; margin: 12px 0 1px; font-size: var(--ui-text-12); font-weight: 900; letter-spacing: .12em; color: var(--cat); }
+.mp-rc.lg .mp-sec { font-size: var(--ui-text-14); }
 .mp-sec::before { content: "■"; font-size: 7px; }
 .mp-sec::after { content: ""; flex: 1; border-bottom: 1.5px dashed currentColor; opacity: .45; }
 .mp-sec.pay { color: var(--pay); }
@@ -10451,14 +9800,14 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .mp-lab { font: 700 var(--lab)/1 ui-monospace, Menlo, monospace; color: var(--sub); border: 1px solid var(--rule); border-radius: 3px; padding: 2px 3px; white-space: nowrap; }
 .mp-flag {
     font-size: 10px; font-weight: 800; color: #b91c1c; white-space: nowrap; border: 1px solid #fca5a5;
-    background: #fff5f5; border-radius: 999px; padding: 2px 6px; cursor: pointer; font-family: inherit;
+    background: #fff5f5; border-radius: var(--ui-radius-pill); padding: 2px 6px; cursor: pointer; font-family: inherit;
 }
 .mp-grip { flex: none; color: var(--sub); padding: 4px 6px 4px 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; display: inline-grid; }
 .mp-grip svg { width: 14px; height: 14px; }
 .mp-dragging { opacity: .55; background: rgba(29, 78, 216, .06); }
 .mp-note { margin-top: 10px; font-size: 11px; line-height: 1.5; color: var(--sub); }
 .mp-note b { color: var(--star); font-family: ui-monospace, Menlo, monospace; }
-.mp-none { text-align: center; color: var(--sub); font-size: 13px; margin: 18px 0; }
+.mp-none { text-align: center; color: var(--sub); font-size: var(--ui-text-13); margin: 18px 0; }
 .mp-foot { margin-top: 12px; padding-top: 12px; border-top: 1.5px dashed var(--rule); display: grid; justify-items: center; gap: 7px; }
 .mp-totals { display: grid; gap: 5px; width: 100%; margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1.5px dashed var(--rule); background: none; color: var(--ink); cursor: pointer; text-align: left; font: inherit; }
 .mp-tot { display: flex; align-items: baseline; gap: 6px; }
@@ -10470,9 +9819,9 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .mp-totals + .mp-eq-tot + .mp-foot { border-top: 0; margin-top: 4px; padding-top: 4px; }
 /* 「顯示卡數與額度總和」後面的 ? 說明 */
 .mp-chkwrap { display: inline-flex; align-items: center; gap: 6px; }
-.mp-help { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #9ca3af; background: #fff; color: #4b5563; font-size: 12px; font-weight: 800; line-height: 1; padding: 0; cursor: pointer; display: inline-grid; place-items: center; flex: none; }
-.mp-help[aria-expanded="true"] { background: #1e40af; border-color: #1e40af; color: #fff; }
-.mp-pop { position: fixed; z-index: 1090; box-sizing: border-box; background: #111827; color: #f9fafb; border-radius: 12px; padding: 11px 13px; font-size: 13px; line-height: 1.6; box-shadow: 0 12px 30px rgba(0, 0, 0, .28); }
+.mp-help { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #9ca3af; background: #fff; color: #4b5563; font-size: var(--ui-text-12); font-weight: 800; line-height: 1; padding: 0; cursor: pointer; display: inline-grid; place-items: center; flex: none; }
+.mp-help[aria-expanded="true"] { background: var(--ui-brand); border-color: var(--ui-brand); color: #fff; }
+.mp-pop { position: fixed; z-index: 1090; box-sizing: border-box; background: #111827; color: #f9fafb; border-radius: var(--ui-radius-lg); padding: 11px 13px; font-size: var(--ui-text-13); line-height: 1.6; box-shadow: 0 12px 30px rgba(0, 0, 0, .28); }
 .mp-pop p { margin: 0; }
 .mp-linkbtn { border: 0; background: none; padding: 0; font: inherit; font-weight: 800; color: #93c5fd; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* 「我的信用卡」可以從刷卡小抄的存圖對話框（z 1060）裡打開 → 疊在它上面；卡片詳情（1100）仍在最上面 */
@@ -10525,26 +9874,26 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
     padding: 16px 18px calc(22px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 11px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .18);
 }
 .mp-sheet h2 { margin: 0; font-size: 17px; font-weight: 900; }
-.mp-sheet label { font-size: 12px; color: #6b7280; display: grid; gap: 6px; }
+.mp-sheet label { font-size: var(--ui-text-12); color: var(--ui-ink-3); display: grid; gap: 6px; }
 #mappings-page .mp-sheet input[type="text"] {
-    font-size: 16px; font-weight: 700; padding: 10px 12px; border: 1.5px solid #cbd2dc; border-radius: 12px;
-    width: 100%; box-sizing: border-box; color: #111827; background: #fff; margin: 0;
+    font-size: var(--ui-text-16); font-weight: 700; padding: 10px 12px; border: 1.5px solid #cbd2dc; border-radius: var(--ui-radius-lg);
+    width: 100%; box-sizing: border-box; color: var(--ui-ink-1); background: #fff; margin: 0;
 }
-.mp-orig { font-size: 12.5px; color: #6b7280; }
-.mp-orig b { color: #374151; }
-.mp-status { font-size: 12.5px; line-height: 1.5; color: #92400e; background: #fffbeb; border-radius: 10px; padding: 7px 10px; }
+.mp-orig { font-size: 12.5px; color: var(--ui-ink-3); }
+.mp-orig b { color: var(--ui-ink-2); }
+.mp-status { font-size: 12.5px; line-height: 1.5; color: #92400e; background: #fffbeb; border-radius: var(--ui-radius-md); padding: 7px 10px; }
 .mp-status[hidden] { display: none; }
 .mp-row2 { display: flex; gap: 8px; }
-.mp-btn2 { flex: 1; border: 1.5px solid #e5e7eb; background: #fff; border-radius: 12px; padding: 10px; font-weight: 700; font-size: 14px; color: #374151; cursor: pointer; }
+.mp-btn2 { flex: 1; border: 1.5px solid var(--ui-line); background: #fff; border-radius: var(--ui-radius-lg); padding: 10px; font-weight: 700; font-size: var(--ui-text-14); color: var(--ui-ink-2); cursor: pointer; }
 .mp-btn2:disabled { color: #c4c8cf; cursor: default; }
-.mp-btn1 { flex: 1; border: 0; background: #111827; color: #fff; border-radius: 12px; padding: 10px; font-weight: 900; font-size: 14px; cursor: pointer; }
+.mp-btn1 { flex: 1; border: 0; background: #111827; color: #fff; border-radius: var(--ui-radius-lg); padding: 10px; font-weight: 900; font-size: var(--ui-text-14); cursor: pointer; }
 .mp-remove-list { display: grid; gap: 6px; }
-.mp-title-count { margin-left: 6px; color: #374151; font-family: ui-monospace, Menlo, monospace; }
+.mp-title-count { margin-left: 6px; color: var(--ui-ink-2); font-family: ui-monospace, Menlo, monospace; }
 .mp-title-count.over { color: #b91c1c; }
-.mp-rate-body { display: grid; gap: 8px; font-size: 14px; line-height: 1.55; color: #374151; }
+.mp-rate-body { display: grid; gap: 8px; font-size: var(--ui-text-14); line-height: 1.55; color: var(--ui-ink-2); }
 .mp-rate-body p { margin: 0; }
-.mp-rate-old { background: #f3f4f6; border-radius: 10px; padding: 8px 10px; }
-.mp-rate-opt { border: 1.5px solid #111827; background: #111827; color: #fff; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.mp-rate-old { background: #f3f4f6; border-radius: var(--ui-radius-md); padding: 8px 10px; }
+.mp-rate-opt { border: 1.5px solid #111827; background: #111827; color: #fff; border-radius: var(--ui-radius-lg); padding: 10px; font-size: var(--ui-text-14); font-weight: 800; cursor: pointer; font-family: inherit; }
 
 /* ---- 存成圖片 ---- */
 .mp-export { position: fixed; inset: 0; z-index: 1060; background: rgba(15, 20, 30, .45); display: flex; }
@@ -10570,26 +9919,26 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 /* ↑ grid-auto-rows 一定要 max-content：「要放進圖片的商家」區塊有 overflow:hidden（為了圓角），
    auto 列會把它壓到剩餘高度並裁掉清單，整欄變成捲不動（2026-09-29 修正） */
 .mp-exp-foot { flex: none; padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; }
-.mp-big { width: 100%; border: 0; border-radius: 14px; padding: 12px; font-size: 15px; font-weight: 900; display: flex; justify-content: center; gap: 8px; align-items: center; cursor: pointer; background: #111827; color: #fff; }
+.mp-big { width: 100%; border: 0; border-radius: var(--ui-radius-lg); padding: 12px; font-size: 15px; font-weight: 900; display: flex; justify-content: center; gap: 8px; align-items: center; cursor: pointer; background: #111827; color: #fff; }
 .mp-big svg { width: 18px; height: 18px; }
 .mp-big:disabled { opacity: .4; cursor: default; }
-.mp-set-block h4 { margin: 0 0 6px; font-size: 12px; font-weight: 900; color: #6b7280; letter-spacing: .06em; }
+.mp-set-block h4 { margin: 0 0 6px; font-size: var(--ui-text-12); font-weight: 900; color: var(--ui-ink-3); letter-spacing: .06em; }
 .mp-set-row { display: flex; gap: 10px 14px; flex-wrap: wrap; }
 .mp-set-note { margin: 0; font-size: 12.5px; line-height: 1.5; color: #4b5563; }
-.mp-ratio-note { margin-top: 6px; font: 600 12px ui-monospace, Menlo, monospace; color: #6b7280; }
-.mp-set-hint { margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: #9a3412; background: #fff1e6; border-radius: 10px; padding: 7px 10px; }
+.mp-ratio-note { margin-top: 6px; font: 600 12px ui-monospace, Menlo, monospace; color: var(--ui-ink-3); }
+.mp-set-hint { margin: 0 0 6px; font-size: var(--ui-text-12); line-height: 1.5; color: #9a3412; background: #fff1e6; border-radius: var(--ui-radius-md); padding: 7px 10px; }
 .mp-fmt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.mp-fmt button { border: 1.5px solid #d6dbe3; background: #fff; border-radius: 14px; padding: 10px; text-align: left; display: grid; gap: 3px; cursor: pointer; color: #111827; }
-.mp-fmt button b { font-size: 14px; font-weight: 900; }
-.mp-fmt button span { font-size: 11.5px; color: #6b7280; line-height: 1.4; }
+.mp-fmt button { border: 1.5px solid #d6dbe3; background: #fff; border-radius: var(--ui-radius-lg); padding: 10px; text-align: left; display: grid; gap: 3px; cursor: pointer; color: var(--ui-ink-1); }
+.mp-fmt button b { font-size: var(--ui-text-14); font-weight: 900; }
+.mp-fmt button span { font-size: 11.5px; color: var(--ui-ink-3); line-height: 1.4; }
 .mp-fmt button.on { border-color: #111827; box-shadow: inset 0 0 0 1px #111827; }
-.mp-pickwrap { background: #f5f7fa; border: 1px solid #e3e7ee; border-radius: 14px; overflow: hidden; }
+.mp-pickwrap { background: #f5f7fa; border: 1px solid #e3e7ee; border-radius: var(--ui-radius-lg); overflow: hidden; }
 .mp-pick-head { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; background: #eceff4; }
 .mp-pick-toggle { flex: 1; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; white-space: nowrap; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: default; min-width: 0; }
-.mp-pick-title { font-size: 13px; font-weight: 900; color: #111827; }
-.mp-cnt { font: 700 11.5px ui-monospace, Menlo, monospace; color: #374151; background: #fff; border-radius: 999px; padding: 3px 8px; }
+.mp-pick-title { font-size: var(--ui-text-13); font-weight: 900; color: var(--ui-ink-1); }
+.mp-cnt { font: 700 11.5px ui-monospace, Menlo, monospace; color: var(--ui-ink-2); background: #fff; border-radius: var(--ui-radius-pill); padding: 3px 8px; }
 .mp-cnt.over { color: #c2410c; }
-.mp-all { border: 1.5px solid #111827; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; font-weight: 900; cursor: pointer; color: #111827; min-width: 66px; }
+.mp-all { border: 1.5px solid #111827; background: #fff; border-radius: var(--ui-radius-pill); padding: 4px 12px; font-size: 12.5px; font-weight: 900; cursor: pointer; color: #111827; min-width: 66px; }
 .mp-chev { display: none; }
 .mp-pick-hint { margin: 8px 12px 0; }
 .mp-pick-bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 8px 12px 0; border-top: 1px solid #e3e7ee; }
@@ -10599,13 +9948,13 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 /* 手機：「要放進圖片的商家」預設收合；整條標題列都能點，右邊藍色「展開 ⌄」膠囊 */
 @media (max-width: 1023px) {
     .mp-pick-toggle { cursor: pointer; }
-    .mp-chev { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding: 4px 8px 4px 10px; border-radius: 999px; background: #1e40af; color: #fff; font-size: 12px; font-weight: 800; flex: none; }
+    .mp-chev { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding: 4px 8px 4px 10px; border-radius: var(--ui-radius-pill); background: var(--ui-brand); color: #fff; font-size: var(--ui-text-12); font-weight: 800; flex: none; }
     .mp-chev svg { width: 13px; height: 13px; transition: transform .2s ease; }
     .mp-pickwrap.open .mp-chev svg { transform: rotate(180deg); }
     .mp-pickwrap:not(.open) .mp-picks, .mp-pickwrap:not(.open) .mp-pick-hint, .mp-pickwrap:not(.open) .mp-pick-bar { display: none; }
 }
 .mp-picks { border-top: 1px solid #e3e7ee; padding: 4px 12px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
-.mp-pk { display: flex; align-items: center; gap: 7px; padding: 8px 0; border-bottom: 1px solid #e6e9ee; font-size: 14px; cursor: pointer; min-width: 0; }
+.mp-pk { display: flex; align-items: center; gap: 7px; padding: 8px 0; border-bottom: 1px solid #e6e9ee; font-size: var(--ui-text-14); cursor: pointer; min-width: 0; }
 .mp-pk-sec { grid-column: 1 / -1; }
 .mp-pk input { width: 18px; height: 18px; margin: 0; accent-color: #111827; flex: none; }
 .mp-pk-name { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
@@ -10615,28 +9964,28 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .mp-pk-sec { font-size: 11px; font-weight: 900; color: #1d4ed8; padding: 8px 0 2px; letter-spacing: .08em; }
 .mp-pk-sec.pay { color: #ea580c; }
 .mp-exp-preview { background: #1b1f27; color: #fff; }
-.mp-exp-preview.lt { background: #e3e8ef; color: #111827; }
+.mp-exp-preview.lt { background: #e3e8ef; color: var(--ui-ink-1); }
 .mp-exp-preview .mp-iconbtn { background: rgba(255, 255, 255, .12); color: #fff; }
-.mp-exp-preview.lt .mp-iconbtn { background: rgba(17, 24, 39, .08); color: #374151; }
+.mp-exp-preview.lt .mp-iconbtn { background: rgba(17, 24, 39, .08); color: var(--ui-ink-2); }
 .mp-exp-preview .mp-seg { background: rgba(255, 255, 255, .12); }
 .mp-exp-preview .mp-seg button { color: #cbd5e1; }
-.mp-exp-preview .mp-seg button.on { background: #fff; color: #111827; }
+.mp-exp-preview .mp-seg button.on { background: #fff; color: var(--ui-ink-1); }
 .mp-exp-preview.lt .mp-seg { background: rgba(17, 24, 39, .08); }
 .mp-exp-preview.lt .mp-seg button { color: #4b5563; }
-.mp-exp-preview .mp-big { background: #fff; color: #111827; }
+.mp-exp-preview .mp-big { background: #fff; color: var(--ui-ink-1); }
 .mp-exp-preview.lt .mp-big { background: #111827; color: #fff; }
 .mp-exp-stage { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px; display: flex; justify-content: center; align-items: flex-start; }
-.mp-exp-img { display: block; width: 100%; max-width: 360px; height: auto; border-radius: 14px; box-shadow: 0 0 0 1px rgba(127, 127, 127, .25); }
+.mp-exp-img { display: block; width: 100%; max-width: 360px; height: auto; border-radius: var(--ui-radius-lg); box-shadow: 0 0 0 1px rgba(127, 127, 127, .25); }
 .mp-exp-img.wall { width: auto; max-width: 100%; max-height: 100%; }
 .mp-exp-img[hidden] { display: none; }
 .mp-exp-tools { display: flex; justify-content: center; }
 .mp-exp-meta { text-align: center; font-size: 11.5px; color: #9ca3af; }
-.mp-exp-preview.lt .mp-exp-meta { color: #6b7280; }
+.mp-exp-preview.lt .mp-exp-meta { color: var(--ui-ink-3); }
 .mp-exp-meta.over { color: #fca5a5; font-weight: 700; }
 .mp-exp-preview.lt .mp-exp-meta.over { color: #b91c1c; }
 .mp-exp-tip { margin: 0; font-size: 11.5px; line-height: 1.5; color: #9ca3af; text-align: center; }
 .mp-exp-tip[hidden] { display: none; }
-.mp-exp-preview.lt .mp-exp-tip { color: #6b7280; }
+.mp-exp-preview.lt .mp-exp-tip { color: var(--ui-ink-3); }
 
 /* ---- 平板／桌機 ---- */
 @media (min-width: 1024px) {
@@ -10649,8 +9998,8 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
     .mp-steps { grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .mp-guest-note { max-width: 738px; }
     .mp-steps li { align-items: flex-start; }
-    .mp-actions { grid-template-columns: 1fr; gap: 10px; margin: 0; padding: 12px; background: #f5f7fa; border: 1px solid #e3e7ee; border-radius: 16px; }
-    .mp-actions .mp-count { display: block; order: -1; margin-top: 0; font-size: 12px; }
+    .mp-actions { grid-template-columns: 1fr; gap: 10px; margin: 0; padding: 12px; background: #f5f7fa; border: 1px solid #e3e7ee; border-radius: var(--ui-radius-lg); }
+    .mp-actions .mp-count { display: block; order: -1; margin-top: 0; font-size: var(--ui-text-12); }
     .mp-actions .mp-count:empty, .mp-count-m { display: none; }
     .mp-edit-btn, .mp-act-save { height: 42px; }
     .mp-tip { flex-direction: column; align-items: flex-start; gap: 4px; padding: 0 4px; margin: 0; }
@@ -10754,7 +10103,7 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
     /* 16px → 14px */
     input[type="text"], input[type="search"], input[type="number"],
     .cashback-amount {
-        font-size: 14px;
+        font-size: var(--ui-text-14);
     }
 
     /* 0.95rem → 0.84rem */
@@ -10768,7 +10117,7 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
     .app-layout main input[type="text"], .app-layout main input[type="search"], .app-layout main input[type="number"],
     .home-view-switch > button,
     .cashback-rate {
-        font-size: 13px;
+        font-size: var(--ui-text-13);
     }
 
     /* 0.9rem → 0.79rem */
@@ -11547,7 +10896,7 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
    displayUnmetSpendResults／updateResultsNav；設計紀錄見 docs/project/ui-display.md 第 1k 節）
    ============================================================ */
 .threshold-results-section {
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--ui-line);
     padding-top: 20px;
     margin-top: 30px;
 }
@@ -11561,8 +10910,8 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 }
 .threshold-results-desc {
     margin-bottom: 16px;
-    color: #6b7280;
-    font-size: 14px;
+    color: var(--ui-ink-3);
+    font-size: var(--ui-text-14);
     line-height: 1.6;
 }
 /* 未達門檻的結果卡：淺灰底＋虛線框表示「參考用」。不用 .upcoming-activity 那種整張半透明——
@@ -11573,7 +10922,7 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
     border-color: #d1d5db;
 }
 .card-result.unmet-spend-activity .cashback-amount {
-    color: #6b7280;
+    color: var(--ui-ink-3);
 }
 .unmet-spend-badge {
     padding: 3px 10px;
@@ -11582,14 +10931,14 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 }
 .unmet-threshold-note {
     margin-top: 6px;
-    font-size: 12px;
+    font-size: var(--ui-text-12);
     font-weight: 700;
     color: #b45309;
 }
 /* 進行中的結果卡上「↑ 單筆滿 X 可享 Y%」提示 */
 .spend-upgrade-note {
     margin-top: 6px;
-    font-size: 12px;
+    font-size: var(--ui-text-12);
     font-weight: 600;
     color: #b45309;
 }
@@ -11609,7 +10958,7 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
     padding: 8px 0;
     margin: 0 0 4px;
     background: #fff;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--ui-line);
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -11623,11 +10972,11 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
     align-items: center;
     gap: 6px;
     padding: 5px 12px;
-    border: 1px solid #d1d5db;
-    border-radius: 999px;
+    border: 1px solid var(--ui-line);   /* 2026-12-02 站長同意（原 #d1d5db） */
+    border-radius: var(--ui-radius-pill);
     background: #fff;
-    color: #374151;
-    font-size: 13px;
+    color: var(--ui-ink-2);
+    font-size: var(--ui-text-13);
     font-weight: 600;
     line-height: 1.4;
     white-space: nowrap;
@@ -11644,8 +10993,8 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .results-nav-count {
     min-width: 18px;
     padding: 0 5px;
-    border-radius: 999px;
-    background: #f3f4f6;
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-fill);
     color: #4b5563;
     font-size: 11px;
     font-weight: 700;
@@ -11676,7 +11025,7 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .results-container > .results-group-heading,
 .results-container > .threshold-results-section {
     grid-column: 1 / -1;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--ui-line);
     padding-top: 20px;
     margin-top: 14px;
 }
@@ -11686,7 +11035,7 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 /* 排除區說明（2026-11-15）：整區只出現一次，語氣與原本卡上的小字一致 */
 .results-group-heading .results-group-note {
     margin-top: 4px;
-    font-size: 12px;
+    font-size: var(--ui-text-12);
     color: #9ca3af;
 }
 /* 前面沒有主結果（<h2> 收起來）時，第一個小標題／未達門檻區就是開頭，不要再畫線留白 */
