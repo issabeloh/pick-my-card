@@ -37,6 +37,7 @@ function makeSheet(grid, name) {
 function load(opts) {
   opts = opts || {};
   const mails = [];
+  const triggers = opts.triggers || [];
   const ctx = {
     Utilities: {
       formatDate: (d, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d),
@@ -49,6 +50,10 @@ function load(opts) {
       getUi: () => { throw new Error('no ui'); },
     },
     MailApp: { sendEmail: (to, s, b) => mails.push({ to, s, b }) },
+    ScriptApp: {
+      getProjectTriggers: () => triggers.map(h => ({ getHandlerFunction: () => h })),
+      newTrigger: h => { const b = { timeBased: () => b, onMonthDay: () => b, atHour: () => b, create: () => { if (opts.triggerFails) throw new Error('server error'); triggers.push(h); } }; return b; },
+    },
     Session: { getActiveUser: () => ({ getEmail: () => 'me@example.com' }) },
     getCardsSheet_: () => ({ getParent: () => opts.dataSs }),
     console, Date,
@@ -56,6 +61,7 @@ function load(opts) {
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(root, 'apps-script', 'highlights-check.gs'), 'utf8'), ctx);
   ctx.mails = mails;
+  ctx.triggers = triggers;
   return ctx;
 }
 
@@ -150,11 +156,20 @@ eq(g2.mails.length, 1, '寄一封通知信');
 ok(/⛔ 1 則已停用/.test(g2.mails[0].s), '信件主旨寫出停用數');
 ok(g2.mails[0].b.indexOf('第 2 列') >= 0, '信件內文指出第幾列');
 eq(out.length, 2, '只檢查 active 的兩列');
+eq(g2.triggers, ['checkHighlights'], '第一次跑順便建好每月觸發器');
 
 // 第二次跑：欄位已存在，不再加欄；過期列已停用，不再檢查，⛔ 結果保留
 const g3 = load({ cardsData: data, dataSs, autoSheets: { '1-監控清單': watch } });
 g3.checkHighlights();
 eq(grid[0].length, 10, '第二次跑不重複加欄');
+const g3b = load({ cardsData: data, dataSs, autoSheets: { '1-監控清單': watch }, triggers: ['checkHighlights'] });
+g3b.checkHighlights();
+eq(g3b.triggers.length, 1, '已經有觸發器就不再建');
+const g3c = load({ cardsData: data, dataSs, autoSheets: { '1-監控清單': watch }, triggerFails: true });
+let trigThrew = false;
+try { g3c.checkHighlights(); } catch (e) { trigThrew = true; }
+ok(!trigThrew, '建觸發器失敗不影響檢查本身');
+eq(g3c.mails.length, 1, '建觸發器失敗照樣寄信');
 ok(String(grid[1][8]).indexOf('⛔') === 0, '已停用的列保留上次的 ⛔ 結果');
 
 // 讀不到網站資料 → 丟錯、什麼都不改
@@ -162,8 +177,8 @@ const g4 = load({ dataSs, autoSheets: {} });
 g4.UrlFetchApp.fetch = () => ({ getResponseCode: () => 503, getContentText: () => '' });
 const snapshot = JSON.stringify(grid);
 let threw = false;
-try { g4.checkHighlights(); } catch (e) { threw = /HTTP 503/.test(e.message); }
-ok(threw, '抓不到 cards.data → 丟出看得懂的錯誤');
+try { g4.checkHighlights(); } catch (e) { threw = /HTTP 503/.test(e.message) && /「讀網站的 cards\.data」這一步失敗/.test(e.message); }
+ok(threw, '抓不到 cards.data → 丟出看得懂的錯誤，並寫出是哪一步');
 eq(JSON.stringify(grid), snapshot, '抓不到資料時試算表一格都不動');
 
 // ---------- 3. 跟前端對照（repo 的 cards.data、今天的日期） ----------

@@ -613,8 +613,7 @@ cards.data 的 git 歷史只涵蓋匯出內容——這是備份鏈上唯一的 
 | 其他工具 ▸ 一般消費排除（官網改版）：補分析 ⏳ 的列 | `analyzePendingBasicExclusionChanges` | `2-變動通知` 「一般消費排除修改」欄是「⏳ 待分析」的列 | 同一格換成 AI 分析結果（監控每段結尾也會自動補） | `basic-exclusions-extractor.gs` |
 | 其他工具 ▸ 一般消費排除（官網改版）：確認填 V 的套用到待審核 | `applyBasicExclusionChanges` | `2-變動通知` 「一般消費排除確認」欄填 V 的列的「一般消費排除修改」欄＋正式 `Cards Data` 的現有名單（唯讀） | `5-待審核（一般消費排除）`：以正式表名單為底只做留下來的行，核准欄標「覆蓋」；變動通知那格 V→「已套用 <時間>」。全部能照做不跳視窗，有找不到／看不懂的行才跳 | `basic-exclusions-extractor.gs` |
 | 其他工具 ▸ 一般消費排除 2：V／覆蓋的寫回正式 Cards Data | `applyBasicExclusionsToCardsData` | `5-待審核（一般消費排除）` 「核准」欄打 V 的列 | **跨檔寫正式 `Cards Data` 的 `basicExclusions` 欄**：打 V 只寫空白格、打「覆蓋」才換掉已有名單（寫前跳確認視窗，覆蓋會列出增減）＋回寫 V→「已寫回 <時間>」 | `basic-exclusions-extractor.gs` |
-| 其他工具 ▸ 推薦活動檢查：立即跑一次 | `checkHighlights` | 網站的 `cards.data`（抓 pickmycard.app）＋**跨檔**資料檔 `Highlights`（active 的列）＋`1-監控清單` 的 `last_snapshot`（只讀） | **跨檔寫**資料檔 `Highlights` 的 `檢查結果`／`檢查日期`欄，全部過期的列把 `active` 改成 FALSE；寄 Email | `highlights-check.gs` |
-| 其他工具 ▸ 推薦活動檢查：啟用每月 1 號自動跑 | `installHighlightsMonthlyTrigger` | — | 建一個每月 1 號 9 點的觸發器（重按不會變兩個） | `highlights-check.gs` |
+| 其他工具 ▸ 推薦活動檢查：立即跑一次 | `checkHighlights` | 網站的 `cards.data`（抓 pickmycard.app）＋**跨檔**資料檔 `Highlights`（active 的列）＋`1-監控清單` 的 `last_snapshot`（只讀） | **跨檔寫**資料檔 `Highlights` 的 `檢查結果`／`檢查日期`欄，全部過期的列把 `active` 改成 FALSE；寄 Email；沒有每月 1 號觸發器就順便建一個 | `highlights-check.gs` |
 | 📖 使用說明 | `openSheetGuide` | — | 建立／更新 `0-使用說明` 分頁（放最前面）＋各分頁表頭備註（只寫這兩樣，其他格子不動） | `sheet-guide.gs` |
 
 所有分頁名的唯一出處（改名時要改的就是這幾行）：
@@ -671,8 +670,8 @@ cards.data 的 git 歷史只涵蓋匯出內容——這是備份鏈上唯一的 
 
 **安裝（一次性）**：
 1. **在 merge 之前**，到「PMC 資料自動化」的 Apps Script 編輯器新增一個空的指令碼檔，命名 `highlights-check`（或 `推薦活動-highlights-check`）。自動部署絕不新建檔案；線上沒有對應檔時**整批部署都會停**。
-2. merge 後自動部署把程式推上去。回試算表重新整理，按「🤖 權益自動化 → 其他工具 → 推薦活動檢查：啟用每月 1 號自動跑」。
-3. 第一次手動跑一次「立即跑一次」，看 `Highlights` 新增的兩欄與通知信。
+2. merge 後自動部署把程式推上去。回試算表重新整理，按「🤖 權益自動化 → 其他工具 → 推薦活動檢查：立即跑一次」，看 `Highlights` 新增的兩欄與通知信。跑完會順便建好每月 1 號 9 點的觸發器（已經有就不動；2026-12-02 起不再有獨立的「啟用」按鈕）。
+4. 出錯時訊息會寫「在『某一步』這一步失敗」，照那一步查（第一次實跑只得到 Google 的 server error、看不出位置，才加了步驟標籤）。
 
 **測試**：`node tools/apps-script-tests/highlights-check-test.js`（判斷邏輯、寫回範圍、跟前端對照）。
 
