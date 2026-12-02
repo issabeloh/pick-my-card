@@ -6147,8 +6147,9 @@ mark.cashback-search-hl {
 .card-tag.tag-insurance { background: #cffafe; color: #164e63; }       /* 保費 */
 
 /* Input Guide Styles */
+/* 2026-12-02 站長：實心亮藍 → 灰，和「精準搜尋／新戶活動／級別」的 ? 鈕同色（#9ca3af，hover #6b7280）；hover 不放大 */
 .help-btn {
-    background: #3b82f6;
+    background: #9ca3af;
     color: white;
     border: none;
     border-radius: 50%;
@@ -6166,8 +6167,7 @@ mark.cashback-search-hl {
 }
 
 .help-btn:hover {
-    background: #2563eb;
-    transform: scale(1.1);
+    background: #6b7280;
 }
 
 .input-guide {
