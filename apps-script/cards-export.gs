@@ -1670,6 +1670,15 @@ function pmcValidatePromoRow_(headers, row, label) {
   if (pmcIsTrueCell_(val('active')) && pmcIsBlank_(val('new_customer_summary'))) {
     add('NO_SUMMARY', 'new_customer_summary', '已啟用，但 new_customer_summary（活動摘要）是空的——搜尋結果的新戶活動會沒有說明');
   }
+  // voucher_amount 與 gift_content 同時有填（2026-12-02 聯邦綠卡「①刷卡金300元 ②租車體驗券」）：
+  // 新戶活動頁只要有 voucher_amount 就當定額回饋，大字、附屬列、詳情都只印金額，
+  // gift_content 一個字都不會出現——「好禮二選一」變成看不出在選什麼。
+  if (!pmcIsBlank_(val('voucher_amount')) && !pmcIsBlank_(val('gift_content'))) {
+    const giftCount = pmcGiftOptions_(val('gift_content')).length;
+    add('VOUCHER_HIDES_GIFT', 'voucher_amount', giftCount > 1
+      ? 'gift_content 是 ' + giftCount + ' 選 1，但 voucher_amount 也有填：新戶活動頁只會顯示金額，選項全部不見。刷卡金只是其中一個選項時，voucher_amount 與 voucher_usage 請留空'
+      : 'voucher_amount 與 gift_content 都有填：新戶活動頁只會顯示金額，贈品不會出現。二擇一的活動請把 voucher_amount 留空、選項寫進 gift_content（①…②…分行）');
+  }
   return issues;
 }
 

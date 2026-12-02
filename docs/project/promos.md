@@ -559,6 +559,9 @@ mockup 產生器：`docs/mockups/promos-mock-2026-11-17.js` 的 F、G 兩段。
 - 改 `cards-export.gs` 的生成邏輯要兩手都做：整份貼回 Sheets，**並且**用 `node tools/build-promos-page.js` 把 repo 的 `promos.html` 重生成與生成器輸出逐字一致；`sitemap.xml` 沒有本機重生腳本，要手動補成與 `cards-export.gs` 的 `generateSitemapXml_()` 輸出逐字一致（不一致會在下次匯出來回打架）。線上服務的是 repo 這份，改生成器不會讓線上立刻變；驗收是請站長觸發一次匯出後 grep 關鍵字（2026-09-02）
 - 生成器標記與 `promos.css` 一起改時，兩邊上線時間不同：`promos.css` merge 就上線，新標記要等貼回 Sheets、下一次匯出才換上（期間每次匯出都會蓋回舊標記）。`promos.css` 的新規則必須同時讓舊標記排得能看，兩種標記都要實測；新標記上線後再清相容規則（2026-10-21）
 
+**資料**
+- 一檔活動只要有 `voucher_amount`，生成器就把它當定額回饋：大字、附屬列、詳情只印金額，`gift_content` 完全不顯示。「刷卡金或贈品擇一」要把 `voucher_amount`／`voucher_usage` 留空、選項寫進 `gift_content`（①…②…分行）。兩格同時有填時，`pmcValidatePromoRow_` 會報 ⚠️ `VOUCHER_HIDES_GIFT`（匯出時的 QA Check、新戶活動編輯器存檔前都會出現）（2026-12-02 聯邦綠卡）
+
 ## 10. 一般消費定義（2026-11-30，站長選 E3）
 
 很多新戶活動用「一般消費」定門檻（2026-11-30 時 54 檔中 30 檔），但哪些不算一般消費只寫在主站詳情頁、離活動很遠。
