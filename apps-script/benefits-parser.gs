@@ -93,6 +93,11 @@ function buildAutomationMenu_() {
       .addItem('檢查監控清單有沒有填錯', 'checkWatchlistConfig')                // watchlist-monitor.gs，只讀不寫
       .addItem('檢查廣告排除（比對正式表）', 'checkAdExclusionsForAllCards')      // card-benefits-parser.gs
       .addSeparator()
+      // 推薦活動月檢（highlights-check.gs，2026-12-02）：寫資料檔 Highlights 的「檢查結果／檢查日期」欄，
+      // 活動全部過期的列把 active 改成 FALSE（不刪列、不改其他欄）
+      .addItem('推薦活動檢查：立即跑一次', 'checkHighlights')
+      .addItem('推薦活動檢查：啟用每月 1 號自動跑', 'installHighlightsMonthlyTrigger')
+      .addSeparator()
       // 登錄連結四步（register-link-finder.gs）；3 與下方「一般消費排除 2」是整個自動化檔裡
       // 僅有的兩個會寫入正式 Cards Data 的動作（各自只寫 registerLink_N／basicExclusions 欄，
       // 後者打 V 只寫空白格、打「覆蓋」才換掉已有名單；都會先跳確認視窗）

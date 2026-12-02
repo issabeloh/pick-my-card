@@ -3,6 +3,7 @@
  * 區塊目錄（Grep 關鍵字）：
  *  - 本週亮點活動 Spotlight      → "spotlightItems" / "renderSpotlights"
  *  - 亮點期限自動匹配真實活動    → "resolveSpotlightDeadline"
+ *  - 活動過期的亮點自動隱藏      → "isSpotlightActivityGone"
  *  - 禮物圖 lightbox／回頂鈕     → "setupGiftImageLightbox" / "setupBackToTopButton"
  *  - 桌機空狀態：推薦活動放搜尋框正下方 → "placeSpotlightSection" / "setupSpotlightPlacement"
  *  - 亮點詳情 modal              → "findSpotlightCardActivities" / "openSpotlightModal"
@@ -96,6 +97,21 @@ function resolveSpotlightDeadline(item) {
     return ends.sort()[0].replace(/-/g, '/');
 }
 
+// 推薦活動指到的活動已經不在效期內 → 不顯示這則（2026-12-02 站長同意）。
+// 為什麼：活動過了 periodEnd，filterExpiredRates 載入時就濾掉它，但推薦卡原本照樣顯示
+// sheet 的 rate、沒有上限——對用戶是錯誤資訊。Highlights 的 active 欄要等每月 1 號的檢查
+// （apps-script/highlights-check.gs）或站長手動改，這裡讓網站在活動結束當天就自己藏起來，不動任何資料。
+// 只在「這張卡找得到、索引已建好、該通路一個活動都對不到」時才藏；rate 對不到但活動還在的情況照舊顯示，
+// 由 preflight（tools/check-spotlights.js）與每月檢查提醒。
+function isSpotlightActivityGone(item) {
+    if (!item || !item.card_id || !item.merchant) return false;
+    const card = ((cardsData && cardsData.cards) || []).find(c => c.id === item.card_id);
+    if (!card || !card._itemsIndex) return false;
+    if (findSpotlightCardActivities(card, item.merchant).length > 0) return false;
+    console.error(`推薦活動「${item.merchant}」(${item.card_id}) 對不到任何效期內的活動，這則不顯示（請到 Highlights 工作表停用或更新）`);
+    return true;
+}
+
 // ============ 排序：置頂＋隨機（2026-11-24 站長要求）============
 // Highlights 的 order 是選填的「置頂」：填 1–3 的照號碼排最前面（同號依試算表列順序），
 // 其餘（空白、0、其他數字）每次開頁隨機排，讓常回來的用戶每次看到不同的活動。
@@ -134,7 +150,8 @@ function renderSpotlights() {
 
     const all = (cardsData && Array.isArray(cardsData.spotlights)) ? cardsData.spotlights : [];
     spotlightItems = all
-        .filter(s => s && s.active !== false && s.active !== 'FALSE');
+        .filter(s => s && s.active !== false && s.active !== 'FALSE')
+        .filter(s => !isSpotlightActivityGone(s));
     spotlightItems = orderSpotlights(spotlightItems);
 
     // 期限、選中的活動在建清單時算一次就好（卡片版式與 modal 共用，翻頁重繪不必重算）

@@ -39,7 +39,7 @@ active.forEach(s => {
     if (!engine.resolveSpotlightPick(s, card)) {
         const acts = engine.findSpotlightCardActivities(card, s.merchant);
         problems.push(`「${s.merchant}」(${s.card_id}) rate ${s.rate}%` +
-            (acts.length ? `——這張卡在該通路有 ${acts.length} 個活動，但沒有任何活動／級別算出 ${s.rate}%` : '——這張卡在該通路找不到任何活動'));
+            (acts.length ? `——這張卡在該通路有 ${acts.length} 個活動，但沒有任何活動／級別算出 ${s.rate}%` : '——這張卡在該通路找不到任何效期內的活動（首頁會自動隱藏這則，見 isSpotlightActivityGone）'));
     }
 });
 
