@@ -4,6 +4,13 @@
 > 2026-07-11 之前的完整敘述見 `docs/archive/CLAUDE-2026-07-11-original.md`。
 > 新條目往上加，格式：`## YYYY-MM-DD 標題` ＋ 3-6 行重點。
 
+## 2026-12-02 推薦活動防過期：首頁自動隱藏＋每月 1 號月檢
+- 背景：Highlights 是站長手寫掛名的推薦。活動過了 periodEnd 會被前端濾掉，但推薦卡照樣顯示 sheet 的 rate、沒有上限——錯誤資訊；`active` 要靠站長自己記得改
+- 前端：`isSpotlightActivityGone()` 讓活動全部過期的推薦當天就不顯示（只改顯示、不動資料；推翻原本「亮點不做過期隱藏」）
+- 月檢：`apps-script/highlights-check.gs`（自動化檔，每月 1 號）比對網站 cards.data＋監控清單快照（關鍵字比對，站長選），寫 Highlights 的 `檢查結果`／`檢查日期`，全部過期的列 active 改 FALSE。站長定的界線：絕不刪列、不改其他欄
+- 「30 天內到期」只標 ℹ️：12 月實測 22 則有 18 則 12/31 到期，標 ⚠️ 會淹掉真正要處理的列
+- 同日：單卡頁 meta description 與 JSON-LD 帶 `cardUseCase`（首頁詳情頁的點評是 JS 點開才填，爬蟲讀不到）。每張卡一頁的 `/cards/<id>` 暫不做，等 Search Console 看單卡頁有沒有「卡名」搜尋曝光再決定
+
 ## 2026-11-17 移除 specialItems／generalItems 資料形狀（站長核定）
 - 背景：早期分級卡有「卡片層級的通路名單 `specialItems`」（CUBE 另有 `generalItems`），級別只給一個 rate。後來所有卡改成「通路都在 cashbackRates、槽內用 placeholder」，匯出端不再輸出這兩欄，前端的分支成了約 340 行死碼
 - 風險：`calculateCardCashback` 的死分支和現役分支有 60 行近乎相同的迴圈，而且已經不一致（死分支的 cap 沒經過 `parseCashbackCap`、級別解析是內聯的另一套），接手的模型很容易改錯邊

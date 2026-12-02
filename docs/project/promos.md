@@ -492,7 +492,7 @@ mockup 產生器：`docs/mockups/promos-mock-2026-11-17.js` 的 F、G 兩段。
   →「新戶活動」（同清單的活動卡；站長 2026-11-22 從「這張卡的新戶活動」改名）→ 卡片特色（直接攤開，不開 modal；沒注入就整節藏）→ 相關卡片（2026-11-22 從「也可以看看」改名；同主活動類型優先，3 張，連到各自的單卡頁）。
   JSON-LD：WebPage（dateModified）＋BreadcrumbList。canonical＝`/promos/<id>`。
   `<title>`＝「<卡名>新戶<主獎勵>[等 N 檔]｜YYYY年M月新戶活動 - Pick My Card」（月份同上）（2026-11-22：主獎勵放前面，Google 截斷前就看得到；
-  主獎勵超過 20 字：首刷禮只寫「首刷禮」、金額只寫「NT$X 回饋」，`pmcCardPageTitleReward_`）；description 帶逐檔獎勵＋截止日。
+  主獎勵超過 20 字：首刷禮只寫「首刷禮」、金額只寫「NT$X 回饋」，`pmcCardPageTitleReward_`）；description 帶逐檔獎勵＋截止日；**卡片有填 `cardUseCase` 時，結尾的制式句「附達成條件與新戶定義，資料持續更新。」換成那句點評**（`pmcCardUseCase_`，2026-12-02：讓搜尋摘要與 AI 引用看得到站長的點評；首頁詳情頁的點評是點開才由 JS 填、爬蟲讀不到）。WebPage JSON-LD 另帶 `about: { @type: CreditCard, name, description＝點評 }`（沒填點評就只有 name；銀行簡稱如「一銀」不放 provider）。
   **活動結構不同時的退路**（2026-11-22 壓力測試過：抽獎類、長用途、沒摘要、沒截止日、8 檔同獎勵）：沒金額／回饋率／贈品的活動用 `promo_types[0]` 稱呼（不再一律叫「首刷禮」）；`voucher_usage` 只取括號前；1 檔卡沒摘要時引言退回獎勵本身。
   **分享圖 og:image**（2026-11-23 上線，設計＝站長選定的 `docs/mockups/promo-og-mock-2026-11-22.js` B3b）：
   - `tools/build-promo-og.js` 在**本機**用 Playwright 畫 `assets/images/promo-og/<id>.jpg`（1200×630，JPEG q88，一張約 70KB）＋ `manifest.json`，**結果 commit**。

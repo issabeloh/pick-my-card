@@ -4164,7 +4164,14 @@ function pmcCardPageBreadcrumb_(name) {
     '  </nav>\n';
 }
 
-function pmcCardPageJsonLds_(cardId, name, title, description, updatedIso) {
+// 卡片點評一句話：去頭尾空白、補句號（description 會接在它前面的句子後面）
+function pmcCardUseCase_(card) {
+  const t = String((card && card.cardUseCase) || '').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  return /[。！？!?.]$/.test(t) ? t : t + '。';
+}
+
+function pmcCardPageJsonLds_(cardId, name, title, description, updatedIso, card) {
   const url = PMC_SITE_URL + '/promos/' + cardId;
   const crumbs = {
     '@context': 'https://schema.org',
@@ -4185,6 +4192,11 @@ function pmcCardPageJsonLds_(cardId, name, title, description, updatedIso) {
     dateModified: updatedIso,
     isPartOf: { '@type': 'WebSite', name: '信用卡回饋大師', url: PMC_SITE_URL + '/' }
   };
+  // 這頁在講哪張卡（2026-12-02）：schema.org 的 CreditCard，description＝站長的卡片點評（有填才放）
+  const about = { '@type': 'CreditCard', name: name };
+  const useCase = pmcCardUseCase_(card);
+  if (useCase) about.description = useCase;
+  page.about = about;
   return [page, crumbs].map(function (ld) { return JSON.stringify(ld, null, 2).replace(/<\//g, '<\\/'); });
 }
 
@@ -4200,8 +4212,11 @@ function pmcCardPageHtml_(g, groups, ctx) {
   const rewards = pmcRewardList_(g, 3);
   const ends = g.items.map(function (p) { return p.periodEndIso; }).filter(Boolean).sort();
   const endText = ends.length ? (g.items.length > 1 ? '，最快 ' : '，活動到 ') + pmcShortDate_(ends[0]) + (g.items.length > 1 ? ' 截止' : '') : '';
+  // 站長手寫的卡片點評（Cards Data 的 cardUseCase 欄，選填）：有填就取代原本的制式結尾「附達成條件…」，
+  // 讓搜尋摘要與 AI 引用看得到這張卡的性格（2026-12-02）。頁面本文的「卡片特色」本來就有這句（部署時注入）
+  const useCase = pmcCardUseCase_(g.card);
   const description = name + '新戶活動整理：' + rewards.text + (rewards.more ? '等 ' + g.items.length + ' 檔' : '') +
-    endText + '。附達成條件與新戶定義，資料持續更新。';
+    endText + '。' + (useCase || '附達成條件與新戶定義，資料持續更新。');
 
   // 申辦鈕：同清單（有分潤連結→立即申辦＋去向；沒有→銀行活動頁）。data-ga-section 讓 GA 分得出是單卡頁
   const ctaLink = g.cta ? pmcSanitizeUrl_(g.cta.link) : '';
@@ -4251,7 +4266,7 @@ function pmcCardPageHtml_(g, groups, ctx) {
     title: title,
     description: description,
     path: '/promos/' + cardId,
-    jsonLds: pmcCardPageJsonLds_(cardId, name, title, description, updatedIso),
+    jsonLds: pmcCardPageJsonLds_(cardId, name, title, description, updatedIso, g.card),
     navCurrent: 'true',
     versionTag: ctx.versionTag,
     mainClass: 'promos-main pmc-cp',

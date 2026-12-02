@@ -613,6 +613,8 @@ cards.data 的 git 歷史只涵蓋匯出內容——這是備份鏈上唯一的 
 | 其他工具 ▸ 一般消費排除（官網改版）：補分析 ⏳ 的列 | `analyzePendingBasicExclusionChanges` | `2-變動通知` 「一般消費排除修改」欄是「⏳ 待分析」的列 | 同一格換成 AI 分析結果（監控每段結尾也會自動補） | `basic-exclusions-extractor.gs` |
 | 其他工具 ▸ 一般消費排除（官網改版）：確認填 V 的套用到待審核 | `applyBasicExclusionChanges` | `2-變動通知` 「一般消費排除確認」欄填 V 的列的「一般消費排除修改」欄＋正式 `Cards Data` 的現有名單（唯讀） | `5-待審核（一般消費排除）`：以正式表名單為底只做留下來的行，核准欄標「覆蓋」；變動通知那格 V→「已套用 <時間>」。全部能照做不跳視窗，有找不到／看不懂的行才跳 | `basic-exclusions-extractor.gs` |
 | 其他工具 ▸ 一般消費排除 2：V／覆蓋的寫回正式 Cards Data | `applyBasicExclusionsToCardsData` | `5-待審核（一般消費排除）` 「核准」欄打 V 的列 | **跨檔寫正式 `Cards Data` 的 `basicExclusions` 欄**：打 V 只寫空白格、打「覆蓋」才換掉已有名單（寫前跳確認視窗，覆蓋會列出增減）＋回寫 V→「已寫回 <時間>」 | `basic-exclusions-extractor.gs` |
+| 其他工具 ▸ 推薦活動檢查：立即跑一次 | `checkHighlights` | 網站的 `cards.data`（抓 pickmycard.app）＋**跨檔**資料檔 `Highlights`（active 的列）＋`1-監控清單` 的 `last_snapshot`（只讀） | **跨檔寫**資料檔 `Highlights` 的 `檢查結果`／`檢查日期`欄，全部過期的列把 `active` 改成 FALSE；寄 Email | `highlights-check.gs` |
+| 其他工具 ▸ 推薦活動檢查：啟用每月 1 號自動跑 | `installHighlightsMonthlyTrigger` | — | 建一個每月 1 號 9 點的觸發器（重按不會變兩個） | `highlights-check.gs` |
 | 📖 使用說明 | `openSheetGuide` | — | 建立／更新 `0-使用說明` 分頁（放最前面）＋各分頁表頭備註（只寫這兩樣，其他格子不動） | `sheet-guide.gs` |
 
 所有分頁名的唯一出處（改名時要改的就是這幾行）：
@@ -646,6 +648,33 @@ cards.data 的 git 歷史只涵蓋匯出內容——這是備份鏈上唯一的 
 | 情報收件匣、收件匣 | `2-變動通知` |
 | 解析輸入 | `3-貼上原文（新戶活動）` |
 | 待審核-新戶活動 | `4-待審核（新戶活動）` |
+
+## 推薦活動月檢（`highlights-check.gs`，2026-12-02 新增）
+
+**為什麼**：首頁推薦活動（Highlights）是站長手寫掛名的。活動到期或銀行提早下架、`active` 卻還是 TRUE，網站就在推拿不到的回饋。
+
+**放哪裡**：自動化檔「PMC 資料自動化」（自動部署名單內），每月 1 號 9 點由觸發器執行 `checkHighlights`。
+
+**每則 active 的推薦做兩層檢查**：
+1. **資料層**：抓網站目前的 `cards.data`（不是試算表還沒匯出的版本），找這張卡涵蓋這個通路的活動（快捷搜尋 displayName 會展開，同前端 `findSpotlightCardActivities`）。
+   - 對到的活動**全部已結束** → ⛔，`active` 改成 FALSE
+   - 卡片不存在、通路一個活動都對不到、活動還沒開始 → ⚠️（不停用：多半是名稱或資料問題，交給人判斷）
+   - 最早一檔 30 天內到期 → ℹ️（到期當天首頁會自己藏，見 `ui-display.md` 的 `isSpotlightActivityGone`；季底大量同日到期，標 ⚠️ 會淹掉真正要處理的列）
+2. **官網層（關鍵字比對）**：讀 `1-監控清單` 中 `card_id` 或 `cards` 含這張卡、`active=TRUE` 的列的 `last_snapshot`（權益監控每週抓，這裡**不另外抓網頁**）。忽略大小寫、空白，臺＝台。
+   - 快照裡找不到通路名稱 → ⚠️（附官網網址）
+   - 有通路名、沒有「X%」→ ℹ️（推薦的回饋率常是多檔疊加，官網上不會有這個數字）
+   - 沒有這張卡的快照 → ℹ️；最新快照超過 21 天 → ℹ️
+
+**寫入範圍（站長定的界線）**：只寫資料檔 `Highlights` 的三種格子——`檢查結果`、`檢查日期`（沒有就自動加在最右邊）、過期列的 `active`。**絕不刪列、不改其他欄**。`active=FALSE` 的列不檢查，檢查結果保留上次內容（看得到當初為什麼停用）。結果格依等級上色（⛔ 紅、⚠️ 黃、✅ 綠、ℹ️ 不上色）。讀不到 `cards.data` 時整支丟錯、一格都不改。
+
+**站長怎麼處理**：更新卡片資料並匯出後，把 `active` 改回 TRUE。不想等下個月就按「其他工具 → 推薦活動檢查：立即跑一次」。
+
+**安裝（一次性）**：
+1. **在 merge 之前**，到「PMC 資料自動化」的 Apps Script 編輯器新增一個空的指令碼檔，命名 `highlights-check`（或 `推薦活動-highlights-check`）。自動部署絕不新建檔案；線上沒有對應檔時**整批部署都會停**。
+2. merge 後自動部署把程式推上去。回試算表重新整理，按「🤖 權益自動化 → 其他工具 → 推薦活動檢查：啟用每月 1 號自動跑」。
+3. 第一次手動跑一次「立即跑一次」，看 `Highlights` 新增的兩欄與通知信。
+
+**測試**：`node tools/apps-script-tests/highlights-check-test.js`（判斷邏輯、寫回範圍、跟前端對照）。
 
 ## 權益監控（第一階段，2026-07-07 上線）
 
@@ -979,7 +1008,7 @@ Title: 聯邦銀行信用卡 URL Source: … Published Time: … Markdown Conten
 不用再手動複製貼上。設定檔 `apps-script/deploy.json`、程式 `tools/apps-script-deploy/deploy.js`、
 流程 `.github/workflows/apps-script-deploy.yml`。
 
-**只部署自動化檔**：`watchlist-monitor` / `benefits-parser` / `card-benefits-parser` / `register-link-finder` / `sheet-guide`。
+**只部署自動化檔**：`watchlist-monitor` / `benefits-parser` / `card-benefits-parser` / `register-link-finder` / `sheet-guide` / `basic-exclusions-extractor` / `highlights-check`（2026-12-02 加；以 `deploy.json` 為準）。
 **2026-11-13 起也部署「PMC 管理系統」的活動快寫兩支**（`activity-writer.gs`＋`ActivityWriter.html`，見上方「活動快寫」一節）。
 **「PMC 管理系統」的其他檔（`cards-export.gs` 等）刻意不自動部署**：它產生上線資料，而且看預覽時要在線上暫時改
 `GITHUB_BRANCH`，自動部署會把那個暫時改動蓋掉。維持手動貼。
@@ -1030,6 +1059,7 @@ GitHub → Actions → 該次執行 → Summary 有一張表：每支是「更�
 
 - **為什麼分**：備份乾淨度（月備份不再打包一堆快照暫存垃圾）、安全邊界（AI 機器與正式資料物理隔離）、檔案不被大快照拖鈍。
 - **唯一接縫**：解析程式要讀合法卡片 ID，用 `openById(CARDS_SPREADSHEET_ID)` 跨檔**唯讀**讀資料檔的 Cards Data，**絕不寫回卡片資料**。第三階段「一鍵寫回正式表」也走這條接縫。
+  - 2026-12-02 起多一個**寫入**：推薦活動月檢（`highlights-check.gs`）寫資料檔 `Highlights` 的 `檢查結果`／`檢查日期`欄與過期列的 `active`。不碰 `Cards Data`。
   - 2026-07-31 起這條接縫上多了一個**寫入**動作：`publishChangelog` append 到資料檔的「變動紀錄」表（見「發布變動紀錄」一節）。它只碰那張新表，`Cards Data` 等既有卡片資料仍是唯讀。
 - **監控腳本不用改**：`checkWatchlist` 只碰 `1-監控清單`／`2-變動通知`，兩者都在自動化檔，`getActiveSpreadsheet()` 就對。
 - **觸發器**：每週的時間驅動觸發器要建在**自動化檔**的 Apps Script（舊資料檔那邊的要刪掉）。

@@ -21,7 +21,7 @@
 | `_redirects` | Cloudflare Pages 改寫規則：`/mappings` → 首頁（配卡組合頁；`_headers` 對它設 noindex） |
 | `_headers` | Cloudflare Pages 讀的回應標頭設定（安全標頭）。⚠️ CSP 在 `-Report-Only` 觀察模式（轉正條件見檔內註解）；HSTS 已上到一年，**日後新增任何用瀏覽器開的子網域前必讀該條註解**（沒有 HTTPS 會直接連不上且無回報） |
 | `firestore.rules` | Firestore 安全規則唯一正確版本（套用教學：`FIRESTORE-RULES-README.md`） |
-| `apps-script/` | Apps Script 原始碼（`cards-export.gs`＝主匯出程式 exportToJSON）。⚠️ **不是純備份**：`deploy.json` 列的 8 個檔（資料自動化 6 支＋活動快寫 `activity-writer.gs`／`ActivityWriter.html`）在 main 有變動時**會自動部署到線上**（見下一列）；`cards-export.gs`、`card-editor.gs`、`promo-editor.gs`、`term-unify.gs` 等不在名單上的**仍是手動貼進 Sheets**，改這些檔兩邊必同步 |
+| `apps-script/` | Apps Script 原始碼（`cards-export.gs`＝主匯出程式 exportToJSON）。⚠️ **不是純備份**：`deploy.json` 列的 9 個檔（資料自動化 7 支，含推薦活動月檢 `highlights-check.gs`＋活動快寫 `activity-writer.gs`／`ActivityWriter.html`）在 main 有變動時**會自動部署到線上**（見下一列）；`cards-export.gs`、`card-editor.gs`、`promo-editor.gs`、`term-unify.gs` 等不在名單上的**仍是手動貼進 Sheets**，改這些檔兩邊必同步 |
 | `tools/apps-script-deploy/`＋`.github/workflows/apps-script-deploy.yml`＋`apps-script/deploy.json` | main 上 `apps-script/` 變動 → GitHub Actions 把 deploy.json 列的檔推到線上 Apps Script（三道保護：檔名對照、不蓋線上手改、只動名單內的檔）。`cards-export.gs` 刻意不在名單（站長會在線上暫改 `GITHUB_BRANCH` 看預覽）。細節見 `apps-script/README.md`「自動部署」 |
 | `tools/activity-writer/` | 活動快寫工具原始碼。`apps-script/ActivityWriter.html` 是它的**生成檔、禁手改**（改完跑 `node tools/activity-writer/build-apps-script.js`，preflight 會擋不一致） |
 | `tools/build-logo-assets.js` | 品牌標誌資產生成器；`assets/images/` 的標誌檔**禁手改**，改常數後重跑（見 `docs/project/ui-display.md` 品牌標誌） |

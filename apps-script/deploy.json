@@ -10,7 +10,8 @@
         "card-benefits-parser.gs",
         "register-link-finder.gs",
         "sheet-guide.gs",
-        "basic-exclusions-extractor.gs"
+        "basic-exclusions-extractor.gs",
+        "highlights-check.gs"
       ]
     },
     {
