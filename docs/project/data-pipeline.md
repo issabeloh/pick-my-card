@@ -51,7 +51,7 @@ bash tools/cards-query.sh '.cards[] | select(.id=="dbs-eco")'   # 自動解碼�
 9. **ReferralLinks** —— merchant, url, description, active
 10. **Highlights** —— 推薦活動（merchant, rate, description, card_name, card_id, order, active, **featured 選填**）。匯出 JSON key 是 `spotlights`；merchant 必須是單一搜尋詞（一個商家，或剛好等於某快捷搜尋 displayName）
     - **2026-09-30 起只存編輯決定**：cap／deadline／category 三欄已刪，上限與期限由前端從卡片真實活動推導；`rate` 是「選哪個活動 × 哪個級別」的選擇器，`card_name` 只給人看。規則見 `ui-display.md` 第 4 節
-    - **`檢查結果`／`檢查日期`（2026-12-02 新增，程式寫的）**：每月 1 號 `apps-script/highlights-check.gs`（自動化檔）跨檔寫入；活動全部過期的列同時把 `active` 改成 FALSE（不刪列、不改其他欄）。`readHighlights()` 按欄名讀，**不匯出這兩欄**、加欄不影響匯出。見 `apps-script/README.md`「推薦活動月檢」
+    - **`活動截止日`／`檢查結果`／`檢查日期`（2026-12-02 新增，程式寫的）**：每月 1 號 `apps-script/highlights-check.gs`（自動化檔）跨檔寫入；活動截止日欄有條件格式（過期紅、14 天內黃）；活動全部過期的列同時把 `active` 改成 FALSE（不刪列、不改其他欄）。`readHighlights()` 按欄名讀，**不匯出這三欄**、加欄不影響匯出。見 `apps-script/README.md`「推薦活動月檢」
     - **`featured`（2026-09-03 新增，TRUE/FALSE）—— 前端已不讀**。原本把勾選的活動排進「主打卡」版位；主打卡 2026-09-03 停用、2026-10-02 前端程式全部移除（見 `ui-display.md` 第 4 節）。Apps Script 仍照常匯出這欄、無害；要清掉得同時改 Sheets 上的執行版與 `apps-script/cards-export.gs` 備份。
     - 目前每頁張數：手機 4（2 欄 x 2 列）、平板 3、桌機 4（4 欄 x 1 列）。版位配置寫在 `spotlightLayout()`，欄數在 `styles.css` 的 `.spotlight-track`，**兩邊的斷點（768 / 1024）必須一致**，否則會出現填不滿的半排。
     - **2026-09-17 起這張表同時餵 /promos 的「卡片特色」**：命中的通路保證入列並帶

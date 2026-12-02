@@ -7,8 +7,8 @@
 ## 2026-12-02 推薦活動防過期：首頁自動隱藏＋每月 1 號月檢
 - 背景：Highlights 是站長手寫掛名的推薦。活動過了 periodEnd 會被前端濾掉，但推薦卡照樣顯示 sheet 的 rate、沒有上限——錯誤資訊；`active` 要靠站長自己記得改
 - 前端：`isSpotlightActivityGone()` 讓活動全部過期的推薦當天就不顯示（只改顯示、不動資料；推翻原本「亮點不做過期隱藏」）
-- 月檢：`apps-script/highlights-check.gs`（自動化檔，每月 1 號）比對網站 cards.data＋監控清單快照（關鍵字比對，站長選），寫 Highlights 的 `檢查結果`／`檢查日期`，全部過期的列 active 改 FALSE。站長定的界線：絕不刪列、不改其他欄
-- 「30 天內到期」只標 ℹ️：12 月實測 22 則有 18 則 12/31 到期，標 ⚠️ 會淹掉真正要處理的列
+- 月檢：`apps-script/highlights-check.gs`（自動化檔，每月 1 號）用網站 cards.data 找出推薦對應的活動，寫 Highlights 的 `活動截止日`（條件格式：過期紅、14 天內黃）／`檢查結果`／`檢查日期`，全部過期的列 active 改 FALSE。站長定的界線：絕不刪列、不改其他欄
+- 同日拿掉第一版的官網快照關鍵字比對：實跑 7 則 ⚠️ 大多是誤報（「日本松本清」vs 官網「松本清」），站長改要「截止日寫進 sheet、快到期在 sheet 提醒」
 - 同日：單卡頁 meta description 與 JSON-LD 帶 `cardUseCase`（首頁詳情頁的點評是 JS 點開才填，爬蟲讀不到）。每張卡一頁的 `/cards/<id>` 暫不做，等 Search Console 看單卡頁有沒有「卡名」搜尋曝光再決定
 
 ## 2026-11-17 移除 specialItems／generalItems 資料形狀（站長核定）
