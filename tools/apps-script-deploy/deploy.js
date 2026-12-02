@@ -49,11 +49,14 @@ function isPlaceholder(src) {
 // 線上檔名對 repo 檔名：同名，或以「-檔名」結尾。
 // ⚠️ 一個線上檔只歸給「最長」那個對得上的 repo 檔名：「權益解析-新卡-card-benefits-parser」
 //    同時以「-benefits-parser」結尾，不這樣做會被 benefits-parser.gs 一起認走（測試抓到的）。
+// 線上檔名多打的副檔名不算（2026-12-02：新增檔案時打成「highlights-check.gs」，
+// Apps Script 會照存成那個名字，整批部署因此停住）。
 function ownerOf(onlineName, allRepoFiles) {
   let best = null;
+  const name = String(onlineName).replace(/\.(gs|html)$/i, '');
   allRepoFiles.forEach(function (rf) {
     const b = baseName(rf);
-    if (onlineName === b || onlineName.endsWith('-' + b)) {
+    if (name === b || name.endsWith('-' + b)) {
       if (!best || b.length > baseName(best).length) best = rf;
     }
   });
