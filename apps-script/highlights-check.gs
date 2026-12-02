@@ -18,7 +18,7 @@
  * 沿用的接縫：getCardsSheet_()（benefits-parser.gs，openById 資料檔），
  * 通知信收件人同權益監控（MONITOR_CONFIG.notifyEmail 留空＝寄給自己）。
  *
- * 安裝（一次性）：選單「🤖 權益自動化 → 其他工具 → 推薦活動檢查：啟用每月 1 號自動跑」。
+ * 安裝：選單「🤖 權益自動化 → 其他工具 → 推薦活動檢查：立即跑一次」，跑完會順便設好每月 1 號的排程。
  * 離線測試：node tools/apps-script-tests/highlights-check-test.js
  */
 
@@ -30,7 +30,7 @@ const HL_CHECK_CONFIG = {
   dateHeader: '檢查日期',
   soonDays: 30,          // 最早一檔活動在幾天內到期就提醒（ℹ️，不是 ⚠️）
   staleSnapshotDays: 21, // 官網快照超過幾天沒更新就註明
-  triggerHour: 9,        // 每月 1 號幾點跑（台灣時間）
+  triggerHour: 9,        // 每月 1 號幾點跑（專案時區）
   timeZone: 'Asia/Taipei',
   colors: { stop: '#f8d7da', warn: '#fff3cd', info: null, ok: '#d4edda' }
 };
@@ -41,36 +41,57 @@ const HL_ICON = { ok: '✅', info: 'ℹ️', warn: '⚠️', stop: '⛔' };
 /************** 主程式（觸發器叫醒的就是它） **************/
 function checkHighlights() {
   const todayIso = Utilities.formatDate(new Date(), HL_CHECK_CONFIG.timeZone, 'yyyy-MM-dd');
-  const cardsData = hlFetchCardsData_();
-  const sheet = getCardsSheet_().getParent().getSheetByName(HL_CHECK_CONFIG.highlightsSheet);
-  if (!sheet) throw new Error('資料檔裡找不到「' + HL_CHECK_CONFIG.highlightsSheet + '」工作表');
-
-  const read = hlReadHighlightRows_(sheet);
-  const snapshots = hlBuildSnapshotIndex_();
-  const results = hlCheckEvaluate_(cardsData, read.rows, snapshots, todayIso);
-  hlWriteResults_(sheet, read, results, todayIso);
+  // 每一步包一層標籤（2026-12-02：第一次實跑只得到 Google 的「server error occurred」，看不出哪一步壞）
+  const cardsData = hlStep_('讀網站的 cards.data', hlFetchCardsData_);
+  const sheet = hlStep_('開資料檔的 Highlights 工作表', function () {
+    const sh = getCardsSheet_().getParent().getSheetByName(HL_CHECK_CONFIG.highlightsSheet);
+    if (!sh) throw new Error('資料檔裡找不到「' + HL_CHECK_CONFIG.highlightsSheet + '」工作表');
+    return sh;
+  });
+  const read = hlStep_('讀 Highlights 的內容', function () { return hlReadHighlightRows_(sheet); });
+  const snapshots = hlStep_('讀 1-監控清單的官網快照', hlBuildSnapshotIndex_);
+  const results = hlStep_('比對', function () { return hlCheckEvaluate_(cardsData, read.rows, snapshots, todayIso); });
+  hlStep_('寫回 Highlights', function () { hlWriteResults_(sheet, read, results, todayIso); });
 
   const summary = hlSummaryText_(results, read.rows, todayIso, sheet.getParent().getUrl());
-  const to = (typeof MONITOR_CONFIG !== 'undefined' && MONITOR_CONFIG.notifyEmail) || Session.getActiveUser().getEmail();
-  if (to) MailApp.sendEmail(to, summary.subject, summary.body);
+  let note = '';
+  try {
+    const to = (typeof MONITOR_CONFIG !== 'undefined' && MONITOR_CONFIG.notifyEmail) || Session.getActiveUser().getEmail();
+    if (to) MailApp.sendEmail(to, summary.subject, summary.body);
+  } catch (e) {
+    note += '\n⚠️ 通知信沒寄出：' + (e && e.message || e);
+  }
+  // 每月 1 號的排程：手動跑一次就順便設好（2026-12-02 站長要求拿掉獨立的「啟用」按鈕）。
+  // 失敗不影響檢查本身，只在視窗裡註明
+  try {
+    if (hlEnsureMonthlyTrigger_()) note += '\n已設定每月 1 號自動檢查。';
+  } catch (e) {
+    note += '\n⚠️ 每月 1 號的自動排程沒設成功：' + (e && e.message || e);
+  }
   try {
     SpreadsheetApp.getUi().alert(summary.subject + '\n\n結果寫在資料檔 Highlights 工作表的「' +
-      HL_CHECK_CONFIG.statusHeader + '」欄，也寄了一封信。');
+      HL_CHECK_CONFIG.statusHeader + '」欄。' + note);
   } catch (e) { /* 觸發器執行時沒有 UI，略過 */ }
   return results;
 }
 
-/************** 安裝每月 1 號的觸發器（重複安裝會先刪舊的，不會變兩個） **************/
-function installHighlightsMonthlyTrigger() {
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'checkHighlights') ScriptApp.deleteTrigger(t);
-  });
-  ScriptApp.newTrigger('checkHighlights').timeBased()
-    .onMonthDay(1).atHour(HL_CHECK_CONFIG.triggerHour).inTimezone(HL_CHECK_CONFIG.timeZone).create();
+function hlStep_(label, fn) {
   try {
-    SpreadsheetApp.getUi().alert('已設定：每月 1 號 ' + HL_CHECK_CONFIG.triggerHour +
-      ' 點左右自動檢查推薦活動。想現在看結果，用選單「推薦活動檢查：立即跑一次」。');
-  } catch (e) { /* 沒有 UI */ }
+    return fn();
+  } catch (e) {
+    throw new Error('推薦活動檢查在「' + label + '」這一步失敗：' + (e && e.message || e));
+  }
+}
+
+/************** 每月 1 號的觸發器：沒有才建，已經有就不動（不會變兩個） **************/
+// 回傳 true＝這次新建。時區用專案設定（不另外指定 inTimezone，減少一個會出錯的呼叫）
+function hlEnsureMonthlyTrigger_() {
+  const exists = ScriptApp.getProjectTriggers().some(function (t) {
+    return t.getHandlerFunction() === 'checkHighlights';
+  });
+  if (exists) return false;
+  ScriptApp.newTrigger('checkHighlights').timeBased().onMonthDay(1).atHour(HL_CHECK_CONFIG.triggerHour).create();
+  return true;
 }
 
 /************** 讀網站目前的 cards.data（base64 JSON） **************/

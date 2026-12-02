@@ -95,8 +95,7 @@ function buildAutomationMenu_() {
       .addSeparator()
       // 推薦活動月檢（highlights-check.gs，2026-12-02）：寫資料檔 Highlights 的「檢查結果／檢查日期」欄，
       // 活動全部過期的列把 active 改成 FALSE（不刪列、不改其他欄）
-      .addItem('推薦活動檢查：立即跑一次', 'checkHighlights')
-      .addItem('推薦活動檢查：啟用每月 1 號自動跑', 'installHighlightsMonthlyTrigger')
+      .addItem('推薦活動檢查：立即跑一次', 'checkHighlights')                     // 跑完順便設好每月 1 號排程
       .addSeparator()
       // 登錄連結四步（register-link-finder.gs）；3 與下方「一般消費排除 2」是整個自動化檔裡
       // 僅有的兩個會寫入正式 Cards Data 的動作（各自只寫 registerLink_N／basicExclusions 欄，
