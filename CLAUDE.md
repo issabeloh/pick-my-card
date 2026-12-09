@@ -53,6 +53,7 @@
 7. **Apps Script 匯出 guard 禁用 `if (rate && items)`**——會把 rate=0 的槽整組丟掉（→ data-pipeline.md 第 4 節）
 8. 錯誤處理用 `console.error`（永遠輸出）；`console.log/warn` 正式環境被靜音（`?debug=1` 開啟）
 9. 登出清理 `clearPersonalLocalDataOnSignOut()` 只能在用戶親自按登出時呼叫，不能進 onAuthStateChanged 登出分支（→ storage-and-security.md 第 5 節）
+10. **git 救不回來的刪除，先問**：Google Sheets／Drive／日曆／Gmail 的內容、Firestore／Storage／Auth 資料與雲端設定、遠端分支和 tag、改寫 git 歷史（`push --force`、`reset --hard`、`clean -f`）。動手前列出項目、原因、怎麼復原，等站長同意；要站長自己執行的刪除指令也一樣先標明。已 commit 的檔案和程式碼靠 git 歷史救得回來，照常刪，回報時列出刪了什麼（→ `docs/ops/judgment.md` 第 3 節）
 
 ## Session 成本規則（依據：2026-11 審計，見 docs/ops/efficiency-review.md）
 
@@ -100,4 +101,4 @@
 - **預覽部署只認 `preview/*` 分支**（站長的 Cloudflare Pages 設定；`claude/*` 工作分支推了**不會**有預覽）：要給站長看效果 → 從工作分支開或更新 `preview/<主題>` 並 push。需要真實資料時，請站長把 Apps Script `cards-export.gs` 的 `GITHUB_BRANCH` 暫時改成該 preview 分支再匯出，看完改回 `main`
 
 ---
-**更新日期**：2026-11-22（路由表加 promos.md）；2026-11-17 清理稽核修訂（補專案地圖漏列項目、數字改不寫精確值）；上次整檔改寫 2026-11-12（改寫前版本在 `docs/archive/CLAUDE.md-2026-11-12.bak`）
+**更新日期**：2026-12-09（加鐵則 10：git 救不回來的刪除先問）；2026-11-22（路由表加 promos.md）；2026-11-17 清理稽核修訂（補專案地圖漏列項目、數字改不寫精確值）；上次整檔改寫 2026-11-12（改寫前版本在 `docs/archive/CLAUDE.md-2026-11-12.bak`）

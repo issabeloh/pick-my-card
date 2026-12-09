@@ -76,6 +76,15 @@
 - **因此：禁止以「省成本」為由提案 Firestore 讀寫優化**（例如把 `cardSettings` 的一卡一筆合併成一包）。要動那塊必須有「效能/使用者體驗」的實測理由，且受第 2 節🔒鐵則約束
 - **重新評估的觸發條件**：Firestore 日讀取持續 > 25,000（免費額度一半）時才值得重看；在那之前用量不是議題
 - **旁證：登入用戶極少**。Firestore 只有登入用戶會觸發讀寫（`getCardLevelUncached()` 未登入直接走 localStorage 返回）。日讀取僅兩位數 ⇒ 實際使用雲端同步的人與累計用戶數不成比例
+- **備份（2026-12-09 設定，`gcloud firestore databases describe --database='(default)'` 可查現況）**：
+  - **Firestore 每日備份**：保留 7 天（排程 ID `a871ec81-…`，`gcloud firestore backups schedules list --database='(default)'` 可查）。資料庫在 `asia-east1`。還原會建出**新的**資料庫，不覆蓋原本那個
+  - **Firestore 每週備份**：每週日，保留 14 週（官方上限）。理由：用戶約一個月才回訪一次，資料被悄悄弄壞時，7 天內的備份與 PITR 早已是壞掉後的版本；14 週給約三個月的發現時間
+  - **Firestore PITR（時間點復原）**：已開，可還原到過去 7 天內任一分鐘。救「剛剛改壞」用
+  - **防刪除保護**：已開（`deleteProtectionState`），整個資料庫無法被直接刪除，要先手動關掉保護
+  - **Firebase Auth 帳號**：不在 Firestore 備份裡，也沒有官方排程備份 → 站長**每季手動**在 Cloud Shell 跑 `npx firebase-tools auth:export`，檔案存私人 Google Drive（Google 日曆有每季提醒）。檔案含 email 與密碼雜湊，**禁止進 GitHub**。還原舊密碼帳號需要 Firebase 後台「密碼雜湊參數」，與匯出檔存在一起
+  - **刻意不備份**：Cloud Storage 的 `promo-images/`（原檔站長手上就有）、`feedback/` 截圖（回報文字已由 `dailyFeedbackDigest` 寄到 email；信裡的圖只是 Storage 連結，Storage 沒了圖就打不開，回報量少，接受）
+  - **用戶資料一律不複製進 GitHub**（個資留在 git 歷史清不掉）
+  - **費用**：備份不在免費額度內，按 GiB 計價；資料量只有 MB 級，實際趨近 $0
 - **站長定位（2026-09-22 決策）**：本站需求本質上是**一次性查詢**（「這筆刷哪張」答完就走），**不刻意翻轉成高回訪／高登入率**。因此：不主動提案以提高登入率、回訪率、綁定用戶為目標的功能（推播、簽到、會員牆等）；「免登入、打開就用」是刻意保留的特性，不是待修的缺口。登入功能維持現狀服務少數重度用戶即可
 
 ## 教訓記錄
