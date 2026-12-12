@@ -184,6 +184,8 @@ function clearPersonalLocalDataOnSignOut(uid) {
             try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
         }
     }
+    // 選卡問卷「登入存結果」的暫存（js/card-quiz.js，30 分鐘有效）：不是訪客資料、不走登入帶入，登出時直接清
+    try { localStorage.removeItem('cardQuizPending'); } catch (e) { /* ignore */ }
     console.log('🧹 已清理本機個人資料（登出）');
 }
 
@@ -478,6 +480,9 @@ function ensureAuthSubscribed() {
 
         // 首頁「我的刷卡小抄」切換鈕（登入與否都顯示）＋網址是 /mappings 時開頁（js/mappings-page.js）
         if (typeof refreshMappingsEntry === 'function') refreshMappingsEntry();
+
+        // 選卡問卷（js/card-quiz.js）：剛按「登入存結果」回來時把結果帶回來，讓用戶自己按存（不自動存）
+        if (typeof cqOnAuthChanged === 'function') cqOnAuthChanged(user);
 
         // 登入成功後預熱級別快取（見 warmCardLevelCache 定義處的說明），
         // fire-and-forget——不擋 onAuthStateChanged 流程。

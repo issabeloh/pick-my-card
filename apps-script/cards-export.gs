@@ -716,6 +716,13 @@ function exportToJSON() {
     // ⚠️ 只寫性格、不寫數字——句子裡一旦出現「6%」，它就變成第二份會漂移的回饋率。
     addOptionalField(card, row, headers, 'cardUseCase');
 
+    // foreignerEligibility／foreignerNote（選填，2026-12-12 新增，選卡問卷用）：外籍人士（持居留證）
+    // 能不能辦。foreignerEligibility 填「可辦／有條件／不可辦／未確認」四選一，foreignerNote 一句話寫條件
+    // （要附什麼、要不要保證人、能不能線上辦）。沒填就不輸出；前端沒有這兩欄時不標示外籍資訊。
+    // 初版資料是站長用 Gemini 查各銀行官網整理，未逐張核對。
+    addOptionalField(card, row, headers, 'foreignerEligibility');
+    addOptionalField(card, row, headers, 'foreignerNote');
+
     // basicExclusions（選填，2026-09-30 新增）：一般消費排除項目（繳稅、保費、儲值…），
     // 一格填多個、逗號／頓號／換行分隔。前端搜尋走到「基本回饋」fallback 時，命中的卡
     // 不再顯示基本回饋（實際刷下去是 0）。沒填或整格空白 → 不輸出這個欄位（省 cards.data 體積）。

@@ -2,3 +2,6 @@
 # 「我的刷卡小抄」完整頁面：/mappings 回傳首頁（網址不變，狀態 200），由 js/mappings-page.js
 # 依網址打開頁面。它是登入後的個人資料，_headers 對這個網址設了 noindex，也不放進 sitemap.xml。
 /mappings  /  200
+
+# 選卡問卷（2026-12-12，js/card-quiz.js）：/quiz 回傳首頁，由程式依網址打開問卷。_headers 設 noindex。
+/quiz  /  200

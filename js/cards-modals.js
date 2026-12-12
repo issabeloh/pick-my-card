@@ -152,6 +152,7 @@ function _renderCardSelectionModal(config) {
 
     // Render tag filter chips（工具列前面的動作鈕是 HTML 寫死的，只換掉標籤）
     const selectedTags = new Set();
+    let foreignOnly = false;
     if (tagFilterChips) {
         tagFilterChips.querySelectorAll('.tag-filter-chip').forEach(chip => chip.remove());
         tagFilterChips.scrollLeft = 0;
@@ -173,6 +174,21 @@ function _renderCardSelectionModal(config) {
             });
             tagFilterChips.appendChild(chip);
         });
+        // 「外籍人士可辦」（2026-12-12）：資料來自 Cards Data 的 foreignerEligibility，只分可以／不可以——
+        // 「可辦」「有條件」算可以；「不可辦」「未確認」和沒填的不算。條件只在詳情頁看。整份資料都沒有這欄時不顯示
+        if (cardsData.cards.some(c => c.foreignerEligibility)) {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'tag-filter-chip card-tag tag-default sel-foreign-chip';
+            chip.textContent = '外籍人士可辦';
+            chip.setAttribute('aria-pressed', 'false');
+            chip.addEventListener('click', () => {
+                foreignOnly = chip.classList.toggle('active');
+                chip.setAttribute('aria-pressed', String(foreignOnly));
+                applyFilters();
+            });
+            tagFilterChips.appendChild(chip);
+        }
     }
 
     // Populate cards selection
@@ -272,7 +288,8 @@ function _renderCardSelectionModal(config) {
                 matchesTags = [...selectedTags].every(t => cardTags.includes(t));
             }
             const matchesSelected = !onlySelected || checkbox.checked;
-            row.style.display = matchesSearch && matchesTags && matchesSelected ? '' : 'none';
+            const matchesForeign = !foreignOnly || isForeignerApplicable(card);
+            row.style.display = matchesSearch && matchesTags && matchesSelected && matchesForeign ? '' : 'none';
         });
     }
     // Detach previous listener (each open call) to avoid duplicates
@@ -704,6 +721,13 @@ const CARD_TAG_DEFS = [
 const CARD_TAG_CLASS_MAP = new Map(CARD_TAG_DEFS.map(def => [def.name, def.cls]));
 
 // Helper function to convert tag name to CSS class
+// 外籍人士（持居留證）能不能辦：只分可以／不可以（Cards Data 的 foreignerEligibility，2026-12-12）。
+// 「可辦」「有條件」＝可以；「不可辦」「未確認」、沒填＝不可以。條件文字（foreignerNote）只在詳情頁顯示
+function isForeignerApplicable(card) {
+    const v = String((card && card.foreignerEligibility) || '').trim();
+    return v === '可辦' || v === '有條件';
+}
+
 function getTagClass(tagName) {
     return CARD_TAG_CLASS_MAP.get(tagName) || 'tag-default';
 }

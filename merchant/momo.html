@@ -48,6 +48,7 @@
         } catch (e) {
             // URLSearchParams 不支援時忽略——embed 只是顯示精簡化，非必要流程
         }
+        // /quiz（選卡問卷，2026-12-12）是從 Threads／分享連結直接點進來的：不轉去 landing，問卷蓋在首頁上
         var pmcFromLanding = true; /* 商家落地頁：一律直接進工具 */
         // 轉去 landing 的網址（2026-11-10，修 GA 把 Google 自然搜尋算成 Direct）：
         // 這段跑在 GA 載入之前，首頁從沒送出任何事件；location.replace 後 landing 看到的
@@ -265,7 +266,7 @@
 .mc-body ul,.mc-body ol{margin:0 0 10px;padding-left:1.4em;}
 .mc-body a{color:#1d4ed8;}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"momo 信用卡回饋推薦！一次比較出 2026 最高回饋信用卡 - Pick My Card","description":"momo 信用卡回饋排行，第一名遠東快樂卡 5%、第二名滙豐 Live+ 卡 4.88%、第三名玉山 Uni 卡 4.5%；而回饋上限以玉山 Uni 卡獲得壓倒性勝利！到 Pick My Card 一鍵比較你手上的信用卡在 momo 刷哪張回饋最高，並試算實際回饋金額。","url":"https://pickmycard.app/merchant/momo","inLanguage":"zh-TW","isPartOf":{"@id":"https://pickmycard.app/#website"},"mainEntity":{"@type":"ItemList","name":"momo 信用卡回饋比較","itemListElement":[{"@type":"ListItem","position":1,"name":"遠東快樂卡"},{"@type":"ListItem","position":2,"name":"滙豐 Live+ 卡"},{"@type":"ListItem","position":3,"name":"玉山 UniCard"},{"@type":"ListItem","position":4,"name":"聯邦 LINE Bank 卡"},{"@type":"ListItem","position":5,"name":"國泰 CUBE 卡"},{"@type":"ListItem","position":6,"name":"台新 Richart 卡"},{"@type":"ListItem","position":7,"name":"玉山 Ubear 卡"},{"@type":"ListItem","position":8,"name":"滙豐匯鑽卡"},{"@type":"ListItem","position":9,"name":"兆豐 BT21 卡"},{"@type":"ListItem","position":10,"name":"一銀 iLEO 信用卡"}]},"dateModified":"2026-11-29"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"momo 信用卡回饋推薦！一次比較出 2026 最高回饋信用卡 - Pick My Card","description":"momo 信用卡回饋排行，第一名遠東快樂卡 5%、第二名滙豐 Live+ 卡 4.88%、第三名玉山 Uni 卡 4.5%；而回饋上限以玉山 Uni 卡獲得壓倒性勝利！到 Pick My Card 一鍵比較你手上的信用卡在 momo 刷哪張回饋最高，並試算實際回饋金額。","url":"https://pickmycard.app/merchant/momo","inLanguage":"zh-TW","isPartOf":{"@id":"https://pickmycard.app/#website"},"mainEntity":{"@type":"ItemList","name":"momo 信用卡回饋比較","itemListElement":[{"@type":"ListItem","position":1,"name":"遠東快樂卡"},{"@type":"ListItem","position":2,"name":"滙豐 Live+ 卡"},{"@type":"ListItem","position":3,"name":"玉山 UniCard"},{"@type":"ListItem","position":4,"name":"聯邦 LINE Bank 卡"},{"@type":"ListItem","position":5,"name":"國泰 CUBE 卡"},{"@type":"ListItem","position":6,"name":"台新 Richart 卡"},{"@type":"ListItem","position":7,"name":"玉山 Ubear 卡"},{"@type":"ListItem","position":8,"name":"滙豐匯鑽卡"},{"@type":"ListItem","position":9,"name":"兆豐 BT21 卡"},{"@type":"ListItem","position":10,"name":"一銀 iLEO 信用卡"}]},"dateModified":"2026-12-10"}</script>
 </head>
 <body>
     <div class="container">
@@ -712,6 +713,9 @@
                 <!-- 信任列（2026-11-16）：收錄幾家銀行幾張卡＋資料更新日，數字由 renderTrustLine()（js/data-loader.js）
                      從 cardsData 算出來；算出來之前不顯示。放在 .input-section 裡面，跟著工具區一起出現／收起。 -->
                 <p class="trust-line" id="trust-line" hidden></p>
+
+                <!-- 選卡問卷入口（2026-12-12，js/card-quiz.js）：7 題、算出推薦辦哪幾張卡。網址 /quiz -->
+                <p class="cq-entry"><button type="button" class="cq-entry-btn" data-open-quiz="home">不知道該辦哪張卡？2 分鐘問卷幫你挑 ›</button></p>
 
             </section>
 
@@ -1386,7 +1390,7 @@
          用 .data-update-cards 的 display:none 藏起來即可，⚠️ 不要刪元素。 -->
     <div class="data-update-footer">
         <span class="data-update-cards">收錄 <span class="card-count loading">...</span> 張台灣主流信用卡</span>
-        <span id="last-update-date">最後資料更新：<time datetime="2026-11-29">2026/11/29</time></span>
+        <span id="last-update-date">最後資料更新：<time datetime="2026-12-10">2026/12/10</time></span>
     </div>
     </footer>
 
@@ -1411,6 +1415,7 @@
     <script src="js/levels-payments.js?v=dev" defer></script>
     <script src="js/quick-options-misc.js?v=dev" defer></script>
     <script src="js/mappings-page.js?v=dev" defer></script>
+    <script src="js/card-quiz.js?v=dev" defer></script>
 
     <!-- Firebase Configuration -->
     <!-- async（不是 defer）：module script 預設就是 deferred，若保持 defer，瀏覽器要等這個
@@ -1813,6 +1818,10 @@
     </div>
 
     <!-- Auth Modal (Login/Register) -->
+    <!-- 選卡問卷（2026-12-12，js/card-quiz.js 整個重畫內容）：position:fixed 覆蓋層 z-index 1050，
+         卡片詳情（1100）與登入視窗（1200）疊在它上面。網址 /quiz（_redirects 改寫回首頁、_headers 設 noindex）。 -->
+    <div id="card-quiz" class="cq" hidden role="dialog" aria-modal="true" aria-label="選卡問卷"></div>
+
     <div id="auth-modal" class="modal" style="display: none;">
         <div class="modal-content auth-modal-content">
             <div class="modal-header">

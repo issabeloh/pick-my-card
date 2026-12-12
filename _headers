@@ -136,3 +136,7 @@
 # 所以不要在 robots.txt 擋它。
 /mappings
   X-Robots-Tag: noindex
+
+# 選卡問卷（_redirects 改寫成首頁內容）：跟首頁同內容，擋索引避免被當成重複頁。
+/quiz
+  X-Robots-Tag: noindex

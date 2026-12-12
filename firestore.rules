@@ -76,7 +76,7 @@ service cloud.firestore {
                  'feeWaiverStatus', 'billingDates', 'creditLimits',
                  'birthdayMonth', 'cubeIssuer', 'isChildrenEligible',
                  'hiddenDefaultIds', 'customQuickOptions', 'selectedOrder',
-                 'quickSearchOptions', 'updatedAt'
+                 'quickSearchOptions', 'cardQuiz', 'updatedAt'
                ]);
     }
 

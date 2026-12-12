@@ -263,7 +263,7 @@ function buildPage(indexHtml, page, cardNames, allPages, updatedIso) {
   }
 
   // 3) 商家頁一律直接進工具，不走「首次訪客導去 landing」那條路
-  html = replaceOnce(html, /var pmcFromLanding = location\.search\.indexOf\('start'\) !== -1;/,
+  html = replaceOnce(html, /var pmcFromLanding = location\.search\.indexOf\('start'\) !== -1[^;\n]*;/,
     () => "var pmcFromLanding = true; /* 商家落地頁：一律直接進工具 */",
     'pmcFromLanding 判斷');
 
