@@ -26,7 +26,7 @@
 | `tools/activity-writer/` | 活動快寫工具原始碼。`apps-script/ActivityWriter.html` 是它的**生成檔、禁手改**（改完跑 `node tools/activity-writer/build-apps-script.js`，preflight 會擋不一致） |
 | `tools/build-logo-assets.js` | 品牌標誌資產生成器；`assets/images/` 的標誌檔**禁手改**，改常數後重跑（見 `docs/project/ui-display.md` 品牌標誌） |
 | `storage.rules`／`firebase.json`／`manifest.json` | Firebase Storage 規則（意見回報附圖；套用見 `FIRESTORE-RULES-README.md`）／Firebase CLI 設定（只管 `functions/`）／PWA manifest |
-| `functions/` | Firebase Cloud Functions（`dailyFeedbackDigest` 每日回饋摘要；`sendLoginLink` 寄 Email 連結登入信；`guardSignup`／`guardEmails` 註冊與寄信把關）；需 Blaze 方案，部署與參數設定見 `functions/README.md`。前端不引用它，改前端不用動這裡 |
+| `functions/` | Firebase Cloud Functions（`dailyFeedbackDigest` 每日回饋摘要；`sendLoginLink` 寄 Email 連結登入信；`guardSignup`／`guardEmails` 註冊與寄信把關；`threadsFeedSync` 每 6 小時同步首頁「官方 Threads 最新動態」）；需 Blaze 方案，部署與參數設定見 `functions/README.md`。前端不引用它，改前端不用動這裡 |
 | `assets/images/cards/<card.id>.png` | 卡片圖（缺圖自動隱藏；橫式 800×500 規範） |
 | `docs/project/` `docs/ops/` | 領域知識文件／工作制度文件（見路由表） |
 | `tools/preflight.sh`、`tools/cards-query.sh`、`tools/deploy-version.sh`、`tools/build-merchant-pages.js`、`tools/build-promos-features.js`、`tools/build-promos-page.js` | 部署前機械檢查／cards.data 查詢／部署時注入 `?v=`／商家頁生成／**promos 卡片特色注入**（部署時；用 vm 載入 `js/` 跑真 `getDisplayRate()`，見 `docs/project/promos.md` 第 4 節）／**本機重生 promos.html**（改了 `cards-export.gs` 的生成邏輯後用它看結果）。`deploy-version.sh` 與 `build-promos-features.js` 由 CF Pages build command 執行，開發不用跑。**`build-merchant-pages.js` 在改了 `index.html` 之後要自己跑**（見「部署前必做」第 5 條）；改了 `js/` 另跑 `--verify` |

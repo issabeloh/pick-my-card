@@ -191,6 +191,17 @@ service cloud.firestore {
     //    寫入的地方；網站已無評分功能，故關閉。既有文件仍可在 console 查看。
     //    （由下方「其他一律拒絕」涵蓋，不需另寫規則。）
 
+    // ── 公開資料（2026-12-12）：只由 Cloud Function（Admin SDK，不受規則限制）寫入，
+    //    任何人（含訪客）可讀、沒有人能從前端寫。目前有：
+    //    threadsFeed（首頁「官方 Threads 最新動態」）、threadsStats（每日追蹤者人數）。
+    //    ⚠️ 只放本來就公開的資訊，不要放任何用戶資料。
+    //    只開放「讀單一指名文件」（get），不開放列出整個集合（list）；新增公開文件要加進名單。
+    //    （刻意不用無條件開放的寫法：security-scan SEC4 會擋。）
+    match /public/{docId} {
+      allow get: if docId in ['threadsFeed', 'threadsStats'];
+      allow list, write: if false;
+    }
+
     // ── 其他一律拒絕（新 collection 需在此明確加規則才可用） ─────────
     match /{document=**} {
       allow read, write: if false;

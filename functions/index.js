@@ -6,6 +6,7 @@
  * guardEmails：Firebase 要寄信前先檢查（阻擋函式 beforeEmailSent）：擋內建登入連結信、限制重設密碼信。
  *   ⚠️ 上面兩個需要專案升級到「Firebase Authentication with Identity Platform」才能部署。
  * sendLoginLink：網站「用 Email 連結登入」按鈕呼叫的函式（強制 App Check），實作在 login-link.js。
+ * threadsFeedSync：每 6 小時抓官方 Threads 最新貼文給首頁「官方 Threads 最新動態」，實作在 threads-feed.js。
  * 部署與設定步驟見 functions/README.md。
  * ⚠️ 這個檔案 export 的每個東西都會被 firebase deploy 當成一個函式，只放排程本身。
  * ============================================================ */
@@ -16,7 +17,11 @@ const { Timestamp } = require('firebase-admin/firestore');
 const { beforeUserCreated, beforeEmailSent, HttpsError } = require('firebase-functions/v2/identity');
 const { onCall, HttpsError: CallableError } = require('firebase-functions/v2/https');
 const logger = require('firebase-functions/logger');
-const { runDigest, REGION, SMTP_PASSWORD, NOTIFY_WEBHOOK_URL, SMTP_USER, smtpTransport, mailFromAddress } = require('./digest');
+const { runDigest, REGION, SMTP_PASSWORD, NOTIFY_WEBHOOK_URL, SMTP_USER, smtpTransport, mailFromAddress, sendSystemAlert } = require('./digest');
+const { defineSecret } = require('firebase-functions/params');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getStorage } = require('firebase-admin/storage');
+const { runThreadsSync } = require('./threads-feed');
 const { checkSignup, checkEmailSend, Blocked } = require('./signup-guard');
 const { sendLoginLink, LinkError } = require('./login-link');
 
@@ -76,3 +81,34 @@ exports.sendLoginLink = onCall({ region: REGION, enforceAppCheck: true, secrets:
     throw new CallableError('internal', 'PMC_LINK_FAILED: 寄信失敗，請稍後再試');
   }
 });
+
+// 官方 Threads 最新動態：起始 token 放 Secret Manager（申請與設定見 functions/README.md「官方 Threads 最新動態」）
+const THREADS_ACCESS_TOKEN = defineSecret('THREADS_ACCESS_TOKEN');
+
+exports.threadsFeedSync = onSchedule(
+  {
+    // 一天 4 次就夠（站長 2026-12-12：不必即時）。分鐘錯開整點
+    schedule: '23 3,9,15,21 * * *',
+    timeZone: 'Asia/Taipei',
+    region: REGION,
+    secrets: [THREADS_ACCESS_TOKEN, SMTP_PASSWORD, NOTIFY_WEBHOOK_URL],
+    memory: '512MiB',   // sharp 縮圖
+    timeoutSeconds: 120,
+    retryCount: 0       // 失敗就等下一輪；連續失敗 2 天會寄提醒
+  },
+  async () => {
+    await runThreadsSync({
+      db: getFirestore(),
+      bucket: getStorage().bucket(),
+      fetchImpl: (url) => fetch(url, { signal: AbortSignal.timeout(20000) }),
+      // sharp 只有這支用，放這裡 require，不拖慢其他函式的冷啟動
+      resize: (buf, size) => require('sharp')(buf, { failOn: 'none' }).rotate()
+        .resize(size, size, { fit: 'cover' }).webp({ quality: 72 }).toBuffer(),
+      seedToken: THREADS_ACCESS_TOKEN.value(),
+      now: Date.now(),
+      sendAlert: sendSystemAlert,
+      logger,
+      serverTimestamp: () => FieldValue.serverTimestamp()
+    });
+  }
+);

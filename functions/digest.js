@@ -250,4 +250,26 @@ async function runDigest(now) {
   return { total, delivered };
 }
 
-module.exports = { runDigest, REGION, SMTP_PASSWORD, NOTIFY_WEBHOOK_URL, SMTP_USER, smtpTransport, mailFromAddress };
+// 給其他函式寄「系統提醒」用（threadsFeedSync 同步失敗提醒）：同一組 Email／Webhook 設定。
+// 兩個管道都沒送成才丟錯；都沒設定也丟錯（呼叫端會記 log）。
+async function sendSystemAlert(subject, text) {
+  const tasks = [];
+  const to = NOTIFY_EMAIL_TO.value();
+  const pass = SMTP_PASSWORD.value();
+  if (to && SMTP_USER.value() && pass && pass.trim().length >= 2) {
+    tasks.push(smtpTransport(pass).sendMail({ from: `Pick My Card 系統提醒 <${mailFromAddress()}>`, to, subject: `[PickMyCard] ${subject}`, text }));
+  }
+  const url = NOTIFY_WEBHOOK_URL.value();
+  if (url && /^https:\/\//.test(url)) {
+    const body = text.slice(0, 1900);
+    tasks.push(fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: body, text: body }) }).then(r => { if (!r.ok) throw new Error(`webhook ${r.status}`); }));
+  }
+  if (tasks.length === 0) throw new Error('沒有設定任何通知管道（NOTIFY_EMAIL_TO／NOTIFY_WEBHOOK_URL）');
+  const results = await Promise.allSettled(tasks);
+  if (!results.some(r => r.status === 'fulfilled')) {
+    throw new Error(results.map(r => String(r.reason && r.reason.message || r.reason)).join('；'));
+  }
+}
+
+module.exports = { runDigest, REGION, SMTP_PASSWORD, NOTIFY_WEBHOOK_URL, SMTP_USER, smtpTransport, mailFromAddress, sendSystemAlert };

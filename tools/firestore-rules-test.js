@@ -18,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
 const {
-  doc, getDoc, collection, deleteField, serverTimestamp, writeBatch, increment, Timestamp,
+  doc, getDoc, getDocs, collection, deleteField, serverTimestamp, writeBatch, increment, Timestamp,
   setDoc: rawSetDoc, deleteDoc: rawDeleteDoc, addDoc: rawAddDoc
 } = require('firebase/firestore');
 
@@ -214,6 +214,21 @@ const OTHER = 'bobUid456';
   });
   const keyAfter = await reserveFeedback(fq, 'fqUser');
   await check('換日後又能預約（從第 1 則開始）', !!keyAfter && keyAfter.endsWith('_1'));
+
+  console.log('— 公開資料 public/（Threads 最新動態；只由 Cloud Function 寫）');
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'public', 'threadsFeed'), { posts: [] });
+  });
+  await check('訪客讀 public/threadsFeed', true, () => getDoc(doc(guest, 'public', 'threadsFeed')));
+  await check('登入者讀 public/threadsFeed', true, () => getDoc(doc(me, 'public', 'threadsFeed')));
+  await check('訪客寫 public/threadsFeed', false, () => rawSetDoc(doc(guest, 'public', 'threadsFeed'), { posts: [] }));
+  await check('登入者寫 public/threadsFeed', false, () => rawSetDoc(doc(me, 'public', 'threadsFeed'), { posts: [] }));
+  await check('登入者刪 public/threadsFeed', false, () => rawDeleteDoc(doc(me, 'public', 'threadsFeed')));
+  await check('訪客讀 _meta/threadsToken（token 不能外洩）', false, () => getDoc(doc(guest, '_meta', 'threadsToken')));
+  await check('登入者讀 _meta/threadsToken', false, () => getDoc(doc(me, '_meta', 'threadsToken')));
+  await check('public/ 底下的子集合不開放', false, () => getDoc(doc(guest, 'public', 'threadsFeed', 'x', 'y')));
+  await check('public/ 名單外的文件不開放', false, () => getDoc(doc(guest, 'public', 'somethingElse')));
+  await check('不能列出 public/ 整個集合', false, () => getDocs(collection(guest, 'public')));
 
   console.log('— Storage（意見回報附圖）');
   const jpg = new Uint8Array(2048);
