@@ -6,6 +6,7 @@
  *  - 活動過期的亮點自動隱藏      → "isSpotlightActivityGone"
  *  - 禮物圖 lightbox／回頂鈕     → "setupGiftImageLightbox" / "setupBackToTopButton"
  *  - 桌機空狀態：推薦活動放搜尋框正下方 → "placeSpotlightSection" / "setupSpotlightPlacement"
+ *  - 官方 Threads 最新動態        → "setupThreadsFeed" / "renderThreadsFeed"
  *  - 亮點詳情 modal              → "findSpotlightCardActivities" / "openSpotlightModal"
  *  - 計算鈕提醒 calc-nudge       → "nudgeCalculateBtn" / "nudgeIfCalcConditionsChanged"
  *  - 商家亮點比較                → "compareSpotlightMerchant"
@@ -508,6 +509,140 @@ function setupScrollToSpotlightButton() {
         const spotlight = document.getElementById('spotlight-section');
         if (spotlight) spotlight.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+}
+
+// ===== Threads 最新動態（2026-12-12，站長選 A 案）=====
+// 推薦活動底下的「官方 Threads 最新動態」：最新 3 篇貼文卡片（手機橫滑、平板以上一排三張）。
+// - 資料：Firestore public/threadsFeed，由 Cloud Function threadsFeedSync（functions/threads-feed.js）每 6 小時寫入。
+//   縮圖已由函式下載、縮成 144px webp 存在我們自己的 Storage（Meta 的圖片網址幾小時就過期，不能直接引用）。
+// - 何時讀：#spotlight-section 進到視窗下方 600px 內才讀（沒滑到的人不發任何請求）；只讀一次。
+// - 何時藏：沒資料、讀取失敗、Firebase 載不到、最新一篇超過 THREADS_FEED_MAX_AGE_DAYS 天
+//   （站長 2026-12-12 定 60 天：不常發文，14 天會常常整塊不見）→ 整塊維持 hidden，不留空框。
+// - 安全：貼文文字 escapeHtml()、連結與縮圖網址 sanitizeUrl()（鐵則 3）。
+// - GA4：追蹤鈕 .tf-follow-btn → threads_follow、貼文卡 .tf-card → threads_post（js/quick-options-misc.js）。
+// - 預覽：網址加 ?threads_demo=1 用內建假資料畫（preview 分支還沒有真資料時給站長看版面用）。
+const THREADS_FEED_MAX_AGE_DAYS = 60;
+const THREADS_FEED_MAX_POSTS = 3;
+let threadsFeedRequested = false;
+
+function threadsRelativeTime(iso, now) {
+    const t = Date.parse(iso);
+    if (!Number.isFinite(t)) return '';
+    const mins = Math.floor((now - t) / 60000);
+    if (mins < 60) return '剛剛';
+    if (mins < 24 * 60) return `${Math.floor(mins / 60)} 小時前`;
+    const days = Math.floor(mins / (24 * 60));
+    if (days < 7) return `${days} 天前`;
+    // 一週以上改顯示日期：「6 週前」比「11/2」更讓人覺得很久沒更新
+    const d = new Date(t);
+    const md = `${d.getMonth() + 1}/${d.getDate()}`;
+    return d.getFullYear() === new Date(now).getFullYear() ? md : `${d.getFullYear()}/${md}`;
+}
+
+// 把資料整理成要畫的貼文；回傳 [] ＝不顯示整塊
+function pickThreadsPosts(data, now) {
+    const posts = (data && Array.isArray(data.posts)) ? data.posts : [];
+    const valid = posts
+        .filter(p => p && sanitizeUrl(p.permalink) && Number.isFinite(Date.parse(p.timestamp)))
+        .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+        .slice(0, THREADS_FEED_MAX_POSTS);
+    if (valid.length === 0) return [];
+    const newestAgeDays = (now - Date.parse(valid[0].timestamp)) / 86400000;
+    return newestAgeDays > THREADS_FEED_MAX_AGE_DAYS ? [] : valid;
+}
+
+function buildThreadsCardHtml(p, now) {
+    const when = threadsRelativeTime(p.timestamp, now);
+    const thumbUrl = sanitizeUrl(p.thumb);
+    const isVideo = p.mediaType === 'VIDEO';
+    const count = Number(p.mediaCount) || 0;
+    const badge = isVideo ? '影片' : (count > 1 ? `1/${count}` : '');
+    const fallbackText = isVideo ? '分享了一段影片' : (thumbUrl ? '分享了一張圖片' : '');
+    const text = (typeof p.text === 'string' && p.text.trim()) ? p.text.trim() : fallbackText;
+    const alt = (typeof p.alt === 'string' && p.alt.trim()) ? p.alt.trim() : (isVideo ? '貼文影片封面' : '貼文圖片');
+    const thumb = thumbUrl
+        ? `<span class="tf-thumb"><img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(alt)}" width="72" height="72" loading="lazy" decoding="async">` +
+          (badge ? `<span class="tf-badge">${escapeHtml(badge)}</span>` : '') + `</span>`
+        : '';
+    return `<a class="tf-card" href="${escapeHtml(sanitizeUrl(p.permalink))}" target="_blank" rel="noopener noreferrer">` +
+        `<span class="tf-meta"><img class="tf-avatar" src="/assets/images/icon-192.png" alt="" width="28" height="28" loading="lazy">` +
+        `<span class="tf-name">pickmycard_tw</span>` +
+        (when ? `<span class="tf-when">· <time datetime="${escapeHtml(p.timestamp)}">${escapeHtml(when)}</time></span>` : '') +
+        `</span>` +
+        `<span class="tf-body"><span class="tf-text">${escapeHtml(text)}</span>${thumb}</span>` +
+        `<span class="tf-more">在 Threads 查看 ↗</span>` +
+        `</a>`;
+}
+
+function renderThreadsFeed(data) {
+    const section = document.getElementById('threads-feed');
+    const track = document.getElementById('threads-feed-track');
+    if (!section || !track) return;
+    const now = Date.now();
+    const posts = pickThreadsPosts(data, now);
+    if (posts.length === 0) { section.hidden = true; return; }
+    track.innerHTML = posts.map(p => buildThreadsCardHtml(p, now)).join('');
+    // 縮圖讀不到就拿掉，卡片退回純文字版（不留破圖）
+    track.querySelectorAll('.tf-thumb img').forEach(img => {
+        img.addEventListener('error', () => {
+            const wrap = img.closest('.tf-thumb');
+            if (wrap) wrap.remove();
+        }, { once: true });
+    });
+    section.hidden = false;
+}
+
+const THREADS_DEMO_FEED = {
+    posts: [
+        { permalink: 'https://www.threads.com/@pickmycard_tw', timestamp: new Date(Date.now() - 2 * 86400000).toISOString(),
+          text: '這週整理了水電瓦斯費，各家信用卡算不算一般消費，一張圖看懂。', mediaType: 'CAROUSEL_ALBUM', mediaCount: 4,
+          thumb: location.origin + '/assets/images/pickmycard-social-share.png' },
+        { permalink: 'https://www.threads.com/@pickmycard_tw', timestamp: new Date(Date.now() - 5 * 86400000).toISOString(),
+          text: '30 秒示範：用 Pick My Card 查蝦皮該刷哪張卡。', mediaType: 'VIDEO', mediaCount: 1,
+          thumb: location.origin + '/assets/images/icon-512.png' },
+        { permalink: 'https://www.threads.com/@pickmycard_tw', timestamp: new Date(Date.now() - 9 * 86400000).toISOString(),
+          text: '台新街口卡權益延長到 2027/6/30！持卡的朋友可以繼續放心用，詳情頁的異動紀錄也更新了。', mediaType: 'TEXT_POST' }
+    ]
+};
+
+// Firebase 是外部模組，可能晚到或永遠載不到（見 results-display.js FIREBASE_FALLBACK_MS 註解）：
+// 最多等 20 秒，等不到就不顯示，不影響其他功能。
+function whenFirestoreReadyForThreads(timeoutMs) {
+    return new Promise(resolve => {
+        const started = Date.now();
+        (function check() {
+            if (window.db && typeof window.doc === 'function' && typeof window.getDoc === 'function') return resolve(true);
+            if (Date.now() - started > timeoutMs) return resolve(false);
+            setTimeout(check, 300);
+        })();
+    });
+}
+
+async function loadThreadsFeed() {
+    if (threadsFeedRequested) return;
+    threadsFeedRequested = true;
+    if (new URLSearchParams(location.search).get('threads_demo') === '1') {
+        renderThreadsFeed(THREADS_DEMO_FEED);
+        return;
+    }
+    try {
+        if (!(await whenFirestoreReadyForThreads(20000))) return;
+        const snap = await window.getDoc(window.doc(window.db, 'public', 'threadsFeed'));
+        if (snap && snap.exists()) renderThreadsFeed(snap.data());
+    } catch (err) {
+        console.error('Threads 最新動態讀取失敗（整塊維持隱藏）:', err);
+    }
+}
+
+function setupThreadsFeed() {
+    const anchor = document.getElementById('spotlight-section');
+    if (!anchor || !document.getElementById('threads-feed')) return;
+    if (!('IntersectionObserver' in window)) { loadThreadsFeed(); return; }
+    // 推薦活動 display:none 時不會相交；顯示出來、捲到附近才觸發
+    const io = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) { io.disconnect(); loadThreadsFeed(); }
+    }, { rootMargin: '0px 0px 600px 0px' });
+    io.observe(anchor);
 }
 
 // Find the actual cashbackRate activities in a card that cover the spotlight's
@@ -2006,6 +2141,7 @@ function setupEventListeners() {
     setupBackToTopButton();
     setupScrollToSpotlightButton();
     setupSpotlightPlacement();
+    setupThreadsFeed();
 
     // Amount input: clear default on focus, restore on blur if empty
     amountInput.addEventListener('focus', () => {

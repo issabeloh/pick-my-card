@@ -1297,7 +1297,7 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('click', function(e) {
     if (!window.logEvent || !window.firebaseAnalytics) return;
     const btn = e.target.closest(
-        '.spotlight-compare-btn, .spotlight-info-btn, .spotlight-promo-link, .card-apply-cta-btn, .promo-apply-cta-btn, .cd-fab-btn, .card-official-site-link'
+        '.spotlight-compare-btn, .spotlight-info-btn, .spotlight-promo-link, .card-apply-cta-btn, .promo-apply-cta-btn, .cd-fab-btn, .card-official-site-link, .tf-follow-btn, .tf-card'
     );
     if (!btn) return;
 
@@ -1311,6 +1311,10 @@ document.addEventListener('click', function(e) {
     else if (btn.classList.contains('cd-fab-btn'))    buttonType = 'detail_sticky_apply';
     else if (btn.classList.contains('card-official-site-link'))      buttonType = 'detail_official_site';
     else if (btn.classList.contains('card-apply-cta-btn'))      buttonType = 'card_apply';
+    // 官方 Threads 最新動態（2026-12-12）：只量得到「按了」，用戶到 Threads 後有沒有真的追蹤看不到；
+    // 實際追蹤人數另由 threadsFeedSync 每天記在 Firestore public/threadsStats
+    else if (btn.classList.contains('tf-follow-btn'))           buttonType = 'threads_follow';
+    else if (btn.classList.contains('tf-card'))                 buttonType = 'threads_post';
     else                                                         buttonType = 'search_result_apply';
 
     window.logEvent(window.firebaseAnalytics, 'button_click', {

@@ -265,7 +265,7 @@
 .mc-body ul,.mc-body ol{margin:0 0 10px;padding-left:1.4em;}
 .mc-body a{color:#1d4ed8;}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"中油加油刷哪張信用卡回饋最高？2026 比較 - Pick My Card","description":"中油直營站加油、綁中油 Pay 刷哪張信用卡回饋最高？即時試算你的信用卡中，在中油消費的回饋率、消費上限、達成條件與活動期間，資料持續更新。","url":"https://pickmycard.app/merchant/%E4%B8%AD%E6%B2%B9","inLanguage":"zh-TW","isPartOf":{"@id":"https://pickmycard.app/#website"},"mainEntity":{"@type":"ItemList","name":"中油 信用卡回饋比較","itemListElement":[{"@type":"ListItem","position":1,"name":"玉山 Pi 卡"},{"@type":"ListItem","position":2,"name":"玉山 UniCard"},{"@type":"ListItem","position":3,"name":"台新 Richart 卡"},{"@type":"ListItem","position":4,"name":"玉山 Ubear 卡"},{"@type":"ListItem","position":5,"name":"國泰 CUBE 卡"}]},"dateModified":"2026-11-29"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"中油加油刷哪張信用卡回饋最高？2026 比較 - Pick My Card","description":"中油直營站加油、綁中油 Pay 刷哪張信用卡回饋最高？即時試算你的信用卡中，在中油消費的回饋率、消費上限、達成條件與活動期間，資料持續更新。","url":"https://pickmycard.app/merchant/%E4%B8%AD%E6%B2%B9","inLanguage":"zh-TW","isPartOf":{"@id":"https://pickmycard.app/#website"},"mainEntity":{"@type":"ItemList","name":"中油 信用卡回饋比較","itemListElement":[{"@type":"ListItem","position":1,"name":"玉山 Pi 卡"},{"@type":"ListItem","position":2,"name":"玉山 UniCard"},{"@type":"ListItem","position":3,"name":"台新 Richart 卡"},{"@type":"ListItem","position":4,"name":"玉山 Ubear 卡"},{"@type":"ListItem","position":5,"name":"國泰 CUBE 卡"}]},"dateModified":"2026-12-10"}</script>
 </head>
 <body>
     <div class="container">
@@ -796,6 +796,22 @@
                 <!-- Spotlight cards injected by JS -->
             </div>
             <div class="spotlight-dots" id="spotlight-dots" style="display:none;"></div>
+
+            <!-- 官方 Threads 最新動態（2026-12-12，站長選 A 案＋頁尾式「追蹤」鈕）：刻意放在
+                 #spotlight-section 裡面，桌機空狀態被 placeSpotlightSection() 搬進主欄時跟著走，
+                 embed 模式（html.pmc-embed）也跟著推薦活動一起藏。資料＝Firestore public/threadsFeed，
+                 由 Cloud Function threadsFeedSync 每 6 小時寫入；滑到推薦活動附近才讀。沒資料、
+                 讀不到、最新一篇超過 60 天 → 保持 hidden。卡片由 js/home-ui.js「Threads 最新動態」畫。 -->
+            <section class="tf-section" id="threads-feed" aria-labelledby="tf-title" hidden>
+                <div class="tf-head">
+                    <h2 class="tf-title" id="tf-title">
+                        <svg class="tf-logo" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.78 3.631 2.695 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.214.094.318.143 1.46.685 2.527 1.724 3.087 3.005.78 1.787.852 4.7-1.523 7.082-1.815 1.78-4.019 2.582-7.227 2.605zm1.063-11.046l-.379.012c-1.085.06-2.97.42-2.928 2.105.022.39.196.825.535 1.05.452.293 1.067.41 1.806.359 1.118-.063 1.94-.45 2.512-1.171.421-.527.668-1.21.737-2.034a11.405 11.405 0 0 0-2.283-.32z"/></svg>
+                        官方 Threads 最新動態
+                    </h2>
+                    <a class="tf-follow-btn" href="https://www.threads.com/@pickmycard_tw" target="_blank" rel="noopener noreferrer" aria-label="在 Threads 追蹤 @pickmycard_tw（另開新分頁）">追蹤</a>
+                </div>
+                <div class="tf-track" id="threads-feed-track"></div>
+            </section>
         </section>
 
         <!-- 推薦比較工具列：**內容由 tools/build-merchant-pages.js 生成，不要手改**。
@@ -1386,7 +1402,7 @@
          用 .data-update-cards 的 display:none 藏起來即可，⚠️ 不要刪元素。 -->
     <div class="data-update-footer">
         <span class="data-update-cards">收錄 <span class="card-count loading">...</span> 張台灣主流信用卡</span>
-        <span id="last-update-date">最後資料更新：<time datetime="2026-11-29">2026/11/29</time></span>
+        <span id="last-update-date">最後資料更新：<time datetime="2026-12-10">2026/12/10</time></span>
     </div>
     </footer>
 

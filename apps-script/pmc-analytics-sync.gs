@@ -1426,6 +1426,8 @@ const BUTTON_TYPE_LABELS = {
   card_apply: '卡片列表申辦',
   search_result_apply: '搜尋結果申辦',
   promos_page_apply: '新戶活動頁（promos）申辦',
+  threads_follow: '首頁「官方 Threads 最新動態」追蹤鈕（2026-12-12 起）',
+  threads_post: '首頁「官方 Threads 最新動態」貼文卡（2026-12-12 起）',
 };
 
 // ============================================================================

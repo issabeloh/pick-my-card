@@ -574,6 +574,18 @@ Grep `titleParts`）：
 
 **相關檔案**：index.html `#spotlight-section` `#spotlight-modal`（merchant/*.html 有同一組容器標記，卡片由 js 動態生成、不需同步改）；styles.css `.spotlight-*`；js/home-ui.js（`renderSpotlights` 一帶）。
 
+## 4b. 官方 Threads 最新動態（2026-12-12，站長從 mockup 選 A 案＋頁尾式「追蹤」鈕）
+
+- **位置**：`#threads-feed`（`.tf-section`）是 `#spotlight-section` 的最後一個子節點、在推薦活動圓點下方。放在推薦活動**裡面**是刻意的：桌機空狀態 `placeSpotlightSection()` 搬推薦活動進主欄時跟著走，`html.pmc-embed` 也跟著藏，不必另外列。推薦活動沒資料（整塊 `display:none`）時它也看不到——可接受，兩者同屬「網站在動」的區域
+- **版式**：最新 3 篇；手機（≤768px）橫向滑動、卡寬 `min(280px, 78vw)` 露出下一張一角；平板以上一排三張。卡片＝頭像＋帳號＋時間 → 文字 3 行截斷＋右側小方縮圖（手機 64px、桌機 72px）→「在 Threads 查看 ↗」。影片只放封面＋「影片」標籤（站長要求**不能播放**，刻意不放中央播放鍵），多圖放第一張＋「1/N」，純文字沒有縮圖。追蹤鈕是黑色膠囊「追蹤」。卡片刻意比推薦活動素，不搶注意力
+- **時間**：1 小時內「剛剛」、24 小時內「N 小時前」、7 天內「N 天前」、更久顯示「M/D」（跨年加年份）。一週以上不用「N 週前」：站長不常發文，「6 週前」比日期更顯得沒在更新
+- **隱藏條件**（整塊 `hidden`，不留空框）：沒資料、讀取失敗、Firebase 20 秒內沒就緒、最新一篇超過 `THREADS_FEED_MAX_AGE_DAYS`（60 天，站長 2026-12-12 定；原提案 14 天被否決，理由是不常發文）
+- **資料**：Firestore `public/threadsFeed`，由 Cloud Function `threadsFeedSync` 每 6 小時寫入（見 `functions/README.md`）。縮圖由函式下載、縮成 144px webp 存自己的 Storage——Meta 的圖片網址幾小時就過期，**不能直接引用 Threads 的圖片網址**。前端只在 `#spotlight-section` 進到視窗下方 600px 內才讀一次
+- **安全**：文字 `escapeHtml()`、連結與縮圖 `sanitizeUrl()`；javascript: 連結的貼文整篇丟掉
+- **GA4**：`button_click` 的 `button_type`＝`threads_follow`（追蹤鈕）／`threads_post`（貼文卡）。只量得到「按了」，到 Threads 之後有沒有真的追蹤看不到；實際追蹤人數由函式每天記在 `public/threadsStats`
+- **預覽**：網址加 `?threads_demo=1` 用內建假資料畫（還沒有真資料時看版面）
+- **測試**：`node tools/regression/threads-feed-test.js`
+
 ## 5. 「我的信用卡」modal（摘要列＋卡片格，2026-11-17 改版；舊的錢包堆疊＋單卡頁設計見 `docs/archive/ui-display.md-2026-11-17.bak`）
 
 **為什麼改**：站長裁定錢包堆疊「只是在展示動畫」——不顯示卡名、整頁唯一的資訊是「N 張」。這一頁的定位是**個人後台**：一覽自己有哪些卡，並從這裡進各卡的個人設定。三個設計稿（清單式／卡片格／主從式）中站長選卡片格：清單式資訊太多偏亂、主從式失去一覽。

@@ -24,6 +24,7 @@ node tools/regression/run-regression.js   # 差異 → exit 1 並列出哪一組
 | `js/` 的搜尋、計算、顯示、placeholder（任何會改變搜尋結果的邏輯） | `node tools/regression/run-regression.js` ＋ `node tools/regression/search-compare.js --base <ref> --ui` | 前者逐字比凍結基準；後者比約 1,900 個詞的前後差異（見下節） |
 | `js/search-match.js` 的輸入建議下拉（`setupMerchantSuggest`） | `node tools/regression/merchant-suggest-test.js` | |
 | `js/search-match.js` 的一般消費排除項目（`basicExclusions`、NCCC 小額支付） | `node tools/regression/basic-exclusions-test.js` | 凍結資料沒有該欄，測試臨時塞名單 |
+| 推薦活動底下的官方 Threads 最新動態（`js/home-ui.js`「Threads 最新動態」、`.tf-*` 樣式） | `node tools/regression/threads-feed-test.js` | 逐條 assert、沒有基準檔：隱藏條件、排序、時間格式、escape、破圖、手機橫滑／桌機三欄 |
 | 詳情頁回饋卡（`renderRateCard()`、`js/card-detail.js`、`js/results-display.js` 的「回饋卡共用片段」） | `node tools/regression/card-detail-test.js` | 基準是 `card-detail-baseline.json`，預期內改變才 `--update-baseline` |
 | 配卡組合頁（`js/mappings-page.js`、`js/spending-mappings.js`、配卡載存） | `node tools/regression/mappings-page-test.js` | |
 | 登入／登出／刪除帳號（`js/auth-user-data.js`）、`index.html` 的 Firebase import 清單 | `node tools/regression/delete-account-test.js`、`guest-import-prompt-test.js`（登入時訪客資料的確認對話框：選「不要」一筆都不能進帳號）（另跑 `mappings-page-test.js`） | 這兩支自帶「已登入用戶」替身；搜尋回歸是訪客，跑不到登入路徑 |
