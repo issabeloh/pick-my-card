@@ -2713,9 +2713,41 @@ input[type="number"]:focus {
         display: none;
     }
 
-    #card-promos-section:has(> #card-promos-content > .card-apply-cta:only-child) {
+    #card-promos-section:has(> #card-promos-content > .card-apply-cta:only-child),
+    #card-promos-section:has(> #card-promos-content > .card-apply-cta:first-child + .cd-foreign:last-child) {
         display: none !important;
     }
+}
+
+/* 新戶活動頁籤：申辦列下方的外籍人士說明（2026-12-12，js/results-display.js cdForeignerLine）。
+   狀態只用左邊色條區分，文字本身已寫明能不能辦 */
+.cd-foreign {
+    max-width: 640px;
+    margin-bottom: 16px;
+    padding: 8px 12px;
+    border-left: 3px solid var(--ui-ink-3);
+    background: #f7f7f5;
+    border-radius: 0 8px 8px 0;
+    line-height: 1.5;
+}
+.cd-foreign--yes { border-left-color: #2e9d5b; }
+.cd-foreign--cond { border-left-color: #e0a100; }
+.cd-foreign--no { border-left-color: #c8473d; }
+.cd-foreign-head {
+    font-size: var(--ui-text-14);
+    font-weight: 700;
+    color: var(--ui-ink-1);
+}
+.cd-foreign-note {
+    margin-top: 2px;
+    font-size: var(--ui-text-13);
+    color: var(--ui-ink-2);
+    overflow-wrap: anywhere;
+}
+.cd-foreign-src {
+    margin-top: 4px;
+    font-size: var(--ui-text-12);
+    color: var(--ui-ink-3);
 }
 
 /* Parking benefits in detail page: 地點 / 條件 lines render bold + black;
@@ -4371,6 +4403,7 @@ input[type="number"]:focus {
     }
     #card-promos-content.cd-promos-multi .cd-pm + .cd-pm { margin-top: 0; }
     #card-promos-content.cd-promos-multi > .card-apply-cta { grid-column: 1 / -1; }
+    #card-promos-content.cd-promos-multi > .cd-foreign { grid-column: 1 / -1; }
     #card-promos-content:not(.cd-promos-multi) > .cd-pm { max-width: 640px; }
 }
 

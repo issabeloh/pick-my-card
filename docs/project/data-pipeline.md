@@ -85,7 +85,7 @@ bash tools/cards-query.sh '.cards[] | select(.id=="dbs-eco")'   # 自動解碼�
       （那五行都掛著〔切換○○刷方案〕，但「只能選一個」這件事沒有任何一行講得出來）
 12b-2. **Cards Data 的 `foreignerEligibility`／`foreignerNote` 欄**（選填，2026-12-12 新增，放在表的最後兩欄）——外籍人士（持居留證）能不能辦。
     `foreignerEligibility` 四選一：`可辦`／`有條件`／`不可辦`／`未確認`；`foreignerNote` 一句話寫條件（要附什麼、要不要保證人、能不能線上辦）。
-    匯出端 `addOptionalField`，沒填就不輸出。前端兩處讀：①「管理加入比較的卡片」「管理我的信用卡」的「外籍人士可辦」篩選（`js/cards-modals.js` 的 `isForeignerApplicable`，只分可以／不可以：可辦、有條件＝可以；不可辦、未確認、沒填＝不可以）；②選卡問卷（`js/card-quiz.js` 的 `cqForeigner`）：外籍填答者看不到「不可辦」的卡，其他狀態連同條件標在推薦卡下方。`foreignerNote` 條件文字之後放卡片詳情頁（規劃中）。
+    匯出端 `addOptionalField`，沒填就不輸出。前端兩處讀：①「管理加入比較的卡片」「管理我的信用卡」的「外籍人士可辦」篩選（`js/cards-modals.js` 的 `isForeignerApplicable`，只分可以／不可以：可辦、有條件＝可以；不可辦、未確認、沒填＝不可以）；②選卡問卷（`js/card-quiz.js` 的 `cqForeigner`）：外籍填答者看不到「不可辦」的卡，其他狀態連同條件標在推薦卡下方。③卡片詳情頁「新戶活動」頁籤的申辦列正下方一行（`js/results-display.js` 的 `cdForeignerLine`）：狀態文字＋`foreignerNote` 條件＋「整理自各銀行官網，申辦前以銀行為準」，不算進頁籤筆數；這張卡沒有申辦連結也沒有新戶活動時整區不顯示，這行也不會出現。
     初版 34 張是站長用 Gemini 查各銀行官網整理（2026-12-12），**未逐張核對**，改資料直接改這兩欄。
 12c. **ExclusionGroups** —— 一般消費排除項目的同義詞群組（2026-10-14；name, variants 逗號或換行分隔, type＝分類／同義詞（空白＝分類）, active）。
     **分類**（如「醫療費用」⊃ 醫指付、長庚醫療體系…）：打 name 才展開成整組；**同義詞**（如交通罰單＝罰款＝罰鍰）：打 name 或任一寫法都展開。

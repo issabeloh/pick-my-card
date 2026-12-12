@@ -1098,7 +1098,7 @@ function cdSectionHasContent(id) {
     return el.textContent.trim().length > 0;
 }
 
-// 各頁籤的筆數：回饋＝三區的「回饋率列數」（2026-11-17 起一張卡可有好幾列，不是卡片數）；領券・停車＝領券卡＋停車折抵項目；新戶活動＝活動卡（不含申辦 CTA 盒）
+// 各頁籤的筆數：回饋＝三區的「回饋率列數」（2026-11-17 起一張卡可有好幾列，不是卡片數）；領券・停車＝領券卡＋停車折抵項目；新戶活動＝活動卡（不含申辦 CTA 盒和外籍說明）
 function cdTabCount(name) {
     const count = (sel) => document.querySelectorAll(sel).length;
     if (name === 'rates') {
@@ -1108,7 +1108,7 @@ function cdTabCount(name) {
         return count('#card-coupon-cashback .cashback-detail-item, #card-benefits-content .cashback-detail-item');
     }
     if (name === 'promo') {
-        return count('#card-promos-content > *:not(.card-apply-cta)');
+        return count('#card-promos-content > *:not(.card-apply-cta):not(.cd-foreign)');
     }
     return 0;
 }
@@ -1264,6 +1264,36 @@ function setupCardDetailNav(modalContent, opts = {}) {
     selectCardDetailTab(_cdActiveTab, { noScroll: true });
 }
 
+// 詳情頁「新戶活動」頁籤的外籍說明一行；沒有資料回 null。文字全走 textContent（沒有 innerHTML）
+const CD_FOREIGNER_TEXT = {
+    '可辦': { cls: 'yes', text: '外籍人士可申辦' },
+    '有條件': { cls: 'cond', text: '外籍人士有條件可申辦' },
+    '不可辦': { cls: 'no', text: '外籍人士目前無法申辦' },
+    '未確認': { cls: 'unknown', text: '外籍人士能否申辦，官網未載明，建議先問客服' }
+};
+function cdForeignerLine(card) {
+    const info = card && CD_FOREIGNER_TEXT[String(card.foreignerEligibility || '').trim()];
+    if (!info) return null;
+    const el = document.createElement('div');
+    el.className = 'cd-foreign cd-foreign--' + info.cls;
+    const head = document.createElement('div');
+    head.className = 'cd-foreign-head';
+    head.textContent = info.text;
+    el.appendChild(head);
+    const note = String(card.foreignerNote || '').trim();
+    if (note) {
+        const noteEl = document.createElement('div');
+        noteEl.className = 'cd-foreign-note';
+        noteEl.textContent = note;
+        el.appendChild(noteEl);
+    }
+    const src = document.createElement('div');
+    src.className = 'cd-foreign-src';
+    src.textContent = '整理自各銀行官網，申辦前以銀行為準';
+    el.appendChild(src);
+    return el;
+}
+
 // Render new cardholder promos in the card detail modal.
 // Hidden entirely (header included) when user owns this card.
 function renderCardDetailPromos(card) {
@@ -1331,6 +1361,12 @@ function renderCardDetailPromos(card) {
         }
         content.appendChild(ctaEl);
     }
+
+    // 外籍人士能不能辦（2026-12-12 站長選定位置：申辦列正下方）。資料＝Cards Data 的 foreignerEligibility＋foreignerNote；
+    // 管理視窗的篩選只分可以／不可以（isForeignerApplicable，js/cards-modals.js），條件文字只在這裡寫。
+    // 不是活動卡：cdTabCount 不算它；手機上申辦列隱藏後它仍顯示（只有申辦列＋這行時整區照舊隱藏，見 styles.css）
+    const foreignEl = cdForeignerLine(card);
+    if (foreignEl) content.appendChild(foreignEl);
 
     if (promos.length === 0) {
         // CTA-only case: nothing more to render but keep section visible.
