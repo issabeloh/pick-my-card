@@ -211,17 +211,17 @@ if (require.main === module) (async () => {
   await p.evaluate(() => { document.getElementById('close-manage-owned-modal').click(); document.getElementById('close-owned-modal').click(); });
   // 管理加入比較的卡片：同一套
   await p.evaluate(() => openManageCardsModal()); await p.waitForTimeout(400);
-  check('加入比較：沒改動 → 「儲存」不能按；工具列有「套用我的信用卡」「全選／全不選」和篩選標籤', !(await canSave(p, 'cards-selection')) && await p.evaluate(() => {
+  check('加入比較：沒改動 → 「儲存」不能按；工具列有「套用我的信用卡」「全選／全不選」和「外籍人士可辦」，沒有分類標籤（2026-12-13 站長撤掉）', !(await canSave(p, 'cards-selection')) && await p.evaluate(() => {
     const t = document.getElementById('tag-filter-chips');
-    return t.contains(document.getElementById('apply-owned-cards-btn')) && t.contains(document.getElementById('toggle-all-cards')) && t.querySelectorAll('.tag-filter-chip').length > 0 && !document.querySelector('#manage-cards-modal .card-detail-peek-btn'); }));
+    return t.contains(document.getElementById('apply-owned-cards-btn')) && t.contains(document.getElementById('toggle-all-cards')) && t.querySelectorAll('.tag-filter-chip').length === t.querySelectorAll('.sel-foreign-chip').length && !t.querySelector('.sel-filter-toggle, .sel-filter-clear') && !document.querySelector('#manage-cards-modal .card-detail-peek-btn'); }));
   const before = await p.evaluate(() => [...cardsInComparison].sort().join());
   await p.click('#cards-selection .sel-row:first-child .card-checkbox-label'); await p.waitForTimeout(100);
   check('加入比較：點一列切換 → 「儲存」可按', await canSave(p, 'cards-selection'));
-  await p.evaluate(() => document.querySelector('#tag-filter-chips .tag-filter-chip').click()); await p.waitForTimeout(100);
-  check('加入比較：點篩選標籤 → 只剩有這個標籤的卡', await p.evaluate(() => {
-    const tag = document.querySelector('#tag-filter-chips .tag-filter-chip.active').dataset.tag;
+  await p.evaluate(() => { const c = document.querySelector('#tag-filter-chips .sel-foreign-chip'); if (c) c.click(); }); await p.waitForTimeout(100);
+  check('加入比較：點「外籍人士可辦」→ 只剩外籍可辦的卡（資料沒有這欄時沒有這顆鈕，跳過）', await p.evaluate(() => {
+    if (!document.querySelector('#tag-filter-chips .sel-foreign-chip')) return true;
     const shown = [...document.querySelectorAll('#cards-selection .sel-row')].filter(r => r.offsetParent !== null);
-    return shown.length > 0 && shown.length < cardsData.cards.length && shown.every(r => (cardsData.cards.find(c => c.id === r.querySelector('input').value).tags || []).includes(tag)); }));
+    return shown.length > 0 && shown.length <= cardsData.cards.length && shown.every(r => isForeignerApplicable(cardsData.cards.find(c => c.id === r.querySelector('input').value))); }));
   await p.click('#close-modal'); await p.waitForTimeout(200);
   check('加入比較：× → 關閉、沒有存', !(await isOpen(p, 'manage-cards-modal')) && await p.evaluate(b => [...cardsInComparison].sort().join() === b, before));
   await p.evaluate(() => openManageCardsModal()); await p.waitForTimeout(300);
@@ -255,11 +255,11 @@ if (require.main === module) (async () => {
     const rows = [...m.querySelectorAll('.sel-row')];
     const full = rows.filter(r => { const q = r.getBoundingClientRect(); return q.top >= mr.top && q.bottom <= mr.bottom + 0.5; }).length;
     const tools = m.querySelector('.sel-tools'); const ts = getComputedStyle(tools);
-    return { ratio: mr.height / innerHeight, full, rowH: Math.round(rows[0].getBoundingClientRect().height), oneLine: tools.classList.contains('is-collapsed') && tools.getBoundingClientRect().height < 50,
+    return { ratio: mr.height / innerHeight, full, rowH: Math.round(rows[0].getBoundingClientRect().height), oneLine: tools.getBoundingClientRect().height < 50,
       noHScroll: document.documentElement.scrollWidth <= innerWidth && m.scrollWidth <= m.clientWidth, sticky: getComputedStyle(m.querySelector('.sel-top')).position === 'sticky' && !!tools.closest('.sel-top') };
   });
   check('手機：視窗高約 90%、第一個畫面看得到 ≥8 張卡、每列 ≤60px', lay.ratio > 0.85 && lay.ratio <= 0.91 && lay.full >= 8 && lay.rowH <= 60, JSON.stringify(lay));
-  check('手機：篩選收合時一行、跟標題列一起固定（2026-12-13 站長）；沒有橫向捲軸', lay.oneLine && lay.sticky && lay.noHScroll, JSON.stringify(lay));
+  check('手機：工具列一行、跟標題列一起固定（2026-12-13 站長）；沒有橫向捲軸', lay.oneLine && lay.sticky && lay.noHScroll, JSON.stringify(lay));
   await p.context().close();
 
   console.log('B. 已登入');
