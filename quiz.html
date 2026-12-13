@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>信用卡推薦問卷｜依你的消費習慣推薦信用卡 - 信用卡回饋大師</title>
+    <!-- 選卡問卷的獨立頁（2026-12-13 站長：要讓搜尋引擎收錄）。問卷本身在首頁（js/card-quiz.js 的覆蓋層），
+         這頁是可被收錄的說明頁，「開始」鈕連到 /?quiz=start，首頁讀到後直接打開問卷第一題。
+         題目或推薦邏輯改了，這頁的「會問你什麼」和 FAQ（含 JSON-LD）要一起改。 -->
+
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="回答 7 題，依你常去的商家、每月刷卡金額和常用行動支付，推薦最適合你的信用卡組合，並算出每月多拿多少回饋。免費、約 2 分鐘、不用登入。">
+    <link rel="canonical" href="https://pickmycard.app/quiz">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://pickmycard.app/quiz">
+    <meta property="og:title" content="信用卡推薦問卷｜7 題找出適合你的信用卡">
+    <meta property="og:description" content="回答 7 題，依你常去的商家、每月刷卡金額和常用行動支付，推薦最適合你的信用卡組合，並算出每月多拿多少回饋。免費、約 2 分鐘、不用登入。">
+    <meta property="og:image" content="https://pickmycard.app/assets/images/pickmycard-social-share.png?v=20261007-2">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Pick My Card 信用卡回饋大師 — pickmycard.app">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="信用卡回饋大師">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://pickmycard.app/quiz">
+    <meta name="twitter:title" content="信用卡推薦問卷｜7 題找出適合你的信用卡">
+    <meta name="twitter:description" content="回答 7 題，依你常去的商家、每月刷卡金額和常用行動支付，推薦最適合你的信用卡組合，並算出每月多拿多少回饋。免費、約 2 分鐘、不用登入。">
+    <meta name="twitter:image" content="https://pickmycard.app/assets/images/pickmycard-social-share.png?v=20261007-2">
+    <meta name="twitter:image:alt" content="Pick My Card 信用卡回饋大師 — pickmycard.app">
+
+    <!-- Google Fonts Preconnect for better performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css?v=dev">
+    <link rel="stylesheet" href="faq.css?v=dev">
+    <link rel="stylesheet" href="quiz.css?v=dev">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
+    <!-- Favicon／主畫面圖示：同 index.html（2026-10 品牌標誌 v1.0） -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="assets/images/favicon.svg?v=20261007-2" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/images/icon-pickmycard-ios.png?v=20261007-2">
+    <meta name="theme-color" content="#1e40af">
+
+    <!-- iOS Web App Settings -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="信用卡回饋大師">
+
+
+
+    <!-- Structured Data (JSON-LD) for SEO -->
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "信用卡推薦問卷：依你的消費習慣推薦信用卡",
+  "description": "回答 7 題，依你常去的商家、每月刷卡金額和常用行動支付，推薦最適合你的信用卡組合。免費、不用登入。",
+  "url": "https://pickmycard.app/quiz",
+  "inLanguage": "zh-TW",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "信用卡回饋大師",
+    "url": "https://pickmycard.app/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Pick My Card",
+    "alternateName": [
+      "信用卡回饋大師",
+      "PickMyCard"
+    ],
+    "logo": "https://pickmycard.app/assets/images/icon-pickmycard.png",
+    "url": "https://pickmycard.app/"
+  }
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "這個信用卡推薦問卷要填什麼？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "7 題：最常刷卡的商家、每月大約刷多少、常用的行動支付、你現在有哪些卡、能接受多常切換權益方案、能接受多少登錄和任務、是本國人還是外籍人士。約 2 分鐘，不用登入。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "推薦結果是怎麼算出來的？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "用 Pick My Card 查回饋的同一套計算：拿你填的常去商家和每月金額，依每張卡的回饋率和回饋上限算出每月實際回饋，再挑出跟你現有的卡搭起來回饋最多的組合。不想切換方案或不想登錄的話，會照你的選擇來算。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "外籍人士可以用這個問卷嗎？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。最後一題選「外籍人士（持居留證）」，推薦會排除標示為外籍人士不可辦的卡，並在每張推薦卡註明外籍人士能不能辦和條件。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "需要登入嗎？結果會存在哪裡？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "做問卷和看結果都不用登入。想留著結果下次看，可以登入後按「存結果」，存在你的 Pick My Card 帳號裡，只存你的答案和推薦的卡，回饋金額下次看時用最新資料重算。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "推薦的卡一定是回饋最高的嗎？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "推薦是依你填的消費習慣估算，回饋活動常有登錄、名額或期限等條件，申辦前請以銀行官網公告為準。"
+      }
+    }
+  ]
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "首頁",
+      "item": "https://pickmycard.app/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "信用卡推薦問卷",
+      "item": "https://pickmycard.app/quiz"
+    }
+  ]
+}
+    </script>
+
+    <!-- Microsoft Clarity -->
+    <script type="text/javascript">
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "u1w7nqgag1");
+    </script>
+
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3478658382505422"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <!-- header-top 結構抄自 index.html header-top（logo+站名/導覽/頭像），
+                 手動同步：主站改這塊時這裡要跟著改（見 FAQ-README.md）。 -->
+            <div class="header-top">
+                <!-- Hamburger menu button (mobile only, CSS 控制顯示——styles.css 的
+                     .sidebar-toggle-btn 本來就只在 ≤768px 顯示，這裡不需要 inline style/JS) -->
+                <button id="sidebar-toggle-btn" class="sidebar-toggle-btn" aria-label="開啟選單">
+                    <svg width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/>
+                    </svg>
+                </button>
+                <!-- 副頁面刻意把整塊包成連結回主站（index 本身不是連結，這是副頁差異） -->
+                <a href="/" class="header-content">
+                    <img src="assets/images/logo-header.svg?v=20261007" alt="" class="header-logo" width="79" height="83">
+                    <span class="header-title">信用卡回饋大師</span>
+                </a>
+                <nav class="header-page-links" aria-label="站內頁面">
+                    <a href="/promos" class="header-nav-link header-nav-link--sparkle">新戶活動</a>
+                    <a href="/faq" class="header-nav-link">常見問題</a>
+                </nav>
+                <!-- 2026-07-16 站長裁定：副頁頭像做不到主站完整功能（無法登出/管理），意義不大，
+                     退回原本的「返回首頁」鈕（markup／樣式取自 8adda98 版本）。 -->
+                <a href="/" class="back-home-btn" title="返回首頁">
+                    <svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M8.354 1.146a.5.5 0 0 1 0 .708L2.707 7.5H14.5a.5.5 0 0 1 0 1H2.707l5.647 5.646a.5.5 0 0 1-.708.708l-6.5-6.5a.5.5 0 0 1 0-.708l6.5-6.5a.5.5 0 0 1 .708 0z"/>
+                    </svg>
+                    <span>返回首頁</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Sidebar overlay + drawer for mobile (問卷頁同 FAQ 頁，沒有 .app-layout 常駐左欄，
+             桌機顯式隱藏見 faq.css) -->
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="sidebar-close-btn" id="sidebar-close-btn" aria-label="關閉選單">
+                    <svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="sidebar-content">
+                <nav class="sidebar-page-links" aria-label="站內頁面">
+                    <a href="/promos" class="sidebar-promos-banner">
+                        <span class="sidebar-promos-banner-emoji" aria-hidden="true">🎁</span>
+                        <span class="sidebar-promos-banner-text"><strong>新戶活動一覽</strong><small>首刷禮・回饋加碼 好康快報</small></span>
+                        <span class="sidebar-promos-banner-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a href="/" class="sidebar-tool-card">
+                        <span class="sidebar-tool-card-emoji" aria-hidden="true">💳</span>
+                        <span class="sidebar-tool-card-text"><strong>回饋比較工具</strong><small>查商家回饋・比較信用卡</small></span>
+                        <span class="sidebar-tool-card-arrow" aria-hidden="true">→</span>
+                    </a>
+                </nav>
+            </div>
+        </aside>
+
+        <main class="quiz-page">
+            <nav class="faq-breadcrumb" aria-label="breadcrumb">
+                <a href="/">首頁</a><span class="faq-breadcrumb-sep" aria-hidden="true">›</span><span aria-current="page">信用卡推薦問卷</span>
+            </nav>
+            <section class="quiz-hero">
+                <h1>信用卡推薦問卷：依你的消費習慣推薦信用卡</h1>
+                <p class="quiz-meta">7 題・約 2 分鐘・免費・不用登入</p>
+                <a class="quiz-start" href="/?quiz=start" data-quiz-start="hero">開始做問卷</a>
+            </section>
+            <!-- 結果示意：沿用問卷說明畫面的 .cq-demo（styles.css） -->
+            <section class="quiz-block" aria-labelledby="quiz-get">
+                <h2 id="quiz-get">做完會拿到什麼</h2>
+                <div class="cq-demo">
+                    <span class="cq-demo-tag">結果長這樣</span>
+                    <div class="cq-demo-card">
+                        <div class="cq-demo-head">
+                            <span class="cq-demo-img" aria-hidden="true"></span>
+                            <span class="cq-demo-name"><i class="cq-demo-n" aria-hidden="true">1</i>推薦的卡</span>
+                            <span class="cq-demo-gain"><i class="cq-demo-n" aria-hidden="true">2</i>每月多 NT$ ●●●</span>
+                        </div>
+                        <div class="cq-demo-rows" aria-hidden="true"><i class="cq-demo-n cq-demo-n-rows">3</i>
+                            <span>你常去的商家 A<b>●%</b></span>
+                            <span>你常去的商家 B<b>●%</b></span>
+                        </div>
+                    </div>
+                    <ol class="cq-demo-keys">
+                        <li><b>1</b>推薦辦哪幾張</li>
+                        <li><b>2</b>每月多拿多少</li>
+                        <li><b>3</b>在哪裡回饋多少</li>
+                    </ol>
+                </div>
+            </section>
+            <section class="quiz-block" aria-labelledby="quiz-ask">
+                <h2 id="quiz-ask">會問你什麼</h2>
+                <ol class="quiz-steps">
+                    <li>你最常在哪裡刷卡？（輸入常去的商家）</li>
+                    <li>你每個月大約刷多少？</li>
+                    <li>結帳時常用哪些行動支付？</li>
+                    <li>你現在有哪些信用卡？</li>
+                    <li>換權益方案，你可以接受多常？</li>
+                    <li>登錄活動、達成任務，你可以接受多少？</li>
+                    <li>你的身分是？（本國人／外籍人士）</li>
+                </ol>
+            </section>
+            <section class="quiz-block" aria-labelledby="quiz-faq">
+                <h2 id="quiz-faq">常見問題</h2>
+                <details class="quiz-faq-item">
+                    <summary>這個信用卡推薦問卷要填什麼？</summary>
+                    <p>7 題：最常刷卡的商家、每月大約刷多少、常用的行動支付、你現在有哪些卡、能接受多常切換權益方案、能接受多少登錄和任務、是本國人還是外籍人士。約 2 分鐘，不用登入。</p>
+                </details>
+                <details class="quiz-faq-item">
+                    <summary>推薦結果是怎麼算出來的？</summary>
+                    <p>用 Pick My Card 查回饋的同一套計算：拿你填的常去商家和每月金額，依每張卡的回饋率和回饋上限算出每月實際回饋，再挑出跟你現有的卡搭起來回饋最多的組合。不想切換方案或不想登錄的話，會照你的選擇來算。</p>
+                </details>
+                <details class="quiz-faq-item">
+                    <summary>外籍人士可以用這個問卷嗎？</summary>
+                    <p>可以。最後一題選「外籍人士（持居留證）」，推薦會排除標示為外籍人士不可辦的卡，並在每張推薦卡註明外籍人士能不能辦和條件。</p>
+                </details>
+                <details class="quiz-faq-item">
+                    <summary>需要登入嗎？結果會存在哪裡？</summary>
+                    <p>做問卷和看結果都不用登入。想留著結果下次看，可以登入後按「存結果」，存在你的 Pick My Card 帳號裡，只存你的答案和推薦的卡，回饋金額下次看時用最新資料重算。</p>
+                </details>
+                <details class="quiz-faq-item">
+                    <summary>推薦的卡一定是回饋最高的嗎？</summary>
+                    <p>推薦是依你填的消費習慣估算，回饋活動常有登錄、名額或期限等條件，申辦前請以銀行官網公告為準。</p>
+                </details>
+            </section>
+            <div class="quiz-bottom">
+                <a class="quiz-start" href="/?quiz=start" data-quiz-start="bottom">開始做問卷</a>
+                <p class="quiz-note">推薦依你填的消費習慣估算，申辦前請以銀行官網公告為準。</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- 社群媒體與贊助區塊 -->
+    <footer class="social-media-footer">
+        <!-- 結構同首頁頁尾（2026-10-21 手機版重排）：追蹤＋贊助一組、探索更多一組，法務連結在底部一行小字。
+             探索更多與法務連結都不列「本頁自己」。改這裡記得對照 index.html 的頁尾。 -->
+        <div class="social-media-container">
+            <div class="social-section">
+                <p class="social-media-title">追蹤與支持我們</p>
+                <div class="social-media-links">
+                    <a href="https://www.threads.com/@pickmycard_tw" target="_blank" rel="noopener noreferrer" class="social-link threads" aria-label="Threads">
+                        <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.78 3.631 2.695 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.214.094.318.143 1.46.685 2.527 1.724 3.087 3.005.78 1.787.852 4.7-1.523 7.082-1.815 1.78-4.019 2.582-7.227 2.605zm1.063-11.046l-.379.012c-1.085.06-2.97.42-2.928 2.105.022.39.196.825.535 1.05.452.293 1.067.41 1.806.359 1.118-.063 1.94-.45 2.512-1.171.421-.527.668-1.21.737-2.034a11.405 11.405 0 0 0-2.283-.32z"/>
+                        </svg>
+                        <span class="social-text">@pickmycard_tw</span>
+                    </a>
+                    <a href="https://portaly.cc/pickmycard/support" target="_blank" rel="noopener noreferrer" class="social-link sponsor" aria-label="贊助支持">
+                        <svg width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="m8 2.748-.717-.737C5.6.281 2.514.878 1.4 3.053c-.523 1.023-.641 2.5.314 4.385.92 1.815 2.834 3.989 6.286 6.357 3.452-2.368 5.365-4.542 6.286-6.357.955-1.885.838-3.362.314-4.385C13.486.878 10.4.28 8.717 2.01L8 2.748zM8 15C-7.333 4.868 3.279-3.04 7.824 1.143c.06.055.119.112.176.171a3.12 3.12 0 0 1 .176-.17C12.72-3.042 23.333 4.867 8 15z"/>
+                        </svg>
+                        <span class="social-text">小額抖內</span>
+                    </a>
+                </div>
+            </div>
+            <div class="explore-section">
+                <p class="social-media-title">探索更多</p>
+                <div class="social-media-links">
+                    <a href="/promos" target="_blank" rel="noopener noreferrer" class="social-link promos" aria-label="新戶活動一覽">
+                        <span class="social-text">🎁 新戶活動一覽 ↗</span>
+                    </a>
+                    <a href="/landing" target="_blank" rel="noopener noreferrer" class="social-link about" aria-label="認識 Pick My Card">
+                        <span class="social-text">Pick My Card 是什麼？↗</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <!-- 法務連結：全站每頁都要有的入口（隱私權政策：AdSense／Analytics 條款與個資法第 8 條告知義務；
+             使用須知與免責聲明：/terms 為唯一正本），新增頁面時記得一起帶上。 -->
+        <p class="footer-legal">
+            <a href="/privacy" target="_blank" rel="noopener noreferrer">隱私權政策</a><span class="footer-legal-dot" aria-hidden="true">·</span><a href="/terms" target="_blank" rel="noopener noreferrer">使用須知與免責聲明</a>
+        </p>
+    </footer>
+
+
+    <!-- 回到頂部浮標（手機版，2026-07-16 新增，比照 index.html：捲動超過 300px 才顯示，
+         .back-to-top-btn 樣式與顯示門檻沿用 styles.css 既有規則，不重新定義） -->
+    <button id="back-to-top-btn" class="back-to-top-btn" title="回到頂部" aria-label="回到頂部">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <!-- Firebase Configuration -->
+    <script type="module">
+      // Import the functions you need from the SDKs you need
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+      import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-analytics.js";
+      
+      // Your web app's Firebase configuration
+      const firebaseConfig = {
+        apiKey: "AIzaSyCERYFst64lYgR07OnEk-aJPbg838R7nYA",
+        authDomain: "pick-my-card-28f2a.firebaseapp.com",
+        projectId: "pick-my-card-28f2a",
+        storageBucket: "pick-my-card-28f2a.firebasestorage.app",
+        messagingSenderId: "181128376981",
+        appId: "1:181128376981:web:f9084ecdf6dddaf82e619c",
+        measurementId: "G-RW8F159L52"
+      };
+
+      // Note: Firebase API keys are designed to be public
+      // Security is handled by Firebase Authentication and domain restrictions
+
+      // Initialize Firebase
+      const app = initializeApp(firebaseConfig);
+      const analytics = getAnalytics(app);
+
+      // Make Firebase services available globally
+      window.firebaseAnalytics = analytics;
+      window.logEvent = logEvent;
+    </script>
+
+    <script src="quiz-page.js?v=dev"></script>
+</body>
+</html>

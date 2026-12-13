@@ -3,5 +3,4 @@
 # 依網址打開頁面。它是登入後的個人資料，_headers 對這個網址設了 noindex，也不放進 sitemap.xml。
 /mappings  /  200
 
-# 選卡問卷（2026-12-12，js/card-quiz.js）：/quiz 回傳首頁，由程式依網址打開問卷。_headers 設 noindex。
-/quiz  /  200
+# 選卡問卷：/quiz 是獨立說明頁 quiz.html（2026-12-13 起，可被搜尋引擎收錄），不再改寫成首頁。

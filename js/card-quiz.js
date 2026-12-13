@@ -972,5 +972,14 @@ function cqBind() {
 
 document.addEventListener('DOMContentLoaded', () => {
     cqBind();
-    if (location.pathname === '/quiz' && cqEl()) openCardQuiz({ fromHistory: true });
+    // /?quiz=start：從 /quiz 獨立說明頁（quiz.html）按「開始做問卷」進來。說明頁已經講過會拿到什麼，
+    // 所以略過說明畫面直接到第一題；先把網址換回 /，關掉問卷時才不會留著 ?quiz=start
+    let fromQuizPage = false;
+    try { fromQuizPage = new URLSearchParams(location.search).get('quiz') === 'start'; } catch (e) { /* ignore */ }
+    if (fromQuizPage && cqEl()) {
+        try { history.replaceState(null, '', '/'); } catch (e) { /* ignore */ }
+        CQ.answers = cqDefaultAnswers(); CQ.result = null; CQ.screen = 'step'; CQ.step = 0;
+        openCardQuiz({ keepScreen: true, from: 'quiz-page' });
+        cqLog('quiz_start', { from: 'quiz-page' });
+    }
 });

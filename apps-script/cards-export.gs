@@ -4432,6 +4432,7 @@ function generateSitemapXml_(merchantPages, promosUpdatedIso, homeUpdatedIso, pr
     { loc: SITE_ORIGIN + '/', lastmod: homeUpdatedIso || today },
     { loc: SITE_ORIGIN + '/landing', lastmod: '2026-08-16' },
     { loc: SITE_ORIGIN + '/faq', lastmod: '2026-08-16' },
+    { loc: SITE_ORIGIN + '/quiz', lastmod: '2026-12-13' },
     { loc: SITE_ORIGIN + '/terms', lastmod: '2026-09-02' },
     { loc: SITE_ORIGIN + '/promos', lastmod: promosUpdatedIso || today }
   ];

@@ -1,0 +1,39 @@
+/* quiz.html（選卡問卷獨立說明頁，2026-12-13）專用。頁首、側選單、麵包屑、main 間距沿用 styles.css＋faq.css，
+   結果示意圖沿用 styles.css 的 .cq-demo。這裡只放本頁自己的區塊。 */
+.quiz-page { max-width: 640px; margin: 0 auto; }
+
+.quiz-hero { padding: 20px 4px 8px; text-align: center; }
+.quiz-hero h1 { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.35; color: #1f2937; }
+.quiz-meta { margin: 8px 0 16px; color: var(--ui-ink-3, #6b7280); font-size: 0.95rem; }
+
+.quiz-start {
+    display: block;
+    max-width: 360px;
+    margin: 0 auto;
+    padding: 13px 16px;
+    border-radius: var(--ui-radius-md, 10px);
+    background: var(--ui-brand, #1e40af);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+.quiz-start:hover { filter: brightness(1.08); }
+
+.quiz-block { margin-top: 28px; }
+.quiz-block h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 700; color: #1f2937; }
+
+.quiz-steps { margin: 0; padding-left: 1.4em; color: #374151; line-height: 1.9; }
+
+.quiz-faq-item { border-bottom: 1px solid var(--ui-line, #e5e7eb); }
+.quiz-faq-item summary { padding: 12px 0; font-weight: 600; color: #1f2937; cursor: pointer; list-style-position: inside; }
+.quiz-faq-item p { margin: 0 0 12px; color: #4b5563; line-height: 1.7; }
+
+.quiz-bottom { margin: 32px 0 8px; text-align: center; }
+.quiz-note { margin: 10px 0 0; color: var(--ui-ink-3, #6b7280); font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+    .quiz-hero { padding: 12px 4px 4px; }
+    .quiz-hero h1 { font-size: 1.3rem; }
+}

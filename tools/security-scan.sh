@@ -24,8 +24,8 @@ fail=0
 warn=0
 
 BASELINE="tools/security-baseline.txt"
-JS_GLOBS=(js/*.js faq.js landing.js promos.js)
-HTML_GLOBS=(index.html faq.html landing.html promos.html merchant/*.html)
+JS_GLOBS=(js/*.js faq.js landing.js promos.js quiz-page.js)
+HTML_GLOBS=(index.html faq.html landing.html promos.html quiz.html merchant/*.html)
 
 # 展開實際存在的檔案（避免 glob 落空）
 JS_FILES=()

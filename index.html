@@ -46,7 +46,7 @@
         } catch (e) {
             // URLSearchParams 不支援時忽略——embed 只是顯示精簡化，非必要流程
         }
-        // /quiz（選卡問卷，2026-12-12）是從 Threads／分享連結直接點進來的：不轉去 landing，問卷蓋在首頁上
+        // 選卡問卷：/quiz 獨立說明頁按「開始」會帶 ?quiz=start 進來（含 start，不轉去 landing），問卷蓋在首頁上
         var pmcFromLanding = location.search.indexOf('start') !== -1 || location.pathname === '/quiz';
         // 轉去 landing 的網址（2026-11-10，修 GA 把 Google 自然搜尋算成 Direct）：
         // 這段跑在 GA 載入之前，首頁從沒送出任何事件；location.replace 後 landing 看到的
@@ -1798,7 +1798,8 @@
 
     <!-- Auth Modal (Login/Register) -->
     <!-- 選卡問卷（2026-12-12，js/card-quiz.js 整個重畫內容）：position:fixed 覆蓋層 z-index 1050，
-         卡片詳情（1100）與登入視窗（1200）疊在它上面。網址 /quiz（_redirects 改寫回首頁、_headers 設 noindex）。 -->
+         卡片詳情（1100）與登入視窗（1200）疊在它上面。開著時網址顯示 /quiz；直接打開 /quiz 是獨立說明頁 quiz.html，
+         它的「開始做問卷」連到 /?quiz=start，由 card-quiz.js 直接打開第一題。 -->
     <div id="card-quiz" class="cq" hidden role="dialog" aria-modal="true" aria-label="選卡問卷"></div>
 
     <div id="auth-modal" class="modal" style="display: none;">
