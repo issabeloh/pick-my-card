@@ -683,7 +683,7 @@ cards.data 的 git 歷史只涵蓋匯出內容——這是備份鏈上唯一的 
 | 程式檔案 | Apps Script 專案內的 `權益監控.gs`（備份：`watchlist-monitor.gs`） |
 | 主函數 | `checkWatchlist`（觸發器叫醒的就是它） |
 | 觸發器 | 時間驅動（Time-driven）→ Week timer，每週自動執行；設定位置：Apps Script 左側鬧鐘圖示「觸發條件」。清單長到一次跑不完時會自動分段接續，見下方「分段執行與自動接續」 |
-| 監控清單 | 試算表分頁 `1-監控清單`，第一列表頭必須是小寫：`card_id / bank / url / watch_type / cards / css_selector / last_snapshot / last_checked / active / fetch_via / keywords / min_diff_chars / check_days`（`cards` 為 2026-07-29、`check_days` 為 2026-07-31 新增，沒有這兩欄也照跑） |
+| 監控清單 | 試算表分頁 `1-監控清單`，第一列表頭必須是小寫：`card_id / bank / url / watch_type / cards / css_selector / last_snapshot / last_checked / active / fetch_via / keywords / min_diff_chars / check_days / section_start / section_end`（`cards` 為 2026-07-29、`check_days` 為 2026-07-31、`section_start`／`section_end` 為 2026-12-13 新增，沒有這些欄也照跑） |
 | 偵測結果 | 自動寫入分頁 `2-變動通知`（不存在會自動建立），並寄 Email 通知 |
 | 通知信箱 | `MONITOR_CONFIG.notifyEmail` 留空 = 寄給試算表登入帳號 |
 
@@ -750,11 +750,41 @@ cards.data 的 git 歷史只涵蓋匯出內容——這是備份鏈上唯一的 
 - `active` 不是 `TRUE`/`FALSE`
 - `check_days` 不是正整數；或填了 `check_days` 但表格沒有 `last_checked` 欄（算不出間隔，設定不會生效）
 - `check_days` 不是正整數／填了 `check_days` 但表格沒有 `last_checked` 欄（設定不會生效）
+- 網址是 `.pdf` 但 `fetch_via` 不是 `jina`
+- 同一網址有好幾列在切段落（`section_start`／`section_end`），其中卻有列沒切（會把整份文件再監控一次）
+- 同一網址＋同一個 `section_start` 出現兩列才算「url 重複」（2026-12-13 起；同網址不同段落是合法的）
 - 沒填 url 的列
 - （可選提醒）多卡頁還沒填 `cards`——不影響監控與通知，只影響解析階段的卡片線索
 - （提醒）表格還沒有 `cards` 欄、或讀不到 Cards Data：不擋，其餘檢查照跑
 
 **輸出是按類型分組的**（`【問題類型】N 列` ＋ 該類型的列號清單），不是一列一條——47 列的清單也不會被視窗長度截掉。表格改完先跑這個，比等下一次監控寄信才發現快。
+
+### 只監控文件裡的一段：`section_start`／`section_end`（2026-12-13 新增）
+
+**用途**：一份 PDF 塞了很多張卡的條款。實例：星展信用卡手冊 112 頁，eco 永續卡的一般消費注意事項在第 58 頁、
+傳說對決在第 18 頁。整份放一列有三個問題：快照只存前 45,000 字（約前 30 多頁，第 58 頁根本進不來）；
+任何一張卡改一個字都寄信；「一般消費排除 1」拿整份去抽，兩張卡的名單會混在一起（傳說對決多一條「歐洲地區實體商店」）。
+
+**填法**：同一個網址填好幾列，一列一張卡：
+
+| 欄 | 填什麼 |
+|---|---|
+| `url` | PDF 網址（同一個網址可以重複） |
+| `fetch_via` | `jina`（PDF 一律；直接抓只拿得到二進位亂碼） |
+| `card_id` | 這段屬於哪張卡的正式 id（例：`dbs-eco`） |
+| `keywords` | `一般消費`（讓監控用逐詞比對、讓「一般消費排除 1」讀這列） |
+| `section_start` | 這段開頭的一句話，照原文抄（空白有沒有都沒關係）。文件裡出現好幾次（如每頁頁首都印卡名）就用 ` >> ` 串：`星展傳說對決聯名卡 >> 基本回饋注意事項`＝先找卡名、再找它後面第一個「基本回饋注意事項」，快照從最後一個錨點開始 |
+| `section_end` | 這段結束的**下一句**（不含它本身），例：下一張卡的名稱。留空＝取到文件結尾（仍受 45,000 字上限） |
+| `check_days` | `30`（整本 PDF 走 Jina 一次十幾萬 token；條款半年才換一次） |
+
+**行為**：
+- 先切段落、再截 45,000 字，所以後半本的段落也取得到
+- 同一輪同一個網址只抓一次，各列共用（失敗也共用，不重試）。⚠️ 只在同一段執行內共用：分段接力把兩列切到不同段時，會各抓一次
+- 找不到開頭／結尾 → 當成抓取失敗：不動 `last_snapshot`、`fail_streak` +1、信裡寫出是哪一句找不到。通常是文件改版換了標題，打開原文找新句子更新那一格
+- 第一次跑完打開該列 `last_snapshot` 看一眼：開頭是不是那張卡的段落、結尾有沒有收在對的地方
+- `fetchDirect_` 認得 PDF（開頭 `%PDF-` 或 Content-Type 含 pdf）會丟錯，所以 `fetch_via` 忘了填時會自動改走 Jina；但會先白抓一次，體檢會提醒
+
+測試：`node tools/test-watchlist-section.js`
 
 ### 日常操作
 
