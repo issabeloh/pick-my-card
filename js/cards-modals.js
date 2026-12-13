@@ -131,6 +131,8 @@ function updateFilterToggleLabel(toolbar) {
     const n = toolbar.querySelectorAll('.tag-filter-chip.active').length;
     btn.textContent = n > 0 ? `篩選 ${n}` : '篩選';
     btn.classList.toggle('active', n > 0);
+    const clear = toolbar.querySelector('.sel-filter-clear');
+    if (clear) clear.hidden = n === 0;
 }
 
 // Shared renderer for card-selection modals (used by both Manage Cards and My Owned Cards).
@@ -178,9 +180,45 @@ function _renderCardSelectionModal(config) {
             });
             tagFilterChips.appendChild(filterToggle);
         }
+        // 「清除篩選」（2026-12-13 站長：一鍵取消所有篩選）：排在「篩選」鈕後面，收合時也看得到；有開著的篩選才出現
+        let filterClear = tagFilterChips.querySelector('.sel-filter-clear');
+        if (!filterClear) {
+            filterClear = document.createElement('button');
+            filterClear.type = 'button';
+            filterClear.className = 'sel-chip sel-filter-clear';
+            filterClear.textContent = '清除篩選';
+            filterToggle.after(filterClear);
+        }
+        filterClear.hidden = true;
+        filterClear.onclick = () => {   // 每次打開視窗重綁，才拿得到這一輪的 selectedTags／foreignOnly
+            tagFilterChips.querySelectorAll('.tag-filter-chip.active').forEach(chip => {
+                chip.classList.remove('active');
+                chip.setAttribute('aria-pressed', 'false');
+            });
+            selectedTags.clear();
+            foreignOnly = false;
+            updateFilterToggleLabel(tagFilterChips);
+            applyFilters();
+        };
         tagFilterChips.classList.add('is-collapsed');
         filterToggle.setAttribute('aria-expanded', 'false');
         filterToggle.textContent = '篩選';
+        // 「外籍人士可辦」（2026-12-12；2026-12-13 站長：放在收合內第一個）：資料來自 Cards Data 的 foreignerEligibility，只分可以／不可以——
+        // 「可辦」「有條件」算可以；「不可辦」「未確認」和沒填的不算。條件只在詳情頁看。整份資料都沒有這欄時不顯示
+        if (cardsData.cards.some(c => c.foreignerEligibility)) {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'tag-filter-chip card-tag tag-default sel-foreign-chip';
+            chip.textContent = '外籍人士可辦';
+            chip.setAttribute('aria-pressed', 'false');
+            chip.addEventListener('click', () => {
+                foreignOnly = chip.classList.toggle('active');
+                chip.setAttribute('aria-pressed', String(foreignOnly));
+                updateFilterToggleLabel(tagFilterChips);
+                applyFilters();
+            });
+            tagFilterChips.appendChild(chip);
+        }
         const sortedTags = CARD_TAG_DEFS.map(def => def.name)
             .filter(tag => allTags.has(tag));
         sortedTags.forEach(tag => {
@@ -200,22 +238,6 @@ function _renderCardSelectionModal(config) {
             });
             tagFilterChips.appendChild(chip);
         });
-        // 「外籍人士可辦」（2026-12-12）：資料來自 Cards Data 的 foreignerEligibility，只分可以／不可以——
-        // 「可辦」「有條件」算可以；「不可辦」「未確認」和沒填的不算。條件只在詳情頁看。整份資料都沒有這欄時不顯示
-        if (cardsData.cards.some(c => c.foreignerEligibility)) {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'tag-filter-chip card-tag tag-default sel-foreign-chip';
-            chip.textContent = '外籍人士可辦';
-            chip.setAttribute('aria-pressed', 'false');
-            chip.addEventListener('click', () => {
-                foreignOnly = chip.classList.toggle('active');
-                chip.setAttribute('aria-pressed', String(foreignOnly));
-                updateFilterToggleLabel(tagFilterChips);
-                applyFilters();
-            });
-            tagFilterChips.appendChild(chip);
-        }
         filterToggle.hidden = !tagFilterChips.querySelector('.tag-filter-chip');
     }
 

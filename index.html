@@ -868,13 +868,13 @@
                     <div class="sel-search">
                         <input type="text" id="search-cards-input" class="search-modal-input" placeholder="搜尋卡片…" aria-label="搜尋卡片">
                     </div>
-                </div>
-                <div class="modal-body">
-                    <!-- 工具列：動作鈕＋篩選標籤，單行橫向滑動、不固定（會跟著捲走） -->
+                    <!-- 工具列：動作鈕＋篩選，跟搜尋框一起固定在頂端（2026-12-13 站長：往下捲篩選還要看得到）；篩選展開時往下換行 -->
                     <div class="sel-tools tag-filter-chips" id="tag-filter-chips">
                         <button type="button" id="apply-owned-cards-btn" class="sel-chip sel-act" title="一鍵套用「我的信用卡」">套用我的信用卡</button>
                         <button type="button" id="toggle-all-cards" class="sel-chip sel-act">全選</button>
                     </div>
+                </div>
+                <div class="modal-body">
                     <div class="cards-selection sel-list" id="cards-selection">
                         <!-- Card rows will be populated by JavaScript -->
                     </div>
@@ -931,11 +931,11 @@
                     <div class="sel-search">
                         <input type="text" id="search-owned-cards-input" class="search-modal-input" placeholder="搜尋卡片…" aria-label="搜尋卡片">
                     </div>
-                </div>
-                <div class="modal-body">
                     <div class="sel-tools tag-filter-chips" id="owned-tag-filter-chips">
                         <button type="button" id="owned-only-selected" class="sel-chip sel-count" aria-pressed="false">已選 0</button>
                     </div>
+                </div>
+                <div class="modal-body">
                     <div class="cards-selection sel-list" id="owned-cards-selection">
                         <!-- Card rows will be populated by JavaScript -->
                     </div>
@@ -1364,7 +1364,7 @@
          用 .data-update-cards 的 display:none 藏起來即可，⚠️ 不要刪元素。 -->
     <div class="data-update-footer">
         <span class="data-update-cards">收錄 <span class="card-count loading">...</span> 張台灣主流信用卡</span>
-        <span id="last-update-date">最後資料更新：<time datetime="2026-11-29">2026/11/29</time></span>
+        <span id="last-update-date">最後資料更新：<time datetime="2026-12-13">2026/12/13</time></span>
     </div>
     </footer>
 

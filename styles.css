@@ -11086,7 +11086,7 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
    選卡 modal（管理我的信用卡／管理加入比較的卡片／管理我的行動支付，2026-11-26 改版）
    站長從選項頁選 A「單欄清單列」。三個視窗共用 .sel-modal：
    - .sel-top（標題＋儲存＋×、搜尋框）固定在 .modal-content 捲動容器頂端；「儲存」有改動才可按
-   - .sel-tools 工具列（動作鈕＋篩選標籤）不固定、手機單行橫向滑動，≥769px 換行
+   - .sel-tools 工具列（動作鈕＋篩選標籤）在 .sel-top 裡跟搜尋框一起固定；篩選展開時往下換行（2026-12-13 站長：手機不要往右滑）
    - .sel-row 每列＝小卡面＋卡名＋圓形勾選，整列是 <label>
    見 docs/project/ui-display.md 第 3 節
    ============================================ */
@@ -11187,6 +11187,9 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
     scrollbar-width: none;
     overscroll-behavior-x: contain;
 }
+/* 展開的篩選往下換行，不再單行往右滑（2026-12-13 站長）；在固定的頂端區裡，太高時自己往下捲，不把清單擠掉 */
+.sel-tools.tag-filter-chips { flex-wrap: wrap; overflow-x: visible; }
+.sel-tools.tag-filter-chips:not(.is-collapsed) { max-height: 40vh; max-height: 40dvh; overflow-y: auto; overscroll-behavior-y: contain; }
 .sel-tools::-webkit-scrollbar { display: none; }
 .sel-chip,
 .sel-tools .tag-filter-chip {
@@ -11251,6 +11254,8 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .sel-chip.sel-filter-toggle[aria-expanded="true"]::after { transform: rotate(180deg); }
 .sel-chip.sel-filter-toggle.active { color: var(--ui-brand-bright); border-color: currentColor; }
 .sel-chip.sel-filter-toggle[hidden] { display: none; }
+.sel-chip.sel-filter-clear { color: var(--ui-ink-2); }
+.sel-chip.sel-filter-clear[hidden] { display: none; }
 
 /* 清單：660px 寬的「管理我的信用卡」自動變兩欄，其餘一欄 */
 .sel-list {

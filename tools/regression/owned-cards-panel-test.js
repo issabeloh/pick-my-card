@@ -255,11 +255,11 @@ if (require.main === module) (async () => {
     const rows = [...m.querySelectorAll('.sel-row')];
     const full = rows.filter(r => { const q = r.getBoundingClientRect(); return q.top >= mr.top && q.bottom <= mr.bottom + 0.5; }).length;
     const tools = m.querySelector('.sel-tools'); const ts = getComputedStyle(tools);
-    return { ratio: mr.height / innerHeight, full, rowH: Math.round(rows[0].getBoundingClientRect().height), oneLine: ts.flexWrap === 'nowrap' && tools.getBoundingClientRect().height < 50,
-      noHScroll: document.documentElement.scrollWidth <= innerWidth && m.scrollWidth <= m.clientWidth, sticky: getComputedStyle(m.querySelector('.sel-top')).position === 'sticky' && getComputedStyle(tools).position !== 'sticky' };
+    return { ratio: mr.height / innerHeight, full, rowH: Math.round(rows[0].getBoundingClientRect().height), oneLine: tools.classList.contains('is-collapsed') && tools.getBoundingClientRect().height < 50,
+      noHScroll: document.documentElement.scrollWidth <= innerWidth && m.scrollWidth <= m.clientWidth, sticky: getComputedStyle(m.querySelector('.sel-top')).position === 'sticky' && !!tools.closest('.sel-top') };
   });
   check('手機：視窗高約 90%、第一個畫面看得到 ≥8 張卡、每列 ≤60px', lay.ratio > 0.85 && lay.ratio <= 0.91 && lay.full >= 8 && lay.rowH <= 60, JSON.stringify(lay));
-  check('手機：篩選標籤一行橫向滑動、不固定；標題列固定；沒有橫向捲軸', lay.oneLine && lay.sticky && lay.noHScroll, JSON.stringify(lay));
+  check('手機：篩選收合時一行、跟標題列一起固定（2026-12-13 站長）；沒有橫向捲軸', lay.oneLine && lay.sticky && lay.noHScroll, JSON.stringify(lay));
   await p.context().close();
 
   console.log('B. 已登入');
