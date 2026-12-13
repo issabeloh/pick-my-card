@@ -436,10 +436,10 @@ function cqRenderIntro() {
                 <div class="cq-demo-card">
                     <div class="cq-demo-head">
                         <span class="cq-demo-img" aria-hidden="true"></span>
-                        <span class="cq-demo-name">推薦的卡</span>
-                        <span class="cq-demo-gain">每月多 NT$ ●●●</span>
+                        <span class="cq-demo-name"><i class="cq-demo-n" aria-hidden="true">1</i>推薦的卡</span>
+                        <span class="cq-demo-gain"><i class="cq-demo-n" aria-hidden="true">2</i>每月多 NT$ ●●●</span>
                     </div>
-                    <div class="cq-demo-rows" aria-hidden="true">
+                    <div class="cq-demo-rows" aria-hidden="true"><i class="cq-demo-n cq-demo-n-rows">3</i>
                         <span>你常去的商家 A<b>●%</b></span>
                         <span>你常去的商家 B<b>●%</b></span>
                     </div>
