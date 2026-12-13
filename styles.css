@@ -2713,9 +2713,41 @@ input[type="number"]:focus {
         display: none;
     }
 
-    #card-promos-section:has(> #card-promos-content > .card-apply-cta:only-child) {
+    #card-promos-section:has(> #card-promos-content > .card-apply-cta:only-child),
+    #card-promos-section:has(> #card-promos-content > .card-apply-cta:first-child + .cd-foreign:last-child) {
         display: none !important;
     }
+}
+
+/* 新戶活動頁籤：申辦列下方的外籍人士說明（2026-12-12，js/results-display.js cdForeignerLine）。
+   狀態只用左邊色條區分，文字本身已寫明能不能辦 */
+.cd-foreign {
+    max-width: 640px;
+    margin-bottom: 16px;
+    padding: 8px 12px;
+    border-left: 3px solid var(--ui-ink-3);
+    background: #f7f7f5;
+    border-radius: 0 8px 8px 0;
+    line-height: 1.5;
+}
+.cd-foreign--yes { border-left-color: #2e9d5b; }
+.cd-foreign--cond { border-left-color: #e0a100; }
+.cd-foreign--no { border-left-color: #c8473d; }
+.cd-foreign-head {
+    font-size: var(--ui-text-14);
+    font-weight: 700;
+    color: var(--ui-ink-1);
+}
+.cd-foreign-note {
+    margin-top: 2px;
+    font-size: var(--ui-text-13);
+    color: var(--ui-ink-2);
+    overflow-wrap: anywhere;
+}
+.cd-foreign-src {
+    margin-top: 4px;
+    font-size: var(--ui-text-12);
+    color: var(--ui-ink-3);
 }
 
 /* Parking benefits in detail page: 地點 / 條件 lines render bold + black;
@@ -4371,6 +4403,7 @@ input[type="number"]:focus {
     }
     #card-promos-content.cd-promos-multi .cd-pm + .cd-pm { margin-top: 0; }
     #card-promos-content.cd-promos-multi > .card-apply-cta { grid-column: 1 / -1; }
+    #card-promos-content.cd-promos-multi > .cd-foreign { grid-column: 1 / -1; }
     #card-promos-content:not(.cd-promos-multi) > .cd-pm { max-width: 640px; }
 }
 
@@ -11202,6 +11235,23 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
     .sel-tools { flex-wrap: wrap; overflow-x: visible; }
 }
 
+/* 篩選標籤預設收合（2026-12-13，js/cards-modals.js _renderCardSelectionModal）：
+   動作鈕常駐，「篩選」鈕後面的標籤收合時整個不顯示；鈕上的小三角朝下＝收合、朝上＝展開 */
+.sel-tools.is-collapsed .tag-filter-chip { display: none; }
+.sel-chip.sel-filter-toggle { color: var(--ui-ink-2); gap: 4px; }
+.sel-chip.sel-filter-toggle::after {
+    content: '';
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid currentColor;
+    transition: transform 0.15s ease;
+}
+.sel-chip.sel-filter-toggle[aria-expanded="true"]::after { transform: rotate(180deg); }
+.sel-chip.sel-filter-toggle.active { color: var(--ui-brand-bright); border-color: currentColor; }
+.sel-chip.sel-filter-toggle[hidden] { display: none; }
+
 /* 清單：660px 寬的「管理我的信用卡」自動變兩欄，其餘一欄 */
 .sel-list {
     display: grid;
@@ -11315,3 +11365,8 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 .announcement-modal-content .modal-body a[href^="http"]:not([href*="pickmycard.app"])::after {
     content: "\00a0↗";
 }
+
+
+/* 管理卡片視窗的「外籍人士可辦」篩選（2026-12-12，js/cards-modals.js）：不是卡片標籤，用中性灰底 */
+.sel-tools .sel-foreign-chip { background: var(--ui-fill); color: var(--ui-ink-2); }
+.sel-tools .sel-foreign-chip.active { background: #eff6ff; color: var(--ui-brand); }

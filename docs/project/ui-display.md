@@ -500,7 +500,7 @@ Grep `titleParts`）：
 - **仍是浮動視窗，不改全螢幕**（站長否決全螢幕：上一層「我的信用卡」是 modal，設定變全螢幕很怪）。手機（≤768px）高度從全站的 75dvh 放寬到 90dvh
 - **頂端固定 `.sel-top`**＝標題列（標題＋「儲存」`.sel-save`＋×）＋搜尋框，`position: sticky` 在 `.modal-content` 捲動容器頂端。**× 就是取消**：不存直接關（三個 modal 的「取消」鈕與 `#cancel-*-btn` 都拿掉了）
 - **「儲存」有改動才可按**：`updateSelectionDirtyState(selectionId)` 數「跟打開當下不同的勾選」，0 → `.sel-save` disabled（灰），≥1 → 藍色可按；有「已選 N」（`.sel-count`）時順便更新數字。比較基準在 `_renderCardSelectionModal` 存成 `cardsSelection._initialSelection`（只算現有資料裡的卡）、行動支付由 `openManagePaymentsModal` 設在 `#payments-selection`。勾選框的 change 會自動更新；**用程式改勾選的地方要自己呼叫它**（兩個「全選」、「套用我的信用卡」），新增這類按鈕時別漏。「已變更 N 張」說明已拿掉（站長 2026-11-26），別加回來；更早的上方儲存鈕（`#save-owned-cards-btn-top`、`#save-cards-btn-quick`）也別加回來。⚠️ 舊的 `#save-cards-btn`／`#save-payments-btn` id 藍底規則已刪，id 保留給 JS
-- **工具列 `.sel-tools`（不固定，會跟著捲走——站長要求篩選不要固定）**：前面是動作鈕 `.sel-chip`，後面是篩選標籤 `.tag-filter-chip`（`<button>`，`aria-pressed`），手機單行橫向滑動（不顯示捲軸），≥769px 換行（滑鼠不好橫向捲）。篩選標籤不再有收合鈕。工具列的動作鈕寫死在 HTML，`_renderCardSelectionModal` 每次只換掉 `.tag-filter-chip`
+- **工具列 `.sel-tools`（不固定，會跟著捲走——站長要求篩選不要固定）**：前面是動作鈕 `.sel-chip`，後面是篩選標籤 `.tag-filter-chip`（`<button>`，`aria-pressed`），手機單行橫向滑動（不顯示捲軸），≥769px 換行（滑鼠不好橫向捲）。篩選標籤預設收合（2026-12-13 站長；之前一度拿掉收合鈕）：動作鈕常駐，後面一顆「篩選」鈕（`.sel-filter-toggle`，JS 建一次、`aria-expanded`），工具列掛 `.is-collapsed` 時標籤不顯示；每次打開視窗回到收合，有開著的標籤時鈕上寫「篩選 N」。工具列的動作鈕寫死在 HTML，`_renderCardSelectionModal` 每次只換掉 `.tag-filter-chip`
   - 管理我的信用卡：**沒有「全選」**（沒有人持有全部的卡），改成「已選 N」`#owned-only-selected`，點了只看勾起來的卡（`aria-pressed`；每次打開回到看全部）
   - 管理加入比較的卡片：「套用我的信用卡」`#apply-owned-cards-btn`（沒持有卡時 disabled）＋「全選／全不選」`#toggle-all-cards`
   - 管理我的行動支付：只有「全選／取消全選」`#toggle-all-payments`，沒有篩選標籤
