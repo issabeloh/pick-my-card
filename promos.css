@@ -3474,6 +3474,26 @@ mark.promos-search-hl {
 }
 .pmc-trust:hover { background: #eceef2; }
 .pmc-trust:focus-visible { outline: 2px solid var(--pmc-blue); outline-offset: 2px; }
+/* ---- 選卡問卷入口（2026-12-13）：完整清單前一行，樣式比照信任列的灰底塊，連到 /quiz ---- */
+.pmc-quiz-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 20px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid #dbe4f3;
+  border-radius: 10px;
+  background: #f5f8fe;
+  color: var(--pmc-ink, #1f2937);
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pmc-quiz-entry:hover { background: #ecf2fd; }
+.pmc-quiz-entry:focus-visible { outline: 2px solid var(--pmc-blue); outline-offset: 2px; }
+.pmc-quiz-entry-text b { margin-right: 4px; }
+.pmc-quiz-entry-more { flex: none; color: var(--pmc-blue-deep); font-weight: 600; white-space: nowrap; }
 .pmc-trust-icon { flex: none; width: 18px; height: 18px; color: var(--pmc-blue-deep); }
 .pmc-trust-line {
   min-width: 0;

@@ -16,7 +16,7 @@
  * 設計（站長 2026-12-12 定）：
  *  - 開始前先講要花多久、會拿到什麼；結果先給看，登入才能存
  *  - 題目不問「最近有想辦新卡嗎」（來填的人就是想看結果／補缺口／檢查自己的卡組合）
- *  - 結果頁只有一個主要動作「用這組卡查一次」，小抄是釘選之後才出現的次要連結
+ *  - 結果頁只有一個主要動作「把這組卡放進比較」（不自動查詢，首頁有回到結果的按鈕），小抄是釘選之後才出現的次要連結
  *  - 推薦的計算完全走現有引擎（findSearchHits → calculateHitResults），不另抄一套回饋規則
  *  - 不寫任何級別（🔒 鐵則 1）：沒持有的分級卡用「剛辦卡的級別」估算，做法是複製一份卡片物件、
  *    改 id（加 __quiz）讓 getCardLevel 讀不到任何已存級別，也就不會碰到用戶的級別快取
@@ -89,7 +89,8 @@ const CQ = {
     saveState: '',       // '' / saving / saved / error
     fromPending: false,
     suggest: [],
-    suggestActive: -1
+    suggestActive: -1,
+    prevCompare: null    // 按「放進比較」前的比較清單，給首頁「還原比較清單」用
 };
 
 function cqEl() { return document.getElementById('card-quiz'); }
@@ -623,8 +624,8 @@ function cqRenderResult() {
     const compareIds = [...new Set(r.heldIds.concat(r.picks.map(p => p.cardId)))];
     const next = r.picks.length > 0 ? `
         <div class="cq-next">
-            <button type="button" class="cq-primary" data-cq="compare">用這組卡查一次</button>
-            <p class="cq-fine">比較清單會換成這 ${compareIds.length} 張，用「${escapeHtml(cqTopMerchantName())}」查一次。之後可以在側欄改回來。</p>
+            <button type="button" class="cq-primary" data-cq="compare">把這 ${compareIds.length} 張卡放進比較</button>
+            <p class="cq-fine">比較清單會換成這 ${compareIds.length} 張（你的卡＋推薦的卡），回首頁自己輸入商家查。首頁會有按鈕回到這個結果，也可以還原原本的比較清單。</p>
             ${anyPinned ? '<button type="button" class="cq-link" data-cq="open-mappings">看我的刷卡小抄 ›</button>' : ''}
         </div>` : '';
     return `<div class="cq-result">${head}${saveBar}${cardsHtml}${next}<button type="button" class="cq-link cq-redo" data-cq="redo">重新填一次</button></div>`;
@@ -806,27 +807,75 @@ async function cqTogglePin(btn) {
     }
     cqRender();
 }
+// 站長 2026-12-13 選 B：只把這組卡放進比較清單，不自動查詢；首頁出現「回到問卷結果」列，
+// 結果留在記憶體（CQ.result），按了就打開問卷停在結果頁。原本的比較清單存在 CQ.prevCompare，可以一鍵還原。
 async function cqCompareNow() {
     const r = CQ.result;
     if (!r) return;
     const ids = [...new Set(r.heldIds.concat(r.picks.map(p => p.cardId)))].filter(id => cqCardById(id));
     if (ids.length === 0) return;
+    if (!CQ.prevCompare) CQ.prevCompare = [...cardsInComparison];
     cardsInComparison = new Set(ids);
     await saveCardsInComparison();
     if (typeof populateCardChips === 'function') populateCardChips();
     cqLog('quiz_compare', { cards: ids.join(',') });
-    const term = cqTopMerchantName();
-    // 要去首頁查詢：把 /quiz 這一格歷史換成 /，不用 history.back（小抄頁開著時 back 會回到 /mappings 又把小抄打開）
+    // 回首頁：把 /quiz 這一格歷史換成 /，不用 history.back（小抄頁開著時 back 會回到 /mappings 又把小抄打開）
     if (typeof MP !== 'undefined' && MP.open && typeof closeMappingsPage === 'function') closeMappingsPage({ fromHistory: true });
     closeCardQuiz({ fromHistory: true });
     CQ.pushed = false;
     try { history.replaceState(null, '', '/'); } catch (e) { /* ignore */ }
+    cqShowReturnBar(ids.length);
     const input = document.getElementById('merchant-input');
-    const btn = document.getElementById('calculate-btn');
-    if (input && btn && term) {
-        input.value = term;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        setTimeout(() => { btn.click(); input.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+    if (input) {
+        input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 300);
+    }
+}
+
+// 首頁「回到問卷結果」列：插在搜尋區最上面，只有按過「放進比較」才出現
+function cqShowReturnBar(n) {
+    let bar = document.getElementById('cq-return-bar');
+    if (!bar) {
+        const section = document.querySelector('.input-section');
+        if (!section) return;
+        bar = document.createElement('div');
+        bar.id = 'cq-return-bar';
+        bar.className = 'cq-return-bar';
+        section.insertBefore(bar, section.firstChild);
+        bar.addEventListener('click', ev => {
+            const t = ev.target.closest('[data-cq-bar]');
+            if (!t) return;
+            if (t.dataset.cqBar === 'back') {
+                if (!CQ.result) { bar.hidden = true; return; }
+                CQ.screen = 'result';
+                cqLog('quiz_return', {});
+                openCardQuiz({ keepScreen: true, from: 'return-bar' });
+            } else if (t.dataset.cqBar === 'restore') {
+                cqRestoreCompare();
+            } else if (t.dataset.cqBar === 'close') {
+                bar.hidden = true;
+            }
+        });
+    }
+    bar.innerHTML = `<span class="cq-return-text">比較清單已換成問卷的 ${escapeHtml(String(n))} 張卡</span>
+        <button type="button" class="cq-return-back" data-cq-bar="back">← 回到問卷結果</button>
+        ${CQ.prevCompare ? '<button type="button" class="cq-return-restore" data-cq-bar="restore">還原比較清單</button>' : ''}
+        <button type="button" class="cq-return-close" data-cq-bar="close" aria-label="關閉提示">×</button>`;
+    bar.hidden = false;
+}
+
+async function cqRestoreCompare() {
+    if (!CQ.prevCompare) return;
+    cardsInComparison = new Set(CQ.prevCompare.filter(id => cqCardById(id)));
+    CQ.prevCompare = null;
+    await saveCardsInComparison();
+    if (typeof populateCardChips === 'function') populateCardChips();
+    cqLog('quiz_compare_restore', {});
+    const bar = document.getElementById('cq-return-bar');
+    if (bar) {
+        bar.innerHTML = `<span class="cq-return-text">已還原原本的比較清單</span>
+            ${CQ.result ? '<button type="button" class="cq-return-back" data-cq-bar="back">← 回到問卷結果</button>' : ''}
+            <button type="button" class="cq-return-close" data-cq-bar="close" aria-label="關閉提示">×</button>`;
     }
 }
 

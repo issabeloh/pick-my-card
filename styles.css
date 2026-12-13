@@ -11506,10 +11506,14 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
 
 .cq-result .cq-title { font-size: 19px; margin-bottom: 0; }
 
-/* 首頁入口：搜尋區信任列下面一行 */
-.cq-entry { margin: 10px 0 0; }
-.cq-entry-btn { padding: 0; border: 0; background: none; color: var(--ui-link); font-size: var(--ui-text-14); font-family: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
-.cq-entry-btn:hover { color: var(--ui-link-hover); text-decoration-thickness: 2px; }
+/* 首頁「回到問卷結果」列（2026-12-13，cqShowReturnBar）：按過「放進比較」才出現在搜尋區最上面 */
+.cq-return-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; padding: 10px 36px 10px 12px; position: relative; border: 1px solid #dbe4f3; border-radius: 10px; background: #f5f8fe; font-size: var(--ui-text-13); color: var(--ui-ink-2); }
+.cq-return-bar[hidden] { display: none; }
+.cq-return-text { flex: 1 1 100%; }
+.cq-return-back, .cq-return-restore { padding: 0; border: 0; background: none; font: inherit; font-size: var(--ui-text-14); cursor: pointer; }
+.cq-return-back { color: var(--ui-link); font-weight: 600; }
+.cq-return-restore { color: var(--ui-ink-3); text-decoration: underline; text-underline-offset: 3px; }
+.cq-return-close { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border: 0; background: none; color: var(--ui-ink-3); font-size: 18px; line-height: 1; cursor: pointer; }
 
 /* 管理卡片視窗的「外籍人士可辦」篩選（2026-12-12，js/cards-modals.js）：不是卡片標籤，用中性灰底 */
 .sel-tools .sel-foreign-chip { background: var(--ui-fill); color: var(--ui-ink-2); }

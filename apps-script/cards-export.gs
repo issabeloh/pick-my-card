@@ -2957,6 +2957,12 @@ function pmcRenderTrust_() {
     '<span class="pmc-trust-more">了解更多 ›</span></a>\n';   // 「｜」分隔線由 promos.css 的 ::before 畫
 }
 
+function pmcRenderQuizEntry_() {
+  return '  <a class="pmc-quiz-entry" href="/quiz">' +
+    '<span class="pmc-quiz-entry-text"><b>不知道該辦哪張？</b>回答 7 題，依你的消費習慣推薦信用卡</span>' +
+    '<span class="pmc-quiz-entry-more">做問卷 ›</span></a>\n';
+}
+
 function pmcApplyLink_(p) {
   const ctaLink = p.cta ? pmcSanitizeUrl_(p.cta.link) : '';
   if (ctaLink) return { href: ctaLink, label: '立即申辦', sponsored: true };
@@ -3703,6 +3709,9 @@ pmcRenderTrust_() +
 // 這兩區固定顯示（站長指定：勾「隱藏我持有的卡片」也不隱藏）。沒資料時是空字串。
 (o.picksHtml || o.luggageHtml ? pmcJumpNav_(!!o.picksHtml, !!o.luggageHtml) : '') +
 (o.picksHtml || '') + (o.luggageHtml || '') +
+// 選卡問卷入口（站長 2026-12-13：/promos 要有問卷入口）：放在完整清單前面，不佔手機首屏（首屏留給獎勵）。
+// /promos 沒有載 card-quiz.js，所以是一般連結到 /quiz（首頁會直接打開問卷）。
+pmcRenderQuizEntry_() +
 // 「新戶活動」標題：完整清單的起點，也是索引列第三個連結的錨點（站長 2026-09-23）
 '  <div class="pmc-section-head pmc-list-head" id="all-promos"><h2>新戶活動</h2></div>\n' +
 // 卡片名稱搜尋框（2026-07-22 站長需求：比照主站搜尋框，讓用戶輸入卡名快速定位
@@ -3933,6 +3942,9 @@ o.mainHtml +
 '    <div class="explore-section">\n' +
 '      <p class="social-media-title">探索更多</p>\n' +
 '      <div class="social-media-links">\n' +
+'        <a href="/quiz" class="social-link quiz" aria-label="選卡問卷">\n' +
+'          <span class="social-text">選卡問卷：推薦適合你的卡 ↗</span>\n' +
+'        </a>\n' +
 '        <a href="/faq" class="social-link faq" aria-label="常見問題">\n' +
 '          <span class="social-text">常見問題 FAQ ↗</span>\n' +
 '        </a>\n' +
