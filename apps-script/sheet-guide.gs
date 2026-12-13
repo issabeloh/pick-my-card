@@ -31,10 +31,12 @@ const GUIDE_NOTES = {
     'watch_type': '填：card＝單卡權益頁、bank＝多卡公告頁\n留空＝程式依 card_id 自動判斷',
     'cards': '選填：多卡頁涵蓋哪幾張卡，填正式 id，逗號分隔\n例：febank-jaccard,febank-giftcard',
     'active': '填：TRUE＝要監控、FALSE＝暫停',
-    'fetch_via': '留空＝直接抓\n抓回來是空殼或缺內容 → 填 jina',
+    'fetch_via': '留空＝直接抓\n抓回來是空殼或缺內容 → 填 jina\nPDF 網址一律填 jina',
     'keywords': '選填：這頁專用的關鍵字，逗號分隔\n公告頁填卡名，例：永豐SPORT卡,幣倍',
     'min_diff_chars': '選填：變動少於幾個字就不通知（預設 30）\n公告標題頁建議填 10',
     'check_days': '選填：最少隔幾天才抓一次\n走 jina 的列建議填 7（省額度）',
+    'section_start': '選填：只盯文件裡的一段，填這段開頭的一句話（照原文抄）\n一份 PDF 有很多張卡時用，同網址可填好幾列各取一段\n出現好幾次就用 >> 串：卡名 >> 基本回饋注意事項\n留空＝整頁',
+    'section_end': '選填：這段結束的下一句（不含它）\n留空＝取到文件結尾\n找不到開頭或結尾會當成抓取失敗、信裡會說',
     'last_snapshot': '程式填的上次內容，不要動',
     'last_checked': '程式填的上次檢查時間，不要動'
   },

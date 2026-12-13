@@ -10,6 +10,7 @@
  *                建議完整表頭：card_id | bank | url | watch_type | cards | css_selector
  *                             | last_snapshot | last_checked | active | fetch_via
  *                             | keywords | min_diff_chars | check_days
+ *                             | section_start | section_end
  *   2-變動通知 —— 不用自己建，腳本會自動建立
  *                （2026-07-31 起多三欄「公開摘要／公開卡片／公開」，給選單
  *                 「發布變動紀錄」用。**舊分頁不用刪**：缺的表頭會由
@@ -40,6 +41,17 @@
  *   本來就不會天天改，靈敏度幾乎沒損失。直接抓的列不花錢，可以不填。
  *   ⚠️ 這是「下限」不是「排程」——實際還要等觸發器跑到。觸發器若是每週，
  *      填 3 跟填 1 沒差別；填 10 則會變成每兩週才抓一次。
+ * section_start / section_end 欄（選填，2026-12-13 新增，留空 = 整頁）：
+ *   只監控文件裡的「一段」。給「一份 PDF 塞了很多張卡」這種來源用（例：星展信用卡手冊 112 頁，
+ *   快照上限 45,000 字只裝得下前 30 多頁，後面的卡根本監控不到；而且任何一張卡改字都會寄信）。
+ *   section_start —— 這段開頭的一句話（照文件原文抄，空白有沒有都沒關係）。
+ *                    文件裡出現好幾次的話，用「 >> 」串起來逐段縮小範圍：
+ *                    例「星展傳說對決聯名卡 >> 基本回饋注意事項」＝先找卡名，再找它後面第一個「基本回饋注意事項」
+ *   section_end   —— 這段結束的下一句（不含它本身）。留空＝取到文件結尾（仍受 45,000 字上限）
+ *   找不到開頭或結尾 → 當成抓取失敗（記 fail_streak、不動 last_snapshot），信裡會說是哪一句找不到。
+ *   同一網址可以填好幾列（各取不同段），同一輪只會抓一次，各列共用（省 Jina 額度）。
+ *   PDF 一律填 fetch_via=jina（直接抓只會拿到二進位亂碼；fetchDirect_ 認得 PDF，會丟錯改走 Jina）。
+ *
  * 卡片欄位語意（2026-07-29 改版；css_selector 仍只是備註欄，程式不會讀）：
  *   card_id    —— **只填 Cards Data 的正式卡片 id**（第二階段解析靠它對資料）。
  *                 多卡頁（公告頁／一般消費頁）**留空**，不要填 febank-basic 這種頁級標籤
@@ -205,6 +217,8 @@ function checkWatchlist() {
   const cKeywords = col('keywords');
   const cMinDiff = col('min_diff_chars');
   const cMinDays = col('check_days');   // 選填新欄，舊表格沒有時是 -1，下面安全降級成「每次都跑」
+  const cSecStart = col('section_start');   // 選填（2026-12-13），沒有這欄＝整頁
+  const cSecEnd = col('section_end');
   if (cUrl < 0 || cSnap < 0) {
     throw new Error('「' + MONITOR_CONFIG.watchlistSheet + '」第一列必須有 url 與 last_snapshot 這兩個表頭（小寫）');
   }
@@ -223,6 +237,9 @@ function checkWatchlist() {
   let stopReason = '';   // ''＝跑完；'clock'＝看錶煞車（要自動接力）；'cap'＝列數節流（留給下次排程）
   let remaining = 0;     // 這一段沒跑到的列數（只用於信件說明）
   let processed = 0;     // 這一段真的抓了幾列（不含 check_days／active=FALSE 跳過的）
+  // 同一輪同一網址只抓一次（2026-12-13）：一份 PDF 拆成好幾列各取一段時，
+  // 不快取就是每列各抓一次整本（112 頁走 Jina 一次就十幾萬 token）。失敗也記下來，第二列不再重試。
+  const fetchCache = {};
 
   for (let i = startIndex; i < data.length; i++) {
     const row = data[i];
@@ -286,7 +303,21 @@ function checkWatchlist() {
 
     let text;
     try {
-      text = fetchPageText_(url, fetchVia).slice(0, MONITOR_CONFIG.snapshotMaxChars);
+      const cacheKey = fetchVia + '|' + url;
+      if (!fetchCache[cacheKey]) {
+        try {
+          fetchCache[cacheKey] = { text: fetchPageText_(url, fetchVia) };
+        } catch (fe) {
+          fetchCache[cacheKey] = { error: fe };
+        }
+      }
+      if (fetchCache[cacheKey].error) throw fetchCache[cacheKey].error;
+      text = fetchCache[cacheKey].text;
+      // 只取其中一段（section_start/section_end）要在截 45,000 字**之前**做，不然後半本的段落永遠截不到
+      const secStart = cSecStart >= 0 ? String(row[cSecStart] || '').trim() : '';
+      const secEnd = cSecEnd >= 0 ? String(row[cSecEnd] || '').trim() : '';
+      if (secStart || secEnd) text = extractSection_(text, secStart, secEnd);
+      text = text.slice(0, MONITOR_CONFIG.snapshotMaxChars);
     } catch (e) {
       // 連續失敗次數（2026-10-08）：偶爾一次是對方網站抖動，連續好幾次才是真的壞了。
       // 記在 fail_streak 欄，信裡分開列，站長才知道哪些要處理、哪些不用理
@@ -677,6 +708,12 @@ function fetchDirect_(url) {
   if (code >= 400) throw new Error('HTTP ' + code);
 
   let html = res.getContentText();
+  // PDF（2026-12-13）：直接抓只會拿到壓縮過的二進位亂碼，而且亂碼又長又不像驗證頁，
+  // 會被當成正常內容存成 last_snapshot、之後每次改版都寄一大片看不懂的差異。
+  // 丟錯 → fetch_via 留空時自動改走 Jina（Jina 會把 PDF 轉成文字）
+  if (isPdfResponse_(res, html)) {
+    throw new Error('這是 PDF 檔，直接抓只會拿到亂碼，該列 fetch_via 請填 jina');
+  }
   html = html
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -702,6 +739,63 @@ function fetchDirect_(url) {
     throw new Error('被網站的防機器人機制擋下，回的是驗證頁（「' + wall + '」）');
   }
   return html;
+}
+
+function isPdfResponse_(res, body) {
+  if (/^\s*%PDF-/.test(String(body || '').slice(0, 20))) return true;
+  try {
+    const h = typeof res.getHeaders === 'function' ? (res.getHeaders() || {}) : {};
+    return /pdf/i.test(String(h['Content-Type'] || h['content-type'] || ''));
+  } catch (e) {
+    return false;
+  }
+}
+
+/************** 只取文件裡的一段（section_start / section_end，2026-12-13） **************/
+// 用途：一份 PDF／一個頁面塞了很多張卡的條款，一列只想盯其中一張卡的那段。
+// 比對時忽略空白：PDF 轉文字常在字與字之間插空白或斷行（「注意事 項」），照原文抄的句子也要對得上。
+// 找不到就丟錯——當成抓取失敗處理（不覆寫 last_snapshot），不要默默退回整份文件：
+// 那會把整本存成基準，下次找到段落時又變成「大量內容消失」。
+function extractSection_(text, startRaw, endRaw) {
+  const src = String(text || '');
+  let from = 0;
+  let startAt = 0;
+  if (startRaw) {
+    const anchors = String(startRaw).split(/\s*>>\s*/).map(function (s) { return s.trim(); })
+      .filter(function (s) { return s; });
+    for (let k = 0; k < anchors.length; k++) {
+      const m = findLoose_(src, anchors[k], from);
+      if (!m) {
+        throw new Error('section_start 找不到「' + anchors[k] + '」' +
+          (k > 0 ? '（在「' + anchors[k - 1] + '」之後）' : '') +
+          '：文件可能改版換了標題，打開原文找新的句子更新 section_start');
+      }
+      startAt = m.index;
+      from = m.index + m.length;
+    }
+  }
+  let endAt = src.length;
+  if (endRaw) {
+    const m = findLoose_(src, endRaw, from);
+    if (!m) {
+      throw new Error('section_end 找不到「' + endRaw + '」（在段落開頭之後）' +
+        '：文件可能改版換了下一段的標題，打開原文找新的句子更新 section_end');
+    }
+    endAt = m.index;
+  }
+  return src.slice(startAt, endAt).trim();
+}
+
+// 在 text 的 from 之後找 needle，needle 與 text 的空白都不算。回傳 { index, length }（原文位置）或 null
+function findLoose_(text, needle, from) {
+  const chars = Array.from(String(needle || '').replace(/\s+/g, ''));
+  if (!chars.length) return null;
+  const re = new RegExp(chars.map(function (c) {
+    return c.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+  }).join('\\s*'), 'g');
+  re.lastIndex = from || 0;
+  const m = re.exec(text);
+  return m ? { index: m.index, length: m[0].length } : null;
 }
 
 /************** 防機器人驗證頁偵測（2026-11-03） **************/
@@ -1493,6 +1587,9 @@ function checkWatchlistConfig() {
   const cBank = col('bank');
   const cMinDays = col('check_days');
   const cChecked = col('last_checked');   // check_days 要靠它算間隔，沒有這欄設定會失效
+  const cVia = col('fetch_via');
+  const cSecStart = col('section_start');
+  const cSecEnd = col('section_end');
 
   // 問題分組收集，最後才排版——同一件事只講一次，訊息按類型聚合（47 列的清單也不會爆版）
   const notes = [];              // 提醒等級，不算問題
@@ -1508,6 +1605,8 @@ function checkWatchlistConfig() {
     badActive: [],
     badCheckDays: [],            // check_days 不是正數
     checkDaysNoLastChecked: [],  // 有 check_days 但表格沒有 last_checked 欄 → 設定無效
+    pdfNotJina: [],              // 網址是 .pdf 但 fetch_via 不是 jina
+    sameUrlNoSection: [],        // 同一網址多列，卻有列沒填 section_start（會整份重複監控）
     noUrl: []
   };
 
@@ -1523,6 +1622,7 @@ function checkWatchlistConfig() {
   }
 
   const seenUrl = {};
+  const seenUrlRows = {};   // 網址 → 出現的列（不分段落），用來抓「同網址多列卻有列沒切段落」
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     const rowNo = i + 1;
@@ -1534,12 +1634,20 @@ function checkWatchlistConfig() {
       g.noUrl.push(rowNo);
       continue;
     }
-    const urlKey = url.toLowerCase();
+    // 同一網址填好幾列、各取不同段（section_start 不同）是合法的（2026-12-13），
+    // 所以重複的判斷鍵是「網址＋段落開頭」；開頭寫法只差空白也算同一段
+    const secStart = cSecStart >= 0 ? String(row[cSecStart] || '').replace(/\s+/g, '') : '';
+    const secEnd = cSecEnd >= 0 ? String(row[cSecEnd] || '').trim() : '';
+    const urlKey = url.toLowerCase() + '|' + secStart;
     if (seenUrl[urlKey]) {
-      g.dupUrl.push({ row: rowNo, first: seenUrl[urlKey], url: url });
+      g.dupUrl.push({ row: rowNo, first: seenUrl[urlKey], url: url + (secStart ? '（section_start 也相同）' : '') });
     } else {
       seenUrl[urlKey] = rowNo;
     }
+    const plainKey = url.toLowerCase();
+    (seenUrlRows[plainKey] = seenUrlRows[plainKey] || []).push({ row: rowNo, hasSection: !!(secStart || secEnd) });
+    const via = cVia >= 0 ? String(row[cVia] || '').trim().toLowerCase() : '';
+    if (/\.pdf(?:[?#]|$)/i.test(url) && via !== 'jina') g.pdfNotJina.push({ row: rowNo, via: via || '留空' });
 
     const cardId = cCard >= 0 ? String(row[cCard] || '').trim() : '';
     const cardsRaw = cCards >= 0 ? splitList_(row[cCards]) : [];
@@ -1583,6 +1691,12 @@ function checkWatchlistConfig() {
     }
   }
 
+  Object.keys(seenUrlRows).forEach(function (k) {
+    const list = seenUrlRows[k];
+    if (list.length < 2 || !list.some(function (x) { return x.hasSection; })) return;
+    list.forEach(function (x) { if (!x.hasSection) g.sameUrlNoSection.push(x.row); });
+  });
+
   const rows = Math.max(0, data.length - 1);
   const blocks = [];
   // 「該修的問題」與「可選提醒」分開算——bankNoCards 不擋監控也不影響通知信，
@@ -1590,7 +1704,7 @@ function checkWatchlistConfig() {
   const total = g.bankKeepsCardId.length + g.unknownCardId.length +
     g.bankNoBank.length + g.badWatchType.length + g.cardNoCardId.length + g.unknownCards.length +
     g.dupUrl.length + g.badActive.length + g.badCheckDays.length +
-    g.checkDaysNoLastChecked.length + g.noUrl.length;
+    g.checkDaysNoLastChecked.length + g.noUrl.length + g.pdfNotJina.length + g.sameUrlNoSection.length;
   const optional = g.bankNoCards.length;
 
   const block = function (title, lines) {
@@ -1619,6 +1733,10 @@ function checkWatchlistConfig() {
     g.badCheckDays.map(function (x) { return '  第 ' + x.row + ' 列：' + x.raw; }));
   block('填了 check_days 但表格沒有 last_checked 欄 → 算不出間隔，這個設定不會生效',
     g.checkDaysNoLastChecked.map(function (r) { return '  第 ' + r + ' 列'; }));
+  block('網址是 PDF 但 fetch_via 不是 jina → 填 jina（直接抓只拿得到亂碼；留空會先白抓一次才改走 jina，direct 則永遠失敗）',
+    g.pdfNotJina.map(function (x) { return '  第 ' + x.row + ' 列：fetch_via=' + x.via; }));
+  block('同一網址有好幾列在切段落（section_start/section_end），這幾列卻沒切 → 會把整份文件再監控一次，補上 section_start 或刪掉',
+    g.sameUrlNoSection.map(function (r) { return '  第 ' + r + ' 列'; }));
   block('沒填 url，這一列不會被監控',
     g.noUrl.map(function (r) { return '  第 ' + r + ' 列'; }));
   // 這一組不擋監控，只影響解析階段的卡片線索，放最後、也不計入問題數
