@@ -716,10 +716,10 @@ function exportToJSON() {
     // ⚠️ 只寫性格、不寫數字——句子裡一旦出現「6%」，它就變成第二份會漂移的回饋率。
     addOptionalField(card, row, headers, 'cardUseCase');
 
-    // foreignerEligibility／foreignerNote（選填，2026-12-12 新增，選卡問卷用）：外籍人士（持居留證）
+    // foreignerEligibility／foreignerNote（選填，2026-12-12 新增，管理卡片篩選、詳情頁與選卡問卷用）：外籍人士（持居留證）
     // 能不能辦。foreignerEligibility 填「可辦／有條件／不可辦／未確認」四選一，foreignerNote 一句話寫條件
     // （要附什麼、要不要保證人、能不能線上辦）。沒填就不輸出；前端沒有這兩欄時不標示外籍資訊。
-    // 初版資料是站長用 Gemini 查各銀行官網整理，未逐張核對。
+    // 初版資料是站長用 Gemini 查各銀行官網整理，2026-12-13 逐家對過官網。
     addOptionalField(card, row, headers, 'foreignerEligibility');
     addOptionalField(card, row, headers, 'foreignerNote');
 
