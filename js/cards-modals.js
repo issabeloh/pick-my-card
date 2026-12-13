@@ -124,17 +124,6 @@ function setupSidebarDrawer() {
     });
 }
 
-// 「篩選」鈕的字：有開著的標籤就寫數量（收合時也看得出正在篩）
-function updateFilterToggleLabel(toolbar) {
-    const btn = toolbar && toolbar.querySelector('.sel-filter-toggle');
-    if (!btn) return;
-    const n = toolbar.querySelectorAll('.tag-filter-chip.active').length;
-    btn.textContent = n > 0 ? `篩選 ${n}` : '篩選';
-    btn.classList.toggle('active', n > 0);
-    const clear = toolbar.querySelector('.sel-filter-clear');
-    if (clear) clear.hidden = n === 0;
-}
-
 // Shared renderer for card-selection modals (used by both Manage Cards and My Owned Cards).
 // Populates tag filter chips, the card rows, search filter, and updates
 // toggle-all button state. Caller is responsible for showing the modal afterwards.
@@ -153,57 +142,14 @@ function _renderCardSelectionModal(config) {
     const isLoggedIn = currentUser !== null;
     const canEdit = isLoggedIn || config.allowGuestEdit === true;
 
-    // Collect all unique tags
-    const allTags = new Set();
-    cardsData.cards.forEach(card => {
-        if (card.tags && Array.isArray(card.tags)) {
-            card.tags.forEach(tag => allTags.add(tag));
-        }
-    });
-
-    // Render tag filter chips（工具列前面的動作鈕是 HTML 寫死的，只換掉標籤）
-    const selectedTags = new Set();
+    // 篩選（2026-12-13 站長：撤掉分類標籤，只留「外籍人士可辦」一個開關，常駐在動作鈕後面）
     let foreignOnly = false;
     if (tagFilterChips) {
-        tagFilterChips.querySelectorAll('.tag-filter-chip').forEach(chip => chip.remove());
+        // 清掉舊版留下的分類標籤、「篩選」收合鈕、「清除篩選」鈕
+        tagFilterChips.querySelectorAll('.tag-filter-chip, .sel-filter-toggle, .sel-filter-clear').forEach(el => el.remove());
+        tagFilterChips.classList.remove('is-collapsed');
         tagFilterChips.scrollLeft = 0;
-        // 篩選標籤預設收合（2026-12-13 站長）：動作鈕（套用我的信用卡／全選／已選 N）常駐，
-        // 標籤收在「篩選」鈕後面，每次打開視窗都回到收合。鈕只建一次（排在動作鈕後、標籤前），狀態讀 DOM
-        let filterToggle = tagFilterChips.querySelector('.sel-filter-toggle');
-        if (!filterToggle) {
-            filterToggle = document.createElement('button');
-            filterToggle.type = 'button';
-            filterToggle.className = 'sel-chip sel-filter-toggle';
-            filterToggle.addEventListener('click', () => {
-                const open = tagFilterChips.classList.toggle('is-collapsed') === false;
-                filterToggle.setAttribute('aria-expanded', String(open));
-            });
-            tagFilterChips.appendChild(filterToggle);
-        }
-        // 「清除篩選」（2026-12-13 站長：一鍵取消所有篩選）：排在「篩選」鈕後面，收合時也看得到；有開著的篩選才出現
-        let filterClear = tagFilterChips.querySelector('.sel-filter-clear');
-        if (!filterClear) {
-            filterClear = document.createElement('button');
-            filterClear.type = 'button';
-            filterClear.className = 'sel-chip sel-filter-clear';
-            filterClear.textContent = '清除篩選';
-            filterToggle.after(filterClear);
-        }
-        filterClear.hidden = true;
-        filterClear.onclick = () => {   // 每次打開視窗重綁，才拿得到這一輪的 selectedTags／foreignOnly
-            tagFilterChips.querySelectorAll('.tag-filter-chip.active').forEach(chip => {
-                chip.classList.remove('active');
-                chip.setAttribute('aria-pressed', 'false');
-            });
-            selectedTags.clear();
-            foreignOnly = false;
-            updateFilterToggleLabel(tagFilterChips);
-            applyFilters();
-        };
-        tagFilterChips.classList.add('is-collapsed');
-        filterToggle.setAttribute('aria-expanded', 'false');
-        filterToggle.textContent = '篩選';
-        // 「外籍人士可辦」（2026-12-12；2026-12-13 站長：放在收合內第一個）：資料來自 Cards Data 的 foreignerEligibility，只分可以／不可以——
+        // 「外籍人士可辦」：資料來自 Cards Data 的 foreignerEligibility，只分可以／不可以——
         // 「可辦」「有條件」算可以；「不可辦」「未確認」和沒填的不算。條件只在詳情頁看。整份資料都沒有這欄時不顯示
         if (cardsData.cards.some(c => c.foreignerEligibility)) {
             const chip = document.createElement('button');
@@ -214,31 +160,10 @@ function _renderCardSelectionModal(config) {
             chip.addEventListener('click', () => {
                 foreignOnly = chip.classList.toggle('active');
                 chip.setAttribute('aria-pressed', String(foreignOnly));
-                updateFilterToggleLabel(tagFilterChips);
                 applyFilters();
             });
             tagFilterChips.appendChild(chip);
         }
-        const sortedTags = CARD_TAG_DEFS.map(def => def.name)
-            .filter(tag => allTags.has(tag));
-        sortedTags.forEach(tag => {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = `tag-filter-chip card-tag ${getTagClass(tag)}`;
-            chip.textContent = tag;
-            chip.dataset.tag = tag;
-            chip.setAttribute('aria-pressed', 'false');
-            chip.addEventListener('click', () => {
-                const on = chip.classList.toggle('active');
-                chip.setAttribute('aria-pressed', String(on));
-                if (on) selectedTags.add(tag);
-                else selectedTags.delete(tag);
-                updateFilterToggleLabel(tagFilterChips);
-                applyFilters();
-            });
-            tagFilterChips.appendChild(chip);
-        });
-        filterToggle.hidden = !tagFilterChips.querySelector('.tag-filter-chip');
     }
 
     // Populate cards selection
@@ -332,14 +257,9 @@ function _renderCardSelectionModal(config) {
             const label = row.querySelector('.card-checkbox-label');
             if (!label) return;
             const matchesSearch = searchTerm === '' || label.textContent.toLowerCase().includes(searchTerm);
-            let matchesTags = true;
-            if (selectedTags.size > 0) {
-                const cardTags = card.tags || [];
-                matchesTags = [...selectedTags].every(t => cardTags.includes(t));
-            }
             const matchesSelected = !onlySelected || checkbox.checked;
             const matchesForeign = !foreignOnly || isForeignerApplicable(card);
-            row.style.display = matchesSearch && matchesTags && matchesSelected && matchesForeign ? '' : 'none';
+            row.style.display = matchesSearch && matchesSelected && matchesForeign ? '' : 'none';
         });
     }
     // Detach previous listener (each open call) to avoid duplicates
