@@ -124,6 +124,15 @@ function setupSidebarDrawer() {
     });
 }
 
+// 「篩選」鈕的字：有開著的標籤就寫數量（收合時也看得出正在篩）
+function updateFilterToggleLabel(toolbar) {
+    const btn = toolbar && toolbar.querySelector('.sel-filter-toggle');
+    if (!btn) return;
+    const n = toolbar.querySelectorAll('.tag-filter-chip.active').length;
+    btn.textContent = n > 0 ? `篩選 ${n}` : '篩選';
+    btn.classList.toggle('active', n > 0);
+}
+
 // Shared renderer for card-selection modals (used by both Manage Cards and My Owned Cards).
 // Populates tag filter chips, the card rows, search filter, and updates
 // toggle-all button state. Caller is responsible for showing the modal afterwards.
@@ -156,6 +165,22 @@ function _renderCardSelectionModal(config) {
     if (tagFilterChips) {
         tagFilterChips.querySelectorAll('.tag-filter-chip').forEach(chip => chip.remove());
         tagFilterChips.scrollLeft = 0;
+        // 篩選標籤預設收合（2026-12-13 站長）：動作鈕（套用我的信用卡／全選／已選 N）常駐，
+        // 標籤收在「篩選」鈕後面，每次打開視窗都回到收合。鈕只建一次（排在動作鈕後、標籤前），狀態讀 DOM
+        let filterToggle = tagFilterChips.querySelector('.sel-filter-toggle');
+        if (!filterToggle) {
+            filterToggle = document.createElement('button');
+            filterToggle.type = 'button';
+            filterToggle.className = 'sel-chip sel-filter-toggle';
+            filterToggle.addEventListener('click', () => {
+                const open = tagFilterChips.classList.toggle('is-collapsed') === false;
+                filterToggle.setAttribute('aria-expanded', String(open));
+            });
+            tagFilterChips.appendChild(filterToggle);
+        }
+        tagFilterChips.classList.add('is-collapsed');
+        filterToggle.setAttribute('aria-expanded', 'false');
+        filterToggle.textContent = '篩選';
         const sortedTags = CARD_TAG_DEFS.map(def => def.name)
             .filter(tag => allTags.has(tag));
         sortedTags.forEach(tag => {
@@ -170,6 +195,7 @@ function _renderCardSelectionModal(config) {
                 chip.setAttribute('aria-pressed', String(on));
                 if (on) selectedTags.add(tag);
                 else selectedTags.delete(tag);
+                updateFilterToggleLabel(tagFilterChips);
                 applyFilters();
             });
             tagFilterChips.appendChild(chip);
@@ -185,10 +211,12 @@ function _renderCardSelectionModal(config) {
             chip.addEventListener('click', () => {
                 foreignOnly = chip.classList.toggle('active');
                 chip.setAttribute('aria-pressed', String(foreignOnly));
+                updateFilterToggleLabel(tagFilterChips);
                 applyFilters();
             });
             tagFilterChips.appendChild(chip);
         }
+        filterToggle.hidden = !tagFilterChips.querySelector('.tag-filter-chip');
     }
 
     // Populate cards selection
