@@ -12,7 +12,7 @@
 //   3. 段落在 45,000 字之後也取得到（先切段落、再截長度）
 //   4. 同一網址好幾列，同一輪只抓一次
 //   5. 直接抓到 PDF → 丟錯；fetch_via 留空時自動改走 Jina
-//   6. 體檢：同網址不同段落不算重複；.pdf 沒填 jina、同網址有列沒切段落要報
+//   6. 體檢：同網址不同段落（含一列整頁＋一列切段落）不算重複；.pdf 沒填 jina 要報
 
 // 刻意不用 'use strict'：sloppy 模式的 eval 才會把受測檔的 function 宣告帶到這一層
 const fs = require('fs');
@@ -144,7 +144,7 @@ ok('不同段落不算重複（第 2、3 列沒進重複名單）', /^\s*第 [23
 ok('段落只差空白算重複（第 4 列＝第 3 列）', /第 4 列 ＝ 第 3 列/.test(dup), true);
 ok('一般網址重複照報（第 7 列＝第 6 列）', /第 7 列 ＝ 第 6 列/.test(dup), true);
 ok('.pdf 沒填 jina 要報（第 4 列）', /第 4 列：fetch_via=留空/.test(blockOf('網址是 PDF')), true);
-ok('同網址有列沒切段落要報（第 5 列）', /第 5 列/.test(blockOf('同一網址有好幾列在切段落')), true);
+ok('一列整頁＋同網址別列切段落不算問題（第 5 列不在重複名單）', /^\s*第 5 列/m.test(dup), false);
 
 console.log(failed ? '\n❌ ' + failed + ' 項未通過' : '\n✅ 全部通過');
 process.exit(failed ? 1 : 0);
