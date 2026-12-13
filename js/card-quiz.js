@@ -130,6 +130,7 @@ function closeCardQuiz(options = {}) {
     if (!el || !CQ.open) return;
     CQ.open = false;
     el.hidden = true;
+    cqRender.lastView = null;   // 下次打開從頂端開始
     enableBodyScroll();
     try { localStorage.removeItem(CQ_PENDING_KEY); } catch (e) { /* ignore */ }
     CQ.fromPending = false;
@@ -396,6 +397,11 @@ async function cqCompute() {
 function cqRender() {
     const el = cqEl();
     if (!el) return;
+    // 同一個畫面重畫（例：結果頁按「加到小抄」）要留在原地；換畫面或換題才回到頂端（2026-12-13 站長）
+    const oldBody = el.querySelector('.cq-body');
+    const view = CQ.screen + ':' + (CQ.screen === 'step' ? CQ.step : '');
+    const keepTop = oldBody && cqRender.lastView === view ? oldBody.scrollTop : 0;
+    cqRender.lastView = view;
     let body = '';
     if (CQ.screen === 'intro') body = cqRenderIntro();
     else if (CQ.screen === 'step') body = cqRenderStep();
@@ -414,7 +420,7 @@ function cqRender() {
         const input = el.querySelector('#cq-merchant-input');
         if (input && !CQ.fromPending) setTimeout(() => input.focus(), 50);
     }
-    el.querySelector('.cq-body').scrollTop = 0;
+    el.querySelector('.cq-body').scrollTop = keepTop;
 }
 
 function cqRenderIntro() {
@@ -423,14 +429,27 @@ function cqRenderIntro() {
     const savedDate = saved && saved.savedAt ? formatQuizDate(saved.savedAt) : '';
     return `
         <div class="cq-intro">
-            <h2 class="cq-title">找出適合你的卡組合</h2>
-            <p class="cq-time">7 題，大約 2 分鐘</p>
-            <ul class="cq-gets">
-                <li><b>推薦辦哪幾張卡</b>，以及為什麼是它</li>
-                <li><b>每月大概多拿多少回饋</b>，跟你現在的卡比</li>
-                <li><b>可以直接加到刷卡小抄的活動</b>，結帳前不用再查</li>
-            </ul>
-            <p class="cq-note">用你常去的商家、刷卡金額和習慣，拿 Pick My Card 的卡片資料算出來。填答不用登入，想存結果再登入。</p>
+            <h2 class="cq-title">依照你的消費習慣，推薦適合的信用卡</h2>
+            <p class="cq-time">7 題・約 2 分鐘・不用登入</p>
+            <div class="cq-demo" aria-label="結果頁示意：推薦哪張卡、每月多拿多少、在你常去的商家回饋多少">
+                <span class="cq-demo-tag">結果長這樣</span>
+                <div class="cq-demo-card">
+                    <div class="cq-demo-head">
+                        <span class="cq-demo-img" aria-hidden="true"></span>
+                        <span class="cq-demo-name">推薦的卡</span>
+                        <span class="cq-demo-gain">每月多 NT$ ●●●</span>
+                    </div>
+                    <div class="cq-demo-rows" aria-hidden="true">
+                        <span>你常去的商家 A<b>●%</b></span>
+                        <span>你常去的商家 B<b>●%</b></span>
+                    </div>
+                </div>
+                <ol class="cq-demo-keys">
+                    <li><b>1</b>推薦辦哪幾張</li>
+                    <li><b>2</b>每月多拿多少</li>
+                    <li><b>3</b>在哪裡回饋多少</li>
+                </ol>
+            </div>
             <button type="button" class="cq-primary" data-cq="start" ${loading ? 'disabled' : ''}>${loading ? '卡片資料載入中…' : '開始'}</button>
             ${saved ? `<button type="button" class="cq-secondary" data-cq="load-saved">看上次的結果${savedDate ? '（' + escapeHtml(savedDate) + '）' : ''}</button>` : ''}
         </div>`;
@@ -529,7 +548,7 @@ function cqRenderStep() {
         </div>`;
 }
 
-function cqWinLine(w) {
+function cqWinLine(w, cardId) {
     const c = w.c;
     const tags = [];
     if (c.basic) tags.push('一般消費回饋');
@@ -537,13 +556,18 @@ function cqWinLine(w) {
     if (c.plan) tags.push('要切到' + c.plan.replace(/^切換/, ''));
     if (c.register) tags.push('要登錄或達標');
     if (c.cap && c.cap > 0) tags.push('消費上限 ' + cqMoney(c.cap) + (c.capShared ? '（這幾個商家共用）' : ''));
-    return `<li><span class="cq-win-m">${escapeHtml(w.merchant)}</span><span class="cq-win-r">${escapeHtml(String(c.rate))}%</span>${tags.length ? `<span class="cq-win-t">${escapeHtml(tags.join('・'))}</span>` : ''}</li>`;
+    // 結果頁「加到小抄」併進同一行（2026-12-13 站長要更緊湊），不再另列一份商家清單
+    const on = cardId && c.item ? cqIsPinned(cardId, c.item) : false;
+    const pin = cardId && !c.basic && c.item
+        ? `<button type="button" class="cq-pin${on ? ' on' : ''}" aria-pressed="${on}" data-cq="pin" data-id="${escapeHtml(cardId)}" data-merchant="${escapeHtml(w.merchant)}">${on ? '✓ 已在小抄' : '＋ 小抄'}</button>`
+        : '';
+    return `<li><span class="cq-win-main"><span class="cq-win-m">${escapeHtml(w.merchant)}</span><span class="cq-win-r">${escapeHtml(String(c.rate))}%</span>${pin}</span>${tags.length ? `<span class="cq-win-t">${escapeHtml(tags.join('・'))}</span>` : ''}</li>`;
 }
 
 // 只拿到一般回饋的商家併成一行（不是推薦這張卡的原因，但算在每月多拿的金額裡）
 function cqBasicLine(wins) {
     if (wins.length === 0) return '';
-    return `<li><span class="cq-win-m">${escapeHtml(wins.map(w => w.merchant).join('、'))}</span><span class="cq-win-r">${escapeHtml(String(wins[0].c.rate))}%</span><span class="cq-win-t">一般消費回饋</span></li>`;
+    return `<li><span class="cq-win-main"><span class="cq-win-m">${escapeHtml(wins.map(w => w.merchant).join('、'))}</span><span class="cq-win-r">${escapeHtml(String(wins[0].c.rate))}%</span></span><span class="cq-win-t">一般消費回饋</span></li>`;
 }
 
 function cqRenderResult() {
@@ -577,7 +601,8 @@ function cqRenderResult() {
         const switchNote = p.plans && p.plans.size > 1 ? `<p class="cq-warn">要依商家切換方案：${escapeHtml([...p.plans].map(x => x.replace(/^切換/, '')).join('、'))}（每天可切一次）</p>` : '';
         const levelWin = p.wins.find(w => w.c.level);
         const levelNote = levelWin ? `<p class="cq-fine">以剛辦卡的「${escapeHtml(levelWin.c.level)}」估算，升級可以更高。</p>` : '';
-        const pinnable = p.wins.filter(w => !w.c.basic && w.c.item);
+        const useCase = String(card.cardUseCase || '').trim();
+        const trust = applyUrl && typeof cdApplyTrustText === 'function' ? cdApplyTrustText(applyUrl, card) : '';
         return `
         <article class="cq-card">
             <div class="cq-card-head">
@@ -588,16 +613,11 @@ function cqRenderResult() {
                     <span class="cq-gain">每月多 ${cqMoney(p.gain)}</span>
                 </div>
             </div>
+            ${useCase ? `<p class="cq-usecase">${escapeHtml(useCase)}</p>` : ''}
             ${f ? `<p class="cq-foreign cq-f-${escapeHtml(f.s)}">${escapeHtml(CQ_FOREIGNER_LABEL[f.s] || '')}${f.note ? '：' + escapeHtml(f.note) : ''}</p>` : ''}
-            <p class="cq-label">為什麼是它</p>
-            <ul class="cq-wins">${p.wins.filter(w => !w.c.basic).map(cqWinLine).join('')}${cqBasicLine(p.wins.filter(w => w.c.basic))}</ul>
+            <ul class="cq-wins" aria-label="在你常去的商家">${p.wins.filter(w => !w.c.basic).map(w => cqWinLine(w, card.id)).join('')}${cqBasicLine(p.wins.filter(w => w.c.basic))}</ul>
             ${switchNote}${levelNote}
-            ${card.cardUseCase ? `<p class="cq-label">卡片特色</p><p class="cq-usecase">${escapeHtml(card.cardUseCase)}</p>` : ''}
-            ${applyUrl ? `<a class="cq-apply" href="${escapeHtml(sanitizeUrl(applyUrl))}" target="_blank" rel="noopener sponsored" data-cq="apply" data-id="${escapeHtml(card.id)}">${escapeHtml(cta.text || '前往申辦')} ↗</a>` : `<button type="button" class="cq-apply" data-cq="detail" data-id="${escapeHtml(card.id)}">看卡片詳情 ›</button>`}
-            ${pinnable.length > 0 ? `<p class="cq-label">加到刷卡小抄</p><ul class="cq-pins">${pinnable.map(w => {
-                const on = cqIsPinned(card.id, w.c.item);
-                return `<li><span>${escapeHtml(w.c.item)}・${escapeHtml(String(w.c.rate))}%</span><button type="button" class="cq-pin${on ? ' on' : ''}" aria-pressed="${on}" data-cq="pin" data-id="${escapeHtml(card.id)}" data-merchant="${escapeHtml(w.merchant)}">${on ? '已加到小抄' : '加到小抄'}</button></li>`;
-            }).join('')}</ul>` : ''}
+            ${applyUrl ? `<a class="cq-apply" href="${escapeHtml(sanitizeUrl(applyUrl))}" target="_blank" rel="noopener sponsored" data-cq="apply" data-id="${escapeHtml(card.id)}">${escapeHtml(cta.text || '前往申辦')} ↗</a>${trust ? `<p class="cq-apply-trust">${escapeHtml(trust)}</p>` : ''}` : `<button type="button" class="cq-apply" data-cq="detail" data-id="${escapeHtml(card.id)}">看卡片詳情 ›</button>`}
         </article>`;
     }).join('');
     const compareIds = [...new Set(r.heldIds.concat(r.picks.map(p => p.cardId)))];

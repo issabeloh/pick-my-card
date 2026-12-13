@@ -758,13 +758,13 @@ Grep `titleParts`）：
 ## 14. 選卡問卷（2026-12-12，`js/card-quiz.js`）
 
 - **入口**：搜尋區信任列下面一行文字鈕「不知道該辦哪張卡？2 分鐘問卷幫你挑 ›」（`[data-open-quiz]`）；網址 `/quiz`（`_redirects` 改寫回首頁、`_headers` noindex；index.html 開頭的 landing 轉址判斷對 `/quiz` 放行）。覆蓋層 `#card-quiz` z-index 1050，卡片詳情 1100、登入 1200 疊在上面。
-- **流程**：說明（題數、時間、會拿到什麼）→ 7 題（常去商家、月刷金額、行動支付、持有的卡、切換方案接受度、登錄／任務接受度、本國／外籍）→ 結果。持有卡與行動支付可一鍵帶入（`myOwnedCards`／`userSelectedPayments`）。
+- **流程**：說明（標題「依照你的消費習慣，推薦適合的信用卡」＋一張結果示意卡 `.cq-demo`，2026-12-13 站長：不要一堆字）→ 7 題（常去商家、月刷金額、行動支付、持有的卡、切換方案接受度、登錄／任務接受度、本國／外籍）→ 結果。持有卡與行動支付可一鍵帶入（`myOwnedCards`／`userSelectedPayments`）。
 - **計算**：完全走現有引擎（`findSearchHits` → `calculateHitResults`），問卷只決定「算哪些項目」與「怎麼挑」：
   - 商家只算「就是這個商家」的項目（`cqFilterHits`：排除日本限定、限綁某支付、夾在別的字中間的命中）；行動支付只算支付本身的項目（`cqPaymentHits`），海外消費不套行動支付
   - 沒持有的分級卡用剛辦卡的級別（`CQ_NEWCOMER_LEVEL`），做法是複製卡片物件改 id，**不寫、不讀用戶級別快取**（鐵則 1）
   - 排除慶生月／童樂匯方案、單筆門檻 > NT$2,000 的活動；「不想登錄」排除需登錄／任務的活動；「不想切／每月切」每張卡只選一個方案
   - 同一活動被多個商家用到時共用消費上限（按比例縮）；挑卡是貪婪法，最多 3 張、每月多不到 NT$30 不推
-- **結果頁**：每張卡＝每月多多少、為什麼（商家・回饋率・支付・方案・登錄・上限）、卡片特色（cardUseCase）、申辦鈕（cardApplyCtas）、可一鍵加到刷卡小抄的活動。主要動作只有一個「用這組卡查一次」（比較清單換成持有＋推薦、帶第一個商家查一次）；「看我的刷卡小抄 ›」在釘選過才出現。
+- **結果頁**（2026-12-13 改緊湊）：每張卡＝卡名＋每月多多少、卡片特色（cardUseCase，卡名下方引言樣式，沒填就不出現）、商家・回饋率（「＋ 小抄」鈕併在同一行）、申辦鈕（cardApplyCtas）＋下方去向文字（`cdApplyTrustText`，與詳情頁申辦列同一套）。按「加到小抄」重畫時保留捲動位置（`cqRender.lastView`）。主要動作只有一個「用這組卡查一次」（比較清單換成持有＋推薦、帶第一個商家查一次）；「看我的刷卡小抄 ›」在釘選過才出現。
 - **存結果**：要登入，`users/{uid}.cardQuiz = { v, savedAt, answers, recommended }`（不存金額，下次用最新資料重算；商家只在勾「記住」時存）。訪客按「登入存結果」→ 答案暫存 `localStorage.cardQuizPending`（30 分鐘）→ 登入後 `cqOnAuthChanged` 帶回結果頁，**用戶自己按存**（不自動存，共用裝置考量）；登出時清掉暫存。firestore.rules 白名單已加 `cardQuiz`（要貼到 Firebase console 才生效）。
 - **GA 事件**：quiz_open、quiz_start、quiz_complete、quiz_apply_click、quiz_pin、quiz_compare、quiz_login_click、quiz_save。
 
