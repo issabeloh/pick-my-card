@@ -68,7 +68,7 @@
  *   1. 在「1-監控清單」填入要監控的網址（active 填 TRUE）
  *   2. 手動執行一次 checkWatchlist（第一次只存基準快照，不會通知）
  *   3. 設定時間驅動觸發器：函數選 checkWatchlist、事件來源選 Time-driven
- *   4. 表格改完可用選單「🤖 權益自動化 → 體檢填法：1-監控清單」機械檢查有沒有填錯
+ *   4. 表格改完可用選單「🤖 權益自動化 → 其他工具 → 檢查監控清單有沒有填錯」機械檢查有沒有填錯
  */
 
 /************** 設定區（可自行調整） **************/
@@ -1566,7 +1566,7 @@ function sendDigest_(alerts, errors, rebaselined, skipped, resume) {
 
 /************** 選單：檢查監控清單（2026-07-29 新增） **************/
 // 一鍵機械檢查表格填法，只讀不寫——不碰 last_snapshot、不寫任何分頁，結果直接跳視窗。
-// 掛在 benefits-parser.gs 的 buildAutomationMenu_（選單「體檢填法：1-監控清單」）。
+// 掛在 benefits-parser.gs 的 buildAutomationMenu_（選單「其他工具 → 檢查監控清單有沒有填錯」）。
 function checkWatchlistConfig() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(MONITOR_CONFIG.watchlistSheet);
@@ -1589,7 +1589,6 @@ function checkWatchlistConfig() {
   const cChecked = col('last_checked');   // check_days 要靠它算間隔，沒有這欄設定會失效
   const cVia = col('fetch_via');
   const cSecStart = col('section_start');
-  const cSecEnd = col('section_end');
 
   // 問題分組收集，最後才排版——同一件事只講一次，訊息按類型聚合（47 列的清單也不會爆版）
   const notes = [];              // 提醒等級，不算問題
@@ -1606,7 +1605,6 @@ function checkWatchlistConfig() {
     badCheckDays: [],            // check_days 不是正數
     checkDaysNoLastChecked: [],  // 有 check_days 但表格沒有 last_checked 欄 → 設定無效
     pdfNotJina: [],              // 網址是 .pdf 但 fetch_via 不是 jina
-    sameUrlNoSection: [],        // 同一網址多列，卻有列沒填 section_start（會整份重複監控）
     noUrl: []
   };
 
@@ -1622,7 +1620,6 @@ function checkWatchlistConfig() {
   }
 
   const seenUrl = {};
-  const seenUrlRows = {};   // 網址 → 出現的列（不分段落），用來抓「同網址多列卻有列沒切段落」
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     const rowNo = i + 1;
@@ -1637,15 +1634,13 @@ function checkWatchlistConfig() {
     // 同一網址填好幾列、各取不同段（section_start 不同）是合法的（2026-12-13），
     // 所以重複的判斷鍵是「網址＋段落開頭」；開頭寫法只差空白也算同一段
     const secStart = cSecStart >= 0 ? String(row[cSecStart] || '').replace(/\s+/g, '') : '';
-    const secEnd = cSecEnd >= 0 ? String(row[cSecEnd] || '').trim() : '';
+    // 一列盯整頁、另一列只盯同頁的一段（卡片頁＋同頁的一般消費定義）是合法用法，不另外提醒
     const urlKey = url.toLowerCase() + '|' + secStart;
     if (seenUrl[urlKey]) {
       g.dupUrl.push({ row: rowNo, first: seenUrl[urlKey], url: url + (secStart ? '（section_start 也相同）' : '') });
     } else {
       seenUrl[urlKey] = rowNo;
     }
-    const plainKey = url.toLowerCase();
-    (seenUrlRows[plainKey] = seenUrlRows[plainKey] || []).push({ row: rowNo, hasSection: !!(secStart || secEnd) });
     const via = cVia >= 0 ? String(row[cVia] || '').trim().toLowerCase() : '';
     if (/\.pdf(?:[?#]|$)/i.test(url) && via !== 'jina') g.pdfNotJina.push({ row: rowNo, via: via || '留空' });
 
@@ -1691,12 +1686,6 @@ function checkWatchlistConfig() {
     }
   }
 
-  Object.keys(seenUrlRows).forEach(function (k) {
-    const list = seenUrlRows[k];
-    if (list.length < 2 || !list.some(function (x) { return x.hasSection; })) return;
-    list.forEach(function (x) { if (!x.hasSection) g.sameUrlNoSection.push(x.row); });
-  });
-
   const rows = Math.max(0, data.length - 1);
   const blocks = [];
   // 「該修的問題」與「可選提醒」分開算——bankNoCards 不擋監控也不影響通知信，
@@ -1704,7 +1693,7 @@ function checkWatchlistConfig() {
   const total = g.bankKeepsCardId.length + g.unknownCardId.length +
     g.bankNoBank.length + g.badWatchType.length + g.cardNoCardId.length + g.unknownCards.length +
     g.dupUrl.length + g.badActive.length + g.badCheckDays.length +
-    g.checkDaysNoLastChecked.length + g.noUrl.length + g.pdfNotJina.length + g.sameUrlNoSection.length;
+    g.checkDaysNoLastChecked.length + g.noUrl.length + g.pdfNotJina.length;
   const optional = g.bankNoCards.length;
 
   const block = function (title, lines) {
@@ -1735,8 +1724,6 @@ function checkWatchlistConfig() {
     g.checkDaysNoLastChecked.map(function (r) { return '  第 ' + r + ' 列'; }));
   block('網址是 PDF 但 fetch_via 不是 jina → 填 jina（直接抓只拿得到亂碼；留空會先白抓一次才改走 jina，direct 則永遠失敗）',
     g.pdfNotJina.map(function (x) { return '  第 ' + x.row + ' 列：fetch_via=' + x.via; }));
-  block('同一網址有好幾列在切段落（section_start/section_end），這幾列卻沒切 → 會把整份文件再監控一次，補上 section_start 或刪掉',
-    g.sameUrlNoSection.map(function (r) { return '  第 ' + r + ' 列'; }));
   block('沒填 url，這一列不會被監控',
     g.noUrl.map(function (r) { return '  第 ' + r + ' 列'; }));
   // 這一組不擋監控，只影響解析階段的卡片線索，放最後、也不計入問題數
