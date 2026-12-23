@@ -306,7 +306,11 @@ async function main() {
   // 透明底主要版本（舊引用相容＋高解析用途）
   write(path.join(IMG_DIR, 'icon-pickmycard.png'), await rasterize(page, markSVG('primary', { square: true, pad: 4 }), 512));
   // App 圖示：apple-touch／maskable 用滿版方形（系統自己裁），manifest any 用圓角方塊
-  write(path.join(IMG_DIR, 'icon-pickmycard-ios.png'), await rasterize(page, appIconSVG(), 512, 512, { opaque: true }));
+  const iosIcon = await rasterize(page, appIconSVG(), 512, 512, { opaque: true });
+  write(path.join(IMG_DIR, 'icon-pickmycard-ios.png'), iosIcon);
+  // 根目錄同一張：Safari／iOS 沒讀到 <link rel="apple-touch-icon"> 時（例如還沒載完頁面就加入主畫面或 Favorites）
+  // 會直接要 /apple-touch-icon.png；沒有這個檔，Pages 會回首頁 HTML，圖示就變成系統自己截的縮圖
+  write(path.join(ROOT, 'apple-touch-icon.png'), iosIcon);
   write(path.join(IMG_DIR, 'icon-192.png'), await rasterize(page, appIconSVG({ radius: 0.225 }), 192));
   write(path.join(IMG_DIR, 'icon-512.png'), await rasterize(page, appIconSVG({ radius: 0.225 }), 512));
 
