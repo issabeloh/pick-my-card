@@ -298,6 +298,8 @@
                 <nav class="header-page-links" aria-label="站內頁面">
                     <a href="/promos" target="_blank" rel="noopener noreferrer" class="header-nav-link header-nav-link--sparkle">新戶活動</a>
                     <a href="/faq" target="_blank" rel="noopener noreferrer" class="header-nav-link">常見問題</a>
+                    <!-- 重看網站使用導覽的桌機入口（2026-12-23）：手機版在側選單 .sidebar-page-links -->
+                    <button type="button" class="header-nav-link header-nav-btn" data-onboard-replay>使用導覽</button>
                 </nav>
                 <!-- 手機（≤768px）的「新戶活動」入口：桌機用上面的 .header-page-links 純文字
                      導覽，手機那條被隱藏，等於手機從 header 進不去 /promos。這顆 pill 只在
@@ -464,7 +466,7 @@
                             <span class="sidebar-faq-card-arrow" aria-hidden="true">→</span>
                         </a>
                         <!-- 重看網站使用導覽（2026-12-23）：手動重跑「首次引導」四步導覽，邏輯在 js/home-ui.js replayOnboardTour() -->
-                        <button type="button" class="sidebar-faq-card sidebar-tour-replay" id="replay-onboard-btn">
+                        <button type="button" class="sidebar-faq-card sidebar-tour-replay" id="replay-onboard-btn" data-onboard-replay>
                             <span class="sidebar-faq-card-emoji" aria-hidden="true">🧭</span>
                             <span class="sidebar-faq-card-text"><strong>重看網站使用導覽</strong><small>四步帶你算一次回饋</small></span>
                             <span class="sidebar-faq-card-arrow" aria-hidden="true">→</span>

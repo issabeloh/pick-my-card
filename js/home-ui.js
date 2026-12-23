@@ -995,6 +995,10 @@ function beginOnboardTour() {
     };
     onboardTour.raf = requestAnimationFrame(follow);
 }
+function setOnboardGearHint(on) {
+    const gear = document.getElementById('manage-cards-btn');
+    if (gear) gear.classList.toggle('tour-gear-hint', !!on);
+}
 function onboardTourKeydown(e) {
     if (e.key === 'Escape') endOnboardTour('skip');
 }
@@ -1013,6 +1017,8 @@ function showOnboardStep(index, dir) {
     tour.target = el;
     tour.lastBox = '';
     window.pmcOnboardCalc = step.id === 'calc';
+    // 第 4 步打亮的是側欄選卡區時（桌機），齒輪鈕跟著閃深藍，提示「篩選持有的卡」要按它（2026-12-23 站長要求）
+    setOnboardGearHint(step.id === 'cards' && el && el.id === 'supported-cards');
 
     // 說明框內容一律用 createElement／textContent 組（沒有 innerHTML）
     const panel = tour.panel;
@@ -1207,6 +1213,7 @@ function endOnboardTour(reason) {
     tour.panel.remove();
     onboardTour = null;
     window.pmcOnboardCalc = false;
+    setOnboardGearHint(false);
     markOnboardDone();
     // 導覽期間藏起來的 Search Hint（範例商家帶出來的）直接清掉，不要在導覽結束那一刻突然冒出來
     if (typeof clearSearchHints === 'function') clearSearchHints();
@@ -1224,8 +1231,8 @@ function replayOnboardTour() {
     startOnboardTourWhenReady();
 }
 function bindOnboardReplayButton() {
-    const btn = document.getElementById('replay-onboard-btn');
-    if (btn) btn.addEventListener('click', replayOnboardTour);
+    // 兩個入口：手機側選單的卡片（#replay-onboard-btn）、桌機 header 的「使用導覽」
+    document.querySelectorAll('[data-onboard-replay]').forEach(btn => btn.addEventListener('click', replayOnboardTour));
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', startOnboardTourWhenReady);

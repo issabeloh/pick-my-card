@@ -286,6 +286,17 @@ header {
     color: #ffffff;
 }
 
+/* header 的「使用導覽」是 <button>（2026-12-23）：抹掉按鈕預設樣式，外觀跟兩個連結一樣 */
+.header-nav-btn {
+    background: none;
+    border-top: 0;
+    border-left: 0;
+    border-right: 0;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+}
+
 /* 2026-07-17 站長回饋：紅點退場，改用更輕巧、週期性的小煙花吸睛（純 CSS，
    box-shadow 清單模擬多顆粒子，不額外加 DOM 節點）。class 隨改名
    --dot → --sparkle。手機抽屜「新戶活動一覽」卡（.sidebar-promos-banner，
@@ -8921,6 +8932,32 @@ html.pmc-onboard #search-hints-container {
     .tour-hole,
     .tour-panel {
         transition: none;
+    }
+}
+
+/* 首次引導第 4 步：側欄齒輪鈕（#manage-cards-btn）閃深藍提示可以按（2026-12-23）。
+   顏色跟說明框「開始使用」.tour-next 同一個 #1e40af；JS 只在打亮選卡區時加 .tour-gear-hint，導覽結束拿掉 */
+.manage-cards-btn.tour-gear-hint {
+    color: #1e40af;
+    border-radius: 50%;
+    animation: tour-gear-hint 1.6s ease-in-out infinite;
+}
+.manage-cards-btn.tour-gear-hint svg {
+    animation: tour-gear-spin 1.6s ease-in-out infinite;
+}
+@keyframes tour-gear-hint {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(30, 64, 175, 0.45); }
+    50% { box-shadow: 0 0 0 7px rgba(30, 64, 175, 0); }
+}
+@keyframes tour-gear-spin {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(90deg) scale(1.2); }
+    100% { transform: rotate(180deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .manage-cards-btn.tour-gear-hint,
+    .manage-cards-btn.tour-gear-hint svg {
+        animation: none;
     }
 }
 
