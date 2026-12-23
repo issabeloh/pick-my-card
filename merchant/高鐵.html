@@ -70,7 +70,9 @@
         // PMC_AB_TOOL_SHARE＝分到 B 的比例。測試結束改成 0（全部去 landing）或 1（取消強制轉址）就是定案。
         // ?ab=A／?ab=B：站長看預覽用，強制指定分組並記 pmc_ab_forced，這種情況不送 ab_assigned（不汙染數字）。
         // GA 事件在別處送：A 由 landing.html、B 由下方 Firebase module script（都讀這裡存的分組）。
-        var PMC_AB_TOOL_SHARE = 0.5;
+        // 2026-12-23 定案改 1（取消強制轉址）：11/16–12/14 首訪 30 分鐘內算過回饋 A 17.5%（33/189）、B 29.2%（54/185），
+        // 差 +11.7 個百分點（95% 信賴區間 +3.2～+20.2）；事先定的規則是 B 贏或平手都改 1。判讀紀錄在 pmc-vault。
+        var PMC_AB_TOOL_SHARE = 1;
         function pmcShowOnboardIfNeeded() {
             // 首次引導只給 B 組、還沒算過也沒關掉的人；商家頁與 embed 不出
             if (localStorage.getItem('pmc_ab_landing') !== 'B' || localStorage.getItem('pmc_onboard_done') === '1') return;
@@ -265,7 +267,7 @@
 .mc-body ul,.mc-body ol{margin:0 0 10px;padding-left:1.4em;}
 .mc-body a{color:#1d4ed8;}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"高鐵訂票刷哪張信用卡回饋最高？2026 比較 - Pick My Card","description":"高鐵訂票、T-EX 行動購票刷哪張信用卡回饋最高？即時試算你的信用卡中，在高鐵消費的回饋率、消費上限、達成條件與活動期間，資料持續更新。","url":"https://pickmycard.app/merchant/%E9%AB%98%E9%90%B5","inLanguage":"zh-TW","isPartOf":{"@id":"https://pickmycard.app/#website"},"mainEntity":{"@type":"ItemList","name":"高鐵 信用卡回饋比較","itemListElement":[{"@type":"ListItem","position":1,"name":"玉山 UniCard"},{"@type":"ListItem","position":2,"name":"台新街口卡(豬富卡)"},{"@type":"ListItem","position":3,"name":"國泰 CUBE 卡"},{"@type":"ListItem","position":4,"name":"台新 Richart 卡"},{"@type":"ListItem","position":5,"name":"玉山 Ubear 卡"}]},"dateModified":"2026-12-22"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"高鐵訂票刷哪張信用卡回饋最高？2026 比較 - Pick My Card","description":"高鐵訂票、T-EX 行動購票刷哪張信用卡回饋最高？即時試算你的信用卡中，在高鐵消費的回饋率、消費上限、達成條件與活動期間，資料持續更新。","url":"https://pickmycard.app/merchant/%E9%AB%98%E9%90%B5","inLanguage":"zh-TW","isPartOf":{"@id":"https://pickmycard.app/#website"},"mainEntity":{"@type":"ItemList","name":"高鐵 信用卡回饋比較","itemListElement":[{"@type":"ListItem","position":1,"name":"玉山 UniCard"},{"@type":"ListItem","position":2,"name":"台新街口卡(豬富卡)"},{"@type":"ListItem","position":3,"name":"國泰 CUBE 卡"},{"@type":"ListItem","position":4,"name":"台新 Richart 卡"},{"@type":"ListItem","position":5,"name":"玉山 Ubear 卡"}]},"dateModified":"2026-12-23"}</script>
 </head>
 <body>
     <div class="container">
@@ -461,6 +463,12 @@
                             <span class="sidebar-faq-card-text"><strong>常見問題 FAQ</strong><small>使用教學・功能說明</small></span>
                             <span class="sidebar-faq-card-arrow" aria-hidden="true">→</span>
                         </a>
+                        <!-- 重看網站使用導覽（2026-12-23）：手動重跑「首次引導」四步導覽，邏輯在 js/home-ui.js replayOnboardTour() -->
+                        <button type="button" class="sidebar-faq-card sidebar-tour-replay" id="replay-onboard-btn">
+                            <span class="sidebar-faq-card-emoji" aria-hidden="true">🧭</span>
+                            <span class="sidebar-faq-card-text"><strong>重看網站使用導覽</strong><small>四步帶你算一次回饋</small></span>
+                            <span class="sidebar-faq-card-arrow" aria-hidden="true">→</span>
+                        </button>
                     </nav>
                 </div>
             </aside>
@@ -1386,7 +1394,7 @@
          用 .data-update-cards 的 display:none 藏起來即可，⚠️ 不要刪元素。 -->
     <div class="data-update-footer">
         <span class="data-update-cards">收錄 <span class="card-count loading">...</span> 張台灣主流信用卡</span>
-        <span id="last-update-date">最後資料更新：<time datetime="2026-12-22">2026/12/22</time></span>
+        <span id="last-update-date">最後資料更新：<time datetime="2026-12-23">2026/12/23</time></span>
     </div>
     </footer>
 

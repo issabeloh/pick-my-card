@@ -9,7 +9,7 @@
  *  - 亮點詳情 modal              → "findSpotlightCardActivities" / "openSpotlightModal"
  *  - 計算鈕提醒 calc-nudge       → "nudgeCalculateBtn" / "nudgeIfCalcConditionsChanged"
  *  - 商家亮點比較                → "compareSpotlightMerchant"
- *  - 首次引導（分流 B 組的逐步導覽） → "ONBOARD_STEPS" / "beginOnboardTour" / "首次引導"
+ *  - 首次引導（分流 B 組的逐步導覽；側欄「重看網站使用導覽」可手動重跑） → "ONBOARD_STEPS" / "beginOnboardTour" / "replayOnboardTour" / "首次引導"
  *  - 錯誤訊息                    → "showErrorMessage"
  *  - 主要 DOM 元素參照           → "merchantInput" / "calculateBtn"
  *  - 公告列＋公告 modal          → "initializeAnnouncements" / "setupAnnouncementBar" / "displayAnnouncement"
@@ -1212,8 +1212,28 @@ function endOnboardTour(reason) {
     if (typeof clearSearchHints === 'function') clearSearchHints();
     document.documentElement.classList.remove('pmc-onboard');
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startOnboardTourWhenReady);
-else startOnboardTourWhenReady();
+// 重看網站使用導覽（2026-12-23）：側欄按鈕手動重跑同一套四步導覽，誰都可以按（不限分組、商家頁也可以）。
+// 先收掉手機側欄抽屜、切回查詢回饋畫面，再加上 html.pmc-onboard 交給 startOnboardTourWhenReady() 照常跑。
+// 這次按「計算回饋」的 surface 一樣是 onboard_example；結束時 markOnboardDone() 照常記，不影響之後的自動判斷。
+function replayOnboardTour() {
+    if (onboardTour) return;
+    if (typeof window.closeSidebarDrawer === 'function') window.closeSidebarDrawer();
+    if (typeof closeMappingsPage === 'function') closeMappingsPage();
+    document.documentElement.classList.add('pmc-onboard');
+    logOnboardEvent('onboard_replay');
+    startOnboardTourWhenReady();
+}
+function bindOnboardReplayButton() {
+    const btn = document.getElementById('replay-onboard-btn');
+    if (btn) btn.addEventListener('click', replayOnboardTour);
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startOnboardTourWhenReady);
+    document.addEventListener('DOMContentLoaded', bindOnboardReplayButton);
+} else {
+    startOnboardTourWhenReady();
+    bindOnboardReplayButton();
+}
 
 // Show error message to user
 function showErrorMessage(message) {

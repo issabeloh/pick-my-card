@@ -8173,6 +8173,14 @@ mark.cashback-search-hl {
     font-weight: 700;
 }
 
+/* 「重看網站使用導覽」（2026-12-23）：外觀沿用 FAQ 卡，這裡只抹掉 <button> 的預設樣式 */
+.sidebar-tour-replay {
+    width: 100%;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
 .sidebar .card-chips {
     justify-content: flex-start;
     gap: 5px;
