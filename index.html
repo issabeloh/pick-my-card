@@ -285,8 +285,6 @@
                 <nav class="header-page-links" aria-label="站內頁面">
                     <a href="/promos" target="_blank" rel="noopener noreferrer" class="header-nav-link header-nav-link--sparkle">新戶活動</a>
                     <a href="/faq" target="_blank" rel="noopener noreferrer" class="header-nav-link">常見問題</a>
-                    <!-- 重看網站使用導覽的桌機入口（2026-12-23）：手機版在側選單 .sidebar-page-links -->
-                    <button type="button" class="header-nav-link header-nav-btn" data-onboard-replay>使用導覽</button>
                 </nav>
                 <!-- 手機（≤768px）的「新戶活動」入口：桌機用上面的 .header-page-links 純文字
                      導覽，手機那條被隱藏，等於手機從 header 進不去 /promos。這顆 pill 只在
@@ -322,6 +320,11 @@
                                 <a href="#" class="avatar-dropdown-item" id="avatar-feedback" style="display:none">
                                     <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4.414A2 2 0 0 0 3 11.586l-2 2V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12.793a.5.5 0 0 0 .854.353l2.853-2.853A1 1 0 0 1 4.414 12H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/></svg>
                                     回報錯誤
+                                </a>
+                                <!-- 重看使用導覽（2026-12-23）：手動重跑首次引導，js/home-ui.js replayOnboardTour()；顯示規則跟上面幾項相同 -->
+                                <a href="#" class="avatar-dropdown-item" id="avatar-replay-onboard" style="display:none">
+                                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M8 16.016a7.5 7.5 0 0 0 1.962-14.74A1 1 0 0 0 9 0H7a1 1 0 0 0-.962 1.276A7.5 7.5 0 0 0 8 16.016zm6.5-7.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z"/><path d="m6.94 7.44 4.95-2.83-2.83 4.95-4.949 2.83 2.828-4.95z"/></svg>
+                                    重看使用導覽
                                 </a>
                                 <div class="avatar-dropdown-divider" style="display:none"></div>
                                 <a href="#" class="avatar-dropdown-item avatar-dropdown-logout" id="avatar-sign-out">

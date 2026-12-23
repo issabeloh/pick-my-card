@@ -1231,7 +1231,7 @@ function replayOnboardTour() {
     startOnboardTourWhenReady();
 }
 function bindOnboardReplayButton() {
-    // 兩個入口：手機側選單的卡片（#replay-onboard-btn）、桌機 header 的「使用導覽」
+    // 手機側選單的卡片（#replay-onboard-btn）；人像下拉的「重看使用導覽」由 auth-user-data.js menuActions 綁
     document.querySelectorAll('[data-onboard-replay]').forEach(btn => btn.addEventListener('click', replayOnboardTour));
 }
 if (document.readyState === 'loading') {

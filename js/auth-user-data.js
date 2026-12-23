@@ -65,7 +65,7 @@ function startGuestFallbackUI() {
 // Called on init and whenever appStarted flips to true.
 function setGuestDropdownVisibility() {
     if (currentUser) return; // logged-in users always see full menu
-    const ids = ['avatar-manage-cards', 'avatar-manage-payments', 'avatar-my-mappings', 'avatar-feedback'];
+    const ids = ['avatar-manage-cards', 'avatar-manage-payments', 'avatar-my-mappings', 'avatar-feedback', 'avatar-replay-onboard'];
     const divider = document.querySelector('.avatar-dropdown-divider');
     ids.forEach(id => {
         const el = document.getElementById(id);
@@ -100,6 +100,7 @@ function setupAvatarDropdown() {
         'avatar-manage-payments': () => openMyPaymentsModal(),
         'avatar-my-mappings': () => openMappingsPage(),
         'avatar-feedback': () => openFeedbackModal(),
+        'avatar-replay-onboard': () => replayOnboardTour(),   // js/home-ui.js「首次引導」
         'avatar-delete-account': () => openDeleteAccountModal(),
         'avatar-sign-out': async () => {
             if (currentUser) {
@@ -259,7 +260,7 @@ function ensureGuestUIBound() {
         // （'avatar-delete-account'/'avatar-delete-divider' 也在這裡才打開——
         //   只有登入者才有帳號可刪。）
         const ids = ['avatar-manage-cards', 'avatar-manage-payments', 'avatar-my-mappings', 'avatar-feedback',
-                     'avatar-delete-account', 'avatar-delete-divider'];
+                     'avatar-replay-onboard', 'avatar-delete-account', 'avatar-delete-divider'];
         const divider = document.querySelector('.avatar-dropdown-divider');
         ids.forEach(id => {
             const el = document.getElementById(id);
