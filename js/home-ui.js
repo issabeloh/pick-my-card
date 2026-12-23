@@ -921,6 +921,15 @@ const ONBOARD_STEPS = [
         next: '下一步'
     },
     {
+        // 2026-12-23 加（分流測試結束後才能動導覽，見 ui-refresh-diagnosis.md 待辦）：回饋率數字本身是按鈕（ui-display.md 1q）。
+        // 只打亮、不要用戶親手按——試算抽屜是浮層，會跟導覽的暗化層搶位置。結果卡都沒有可點的回饋率時這步自動跳過
+        id: 'rate',
+        target: () => document.querySelector('#results-container > .card-result .rate-num.calc-breakdown-btn'),
+        title: '點回饋率，看怎麼算出來的',
+        text: '回饋率下面有虛線的都可以點，會展開這筆回饋的試算明細。',
+        next: '下一步'
+    },
+    {
         id: 'cards',
         // 桌機側欄常駐 → 打亮選卡區；手機／平板側欄收在抽屜裡 → 打亮漢堡鈕
         target: () => {
@@ -1219,7 +1228,7 @@ function endOnboardTour(reason) {
     if (typeof clearSearchHints === 'function') clearSearchHints();
     document.documentElement.classList.remove('pmc-onboard');
 }
-// 重看網站使用導覽（2026-12-23）：側欄按鈕手動重跑同一套四步導覽，誰都可以按（不限分組、商家頁也可以）。
+// 重看網站使用導覽（2026-12-23）：側欄按鈕手動重跑同一套首次引導，誰都可以按（不限分組、商家頁也可以）。
 // 先收掉手機側欄抽屜、切回查詢回饋畫面，再加上 html.pmc-onboard 交給 startOnboardTourWhenReady() 照常跑。
 // 這次按「計算回饋」的 surface 一樣是 onboard_example；結束時 markOnboardDone() 照常記，不影響之後的自動判斷。
 function replayOnboardTour() {
