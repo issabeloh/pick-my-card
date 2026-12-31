@@ -1708,10 +1708,9 @@ function createCardResultElement(result, originalAmount, searchedItem, isBest, i
             .join(head.endsWith(' ') ? ' ' : '');
     }
 
-    // 累計型活動（cashbackModel 寫 monthly／quarterly／campaign，2026-12-31）：回饋率旁標「每月累計」等，
-    // 一眼分得出哪些是累計型；兩種查詢模式都標
+    // 累計型活動（cashbackModel 寫 monthly／quarterly／campaign，2026-12-31）：卡片右上角徽章列標「每月累計」等，
+    // 跟「最優回饋」「未達門檻」同一列；站長 2026-12-31 決定不放在回饋率旁。兩種查詢模式都標
     const accumText = accumulationLabel(result.matchedRateGroup);
-    const accumTagHtml = accumText ? `<span class="accum-tag">${escapeHtml(accumText)}</span>` : '';
 
     // Ending-soon badge (inline, next to period text)
     const endingSoonInlineBadge = isUpcoming ? '' : renderEndingSoonBadge(result.periodEnd);
@@ -1751,12 +1750,13 @@ function createCardResultElement(result, originalAmount, searchedItem, isBest, i
                 ${isBest ? '<div class="best-badge">最優回饋</div>' : ''}
                 ${isUpcoming ? renderUpcomingBadge(result.periodStart) : ''}
                 ${isUnmetSpend ? '<div class="unmet-spend-badge">未達門檻</div>' : ''}
+                ${accumText ? `<div class="accum-badge">${escapeHtml(accumText)}</div>` : ''}
             </div>
         </div>
         <div class="card-details">
             <div class="detail-item">
                 <div class="detail-label">回饋率</div>
-                <div class="detail-value rate-value">${calcRateHtml(rateDisplay, !!(result.calculationLayers && result.calculationLayers.length > 0))}${accumTagHtml}${levelLabel ? `<br><small style="color: #6b7280; font-size: 12px; font-weight: normal;">${levelLabel}</small>` : ''}</div>
+                <div class="detail-value rate-value">${calcRateHtml(rateDisplay, !!(result.calculationLayers && result.calculationLayers.length > 0))}${levelLabel ? `<br><small style="color: #6b7280; font-size: 12px; font-weight: normal;">${levelLabel}</small>` : ''}</div>
             </div>
             <div class="detail-item">
                 <div class="detail-label">回饋金額</div>

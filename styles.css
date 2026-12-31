@@ -3263,21 +3263,6 @@ input[type="number"]:focus {
     color: var(--ui-ink-1);
 }
 
-/* 累計型活動標籤（「每月累計」「每季累計」「活動期間累計」，2026-12-31）：搜尋結果卡回饋率旁。
-   小膠囊、不搶回饋率的字級；跟「未達門檻」徽章分開——這是活動的性質，不是狀態 */
-.accum-tag {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: #eef2ff;
-    color: #4338ca;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.5;
-    vertical-align: middle;
-    white-space: nowrap;
-}
 
 /* Multi-line condition / gift text: keep manual line breaks readable */
 .matched-merchant.promo-condition {
@@ -7642,6 +7627,7 @@ mark.cashback-search-hl {
    形狀一律膠囊。各標籤自己的規則只管尺寸（padding／font-size），顏色都在這裡。
    「最優回饋」綠色角標不在此列（站長裁定保留，ui-refresh-diagnosis.md 3.5）。 */
 .excluded-badge,
+.accum-badge,
 .spotlight-hype-tag {
     background: var(--ui-fill);
     color: var(--ui-ink-2);
@@ -11040,6 +11026,12 @@ header:has(.home-view-switch) { box-shadow: none; }   /* 頁首陰影會在選�
     color: var(--ui-ink-3);
 }
 .unmet-spend-badge {
+    padding: 3px 10px;
+    font-size: var(--ui-text-12);
+    white-space: nowrap;
+}
+/* 累計型活動徽章（「每月累計」等，2026-12-31）：資訊類灰底（顏色見上方「標籤的兩種樣式」），尺寸同未達門檻 */
+.accum-badge {
     padding: 3px 10px;
     font-size: var(--ui-text-12);
     white-space: nowrap;
