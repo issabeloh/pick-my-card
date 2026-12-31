@@ -8841,6 +8841,7 @@ html.pmc-onboard #search-hints-container {
     font-size: 14px;
     line-height: 1.65;
     color: #4b5563;
+    white-space: pre-line;   /* 文案裡的 \n 換行（第 1 步，2026-12-31） */
 }
 .tour-examples {
     display: flex;
@@ -8876,7 +8877,6 @@ html.pmc-onboard #search-hints-container {
     margin-top: 16px;
 }
 .tour-skip,
-.tour-intro,
 .tour-back {
     padding: 6px 0;
     font: inherit;
@@ -8889,7 +8889,6 @@ html.pmc-onboard #search-hints-container {
     text-underline-offset: 2px;
 }
 .tour-skip:hover,
-.tour-intro:hover,
 .tour-back:hover {
     color: #374151;
 }
