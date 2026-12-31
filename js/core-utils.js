@@ -18,6 +18,7 @@
  *  - 「還有幾天」唯一算法        → "taiwanDaysUntil" / "getTaiwanMonth" / "isEndingSoon"
  *  - 卡片權益期限解析            → "parseBenefitPeriod" / "getBenefitStatus"
  *  - 過期活動過濾                → "filterExpiredRates"
+ *  - 單筆／累計金額、滿額回饋    → "splitAccumulationModel" / "getAmountMode" / "basicApplicableAmount"
  *  - 比較卡集合                  → "getCardsForComparison"
  *  - 新戶活動 helpers            → "getActiveCardholderPromos" / "expandPromoMerchants"
  *  - 卡片項目彙整                → "collectCardItems"
@@ -590,6 +591,74 @@ function applyBonusPeriods(card) {
     });
 }
 
+// ========== 單筆／累計金額、滿額回饋（2026-12-31，規格「PMC 單筆／累計金額查詢與滿額回饋格式規格」）==========
+// cashbackModel 多兩種寫法，跟現有寫法用 "+" 接在一起：
+//   ・期間：monthly（每月累計）／quarterly（每季累計）／campaign（整個活動期間累計）。
+//     表示這一槽的 minSpend 是「累計門檻」不是單筆門檻；本身不改計算。
+//   ・fixed：滿額送固定金額或點數。rate_N＝每次送多少，minSpend_N＝門檻也是「每滿」的單位，
+//     cap_N＝最多算到多少消費（空白＝無上限）。一定要配一個期間寫法（匯出 QA 會擋）。
+// 做法：載入時（filterExpiredRates 裡）把這兩種 token 從 cashbackModel 拿掉，剩下的照舊放回
+// cashbackModel——下游所有讀 cashbackModel 的地方（stacking／waterfall／排除型判斷、顯示率、
+// 回饋組成）完全不用改；拿掉的資訊記在 rateGroup.accumulation（期間 key）與 rateGroup.isFixed。
+// 原字串留在 rateGroup.cashbackModelRaw。只寫 "monthly" 的槽＝原本空白的 model。
+const ACCUMULATION_LABELS = { monthly: '每月累計', quarterly: '每季累計', campaign: '活動期間累計' };
+
+function splitAccumulationModel(raw) {
+    if (raw == null || raw === '') return { model: raw == null ? raw : '', accumulation: null, isFixed: false };
+    const rest = [];
+    let accumulation = null;
+    let isFixed = false;
+    String(raw).split('+').forEach(part => {
+        const t = part.trim();
+        if (Object.prototype.hasOwnProperty.call(ACCUMULATION_LABELS, t)) {
+            if (!accumulation) accumulation = t;
+        } else if (t === 'fixed') {
+            isFixed = true;
+        } else if (t) {
+            rest.push(t);
+        }
+    });
+    return { model: rest.length > 0 ? rest.join('+') : null, accumulation, isFixed };
+}
+
+// 載入時對每個槽跑一次（重複跑安全：第二次看到的是已拆好的字串，結果不變）
+function normalizeAccumulationModel(rateGroup) {
+    if (!rateGroup || rateGroup._accumulationNormalized) return;
+    rateGroup._accumulationNormalized = true;
+    const raw = rateGroup.cashbackModel;
+    if (typeof raw !== 'string' || raw === '') return;
+    const { model, accumulation, isFixed } = splitAccumulationModel(raw);
+    if (!accumulation && !isFixed) return;   // 沒有新寫法：一個字都不動
+    rateGroup.cashbackModelRaw = raw;
+    rateGroup.cashbackModel = model;
+    if (accumulation) rateGroup.accumulation = accumulation;
+    if (isFixed) rateGroup.isFixed = true;
+}
+
+function accumulationLabel(rateGroup) {
+    return (rateGroup && rateGroup.accumulation && ACCUMULATION_LABELS[rateGroup.accumulation]) || '';
+}
+
+// 查詢模式：首頁金額框前的「單筆／累計」下拉（#amount-mode）。讀不到（商家頁生成器、promos 生成器
+// 在 Node vm 裡跑、舊版快取 HTML）一律當單筆——單筆的計算跟改版前完全一樣。
+function getAmountMode() {
+    try {
+        const el = typeof document !== 'undefined' && document.getElementById ? document.getElementById('amount-mode') : null;
+        return el && el.value === 'cumulative' ? 'cumulative' : 'single';
+    } catch (e) {
+        return 'single';
+    }
+}
+
+// 卡片層 basicUnit（如 HAPPY GO「每滿 100 元 1 點」填 100）：基本回饋只算整數個單位，零頭不算。
+// 基本回饋＝floor(金額 ÷ basicUnit) × basicUnit × basicCashback%。空白＝照比例（跟改版前一樣）。
+// 國內與海外基本回饋共用這一欄。只影響基本回饋那一層的「適用金額」，回饋率與排序不變。
+function basicApplicableAmount(card, amount) {
+    const unit = Number(card && card.basicUnit);
+    if (!(unit > 0)) return amount;
+    return Math.floor(amount / unit) * unit;
+}
+
 // Filter expired rates from cards data (keep active and upcoming within 30 days)
 function filterExpiredRates(cardsData) {
     if (!cardsData || !cardsData.cards) {
@@ -615,6 +684,7 @@ function filterExpiredRates(cardsData) {
         if (card.cashbackRates && Array.isArray(card.cashbackRates)) {
             card.cashbackRates = card.cashbackRates.filter(rate => {
                 backfillPeriodBounds(rate); // 從 period 字串補回缺少的 periodStart/periodEnd
+                normalizeAccumulationModel(rate); // 拆出 fixed／monthly 等新寫法（見上方「單筆／累計金額」）
                 const status = getRateStatus(rate.periodStart, rate.periodEnd);
 
                 // Always keep active and always-active rates

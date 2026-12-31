@@ -753,11 +753,13 @@ function mergeResultsByActivity(resultList) {
 // 2026-10-13 站長決定：沒匹配到活動時不加 domesticBonusRate（國內加碼只在 cashbackModel 明確列出的槽才算）。
 // （原本在「有搜尋詞但無結果」與「無搜尋詞」兩處各複製一份）
 function buildBasicCashbackResult(card, amount) {
-    const basicCashbackAmount = Math.floor(amount * card.basicCashback / 100);
+    // basicUnit（卡片層，如每滿 100 元 1 點）：零頭不算；回饋率照舊（見 basicApplicableAmount，js/core-utils.js）
+    const basicAmount = basicApplicableAmount(card, amount);
+    const basicCashbackAmount = Math.floor(basicAmount * card.basicCashback / 100);
     const effectiveRate = card.basicCashback;
     const displayCap = null;
     const layers = [
-        { name: '基本回饋', rate: card.basicCashback, applicableAmount: amount, cashback: basicCashbackAmount, cap: null }
+        { name: '基本回饋', rate: card.basicCashback, applicableAmount: basicAmount, cashback: basicCashbackAmount, cap: null }
     ];
 
     return {
