@@ -904,7 +904,7 @@ const ONBOARD_STEPS = [
         target: () => document.querySelector('.merchant-search-box'),
         title: '輸入想查詢的商家',
         // 換行靠 .tour-text 的 white-space: pre-line（2026-12-31 站長改文案）
-        text: '在這個商家，刷哪張卡回饋最高？\n點選一個商家或行動支付試看看 ↓',
+        text: '想知道刷哪張卡回饋最高？\n點選一個商家或行動支付試看看 ↓',
         examples: true
     },
     {
