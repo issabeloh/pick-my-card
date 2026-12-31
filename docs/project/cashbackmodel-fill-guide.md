@@ -281,6 +281,8 @@ const got = await page.evaluate(async ({ id, term, amount }) => {
 - 期間三選一：`monthly`（每月）、`quarterly`（每季）、`campaign`（整個活動期間）。它表示 minSpend 是累計門檻，結果卡標「每月累計」。
 - `fixed` 的 rate 是**元／點**不是 %；cap＝最多算到多少消費（cap ÷ minSpend＝最多送幾次，空白＝不限次數）；一定要配期間、一定要填 minSpend（匯出 QA 會擋）。
 - 要同時加基本回饋：`fixed+basic+monthly`。
+- **只拿最高門檻**（帳單滿 1.5 萬回 100、滿 3 萬回 400）：第一階填 maxSpend＝第二階的 minSpend，兩槽互斥。
+- **每個門檻都拿、疊加**（每滿 3 萬回 600，滿 6 萬再加 600）：寫兩槽、**category（活動名）寫一樣**、不填 maxSpend，網站會合成一張卡顯示總回饋。活動名不同就會變兩張卡。
 - 共用一個上限的通路（例：指定通路和 LINE Pay 共用 300 元）寫成**一組**，items 一起列，不要拆兩組。
 - 卡片層基本回饋「每滿 100 元 1 點」：basicCashback 照填 1，另在 `basicUnit` 欄填 100（零頭不算）。
 

@@ -359,7 +359,7 @@ async function calculateHitResultsInner(list, cards, amount, options, skipLog) {
             all.push(...itemResults);
         }
     }
-    const results = mergeResultsByActivity(all);
+    const results = combineStackedAccumulation(mergeResultsByActivity(all), amount);
     if (options.upcoming === false) return { results, upcoming: [], singleThresholdSkipped: skipLog.size };
 
     const upcoming = [];
@@ -373,6 +373,40 @@ async function calculateHitResultsInner(list, cards, amount, options, skipLog) {
     }
     const unmet = await calculateUnmetSpendResults(list, cards, amount);
     return { results, upcoming: mergeResultsByActivity(upcoming), unmet, singleThresholdSkipped: skipLog.size };
+}
+
+// 疊加型累計活動（2026-12-31，站長問「有些每個門檻都拿、有些只拿最高門檻」）：
+//   ・只拿最高門檻（級距，如帳單滿 1.5 萬回 100、滿 3 萬回 400）→ 資料用 minSpend／maxSpend 互斥寫法，同時只會中一槽，這裡不用管。
+//   ・每個門檻都拿（疊加，如每滿 3 萬回 600，再加滿 6 萬加 600）→ 資料寫成兩槽、**活動名（category）寫一樣**，
+//     這裡把「同卡、同活動名、同期間、都有期間寫法」的結果合成一張卡：回饋金額加總、計算明細兩層都列、
+//     回饋率＝總回饋 ÷ 輸入金額。活動名不同就當兩個活動，各自一張卡（跟以前一樣）。
+// 只動有期間寫法的累計型結果；其他結果原封不動、順序不變。
+function combineStackedAccumulation(results, amount) {
+    const groups = new Map();
+    const out = [];
+    for (const r of results) {
+        const g = r.matchedRateGroup;
+        if (!g || !g.accumulation || !r.matchedCategory || r.isUpcoming) { out.push(r); continue; }
+        const key = [r.card.id, r.matchedCategory, g.accumulation, r.periodStart || '', r.periodEnd || ''].join('\u0001');
+        if (!groups.has(key)) { groups.set(key, r); out.push(r); continue; }
+        const base = groups.get(key);
+        const combined = {
+            ...base,
+            cashbackAmount: base.cashbackAmount + r.cashbackAmount,
+            calculationLayers: [...(base.calculationLayers || []), ...(r.calculationLayers || [])],
+            matchedItems: [...new Set([...(base.matchedItems || [base.matchedItem]), ...(r.matchedItems || [r.matchedItem])].filter(Boolean))],
+            cap: Math.max(Number(base.cap) || 0, Number(r.cap) || 0) || null,
+            stackedRateGroups: [...(base.stackedRateGroups || [base.matchedRateGroup]), r.matchedRateGroup]
+        };
+        // 門檻行顯示最低那一槽的門檻（第一個拿得到回饋的點）
+        if (Number(r.matchedRateGroup.minSpend) > 0 && !(Number(base.matchedRateGroup.minSpend) > 0 && Number(base.matchedRateGroup.minSpend) <= Number(r.matchedRateGroup.minSpend))) {
+            combined.matchedRateGroup = r.matchedRateGroup;
+        }
+        combined.rate = amount > 0 ? Math.round(combined.cashbackAmount / amount * 10000) / 100 : combined.rate;
+        out[out.indexOf(base)] = combined;
+        groups.set(key, combined);
+    }
+    return out;
 }
 
 // ============================================================

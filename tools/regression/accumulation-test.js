@@ -25,7 +25,9 @@ const cardsData = {
         slot({ slot: 3, category: '帳單滿額禮', rate: 400, cashbackModel: 'fixed+monthly', cap: 30000, minSpend: 30000, items: ['帳單測試'] }),
         slot({ slot: 4, category: '海外每滿 3 萬', rate: 600, cashbackModel: 'fixed+monthly', cap: 300000, minSpend: 30000, items: ['日本測試'] }),
         slot({ slot: 5, category: '日韓滿 6 萬', rate: 600, cashbackModel: 'fixed+monthly', cap: 60000, minSpend: 60000, items: ['日本測試'] }),
-        slot({ slot: 6, category: '滿額加基本', rate: 300, cashbackModel: 'fixed+basic+monthly', cap: 5000, minSpend: 5000, items: ['加基本測試'] })
+        slot({ slot: 6, category: '滿額加基本', rate: 300, cashbackModel: 'fixed+basic+monthly', cap: 5000, minSpend: 5000, items: ['加基本測試'] }),
+        slot({ slot: 7, category: '海外滿額回饋', rate: 600, cashbackModel: 'fixed+monthly', cap: 300000, minSpend: 30000, items: ['疊加測試'] }),
+        slot({ slot: 8, category: '海外滿額回饋', rate: 600, cashbackModel: 'fixed+monthly', cap: 60000, minSpend: 60000, items: ['疊加測試'] })
       ]
     },
     {
@@ -96,6 +98,15 @@ const bySlot = (rs) => rs.map(r => `${r.matchedRateGroup.slot}:${r.cashbackAmoun
   eq('累計 70,000：2×600＋1×600＝1,800', sum(r.results), 1800);
   r = await run('cumulative', '日本測試', 400000, ['test-happy']);
   eq('累計 400,000：每滿 3 萬那組封頂 6,000', bySlot(r.results), ['4:6000', '5:600']);
+
+  // 疊加型：同活動名的兩槽合成一張卡
+  r = await run('cumulative', '疊加測試', 70000, ['test-happy']);
+  eq('疊加 累計 70,000：合成一張卡 1,800 元', r.results.map(x => x.cashbackAmount), [1800]);
+  eq('疊加：計算明細兩層', r.results[0].calculationLayers.length, 2);
+  eq('疊加：回饋率＝1,800÷70,000', r.results[0].rate, Math.round(1800 / 70000 * 10000) / 100);
+  eq('疊加：門檻行用最低門檻那槽', r.results[0].matchedRateGroup.minSpend, 30000);
+  r = await run('cumulative', '疊加測試', 40000, ['test-happy']);
+  eq('疊加 累計 40,000：只中第一槽 600 元', r.results.map(x => x.cashbackAmount), [600]);
 
   // fixed+basic：300＋基本 1%（basicUnit 100：5,150 → 5,100 × 1%＝51）
   r = await run('single', '加基本測試', 5150, ['test-happy']);

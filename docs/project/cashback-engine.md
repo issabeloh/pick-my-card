@@ -187,9 +187,11 @@ if (card.basicExclusions && card.basicExclusions.length > 0)
 
 所以單筆模式除了 fixed 槽與填了 basicUnit 的卡，結果應該零差異（`tools/regression/engine-compare.js` 驗）。
 
+**級距 vs 疊加**：只拿最高門檻的級距用 minSpend／maxSpend 互斥（同時只中一槽）；每個門檻都拿的疊加寫成兩槽、**category 寫一樣**，`combineStackedAccumulation()`（calculateHitResults 裡）把同卡同活動名同期間的累計型結果合成一張卡、金額加總、明細兩層都列。
+
 **basicUnit** 套在所有基本回饋層：stacking Layer 1、waterfall Tier 2（溢出）、簡單路徑溢出、`buildBasicCashbackResult`、即將開始的溢出（`basicApplicableAmount()`）。只改該層的適用金額，回饋率不變。
 
-**顯示**：結果卡右上角徽章列 `.accum-badge`（每月累計／每季累計／活動期間累計；站長 2026-12-31 決定不放回饋率旁）；門檻行「✔ 每月累計滿 NT$X」、未達門檻「✘ 每月累計滿 NT$X 才適用」（`thresholdWord()`）；計算明細 fixed 層的回饋率欄用 `layer.rateLabel`（「1×300元」）；詳情頁 fixed 槽回饋率欄寫「300 元」、可重複送寫「每滿」（`fixedEntryFields()`）。
+**顯示**：結果卡不另加「每月累計」標籤（站長 2026-12-31：門檻行就分得出來）；門檻行「✔ 每月累計滿 NT$X」、未達門檻「✘ 每月累計滿 NT$X 才適用」（`thresholdWord()`）；計算明細 fixed 層的回饋率欄用 `layer.rateLabel`（「1×300元」）；詳情頁 fixed 槽回饋率欄寫「300 元」、可重複送寫「每滿」（`fixedEntryFields()`）。
 
 **匯出 QA**：`pmcCashbackModelProblems_()`（`apps-script/cards-export.gs`，進 `pmcValidateCardRow_`，❌ 擋匯出）與活動快寫 `modelProblems()`（`tools/activity-writer/parser.js`）同一套規則：不認得的成分（含 `rate_11basic` 少 `+` 的提示）、`>` 與 `+` 混用、兩個期間、fixed 沒期間／沒 minSpend／又寫 rate。**改一邊要改另一邊。**
 
