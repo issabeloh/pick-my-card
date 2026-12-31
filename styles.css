@@ -8871,7 +8871,6 @@ html.pmc-onboard #search-hints-container {
     margin-top: 16px;
 }
 .tour-skip,
-.tour-intro,
 .tour-back {
     padding: 6px 0;
     font: inherit;
@@ -8884,7 +8883,6 @@ html.pmc-onboard #search-hints-container {
     text-underline-offset: 2px;
 }
 .tour-skip:hover,
-.tour-intro:hover,
 .tour-back:hover {
     color: #374151;
 }

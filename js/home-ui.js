@@ -912,7 +912,7 @@ const ONBOARD_STEPS = [
         target: () => document.getElementById('calculate-btn'),
         interactive: true,   // 這一步要用戶親手按打亮的按鈕
         title: '按「計算回饋」',
-        text: (tour) => `已經幫你填好「${tour.example}」，消費金額先用預設的 NT$1,000，之後可以改成實際要刷的金額。`
+        text: '消費金額預設輸入 NT$1,000，將用來試算回饋金額。'   // 2026-12-31 站長改文案
     },
     {
         id: 'result',
@@ -1079,16 +1079,7 @@ function showOnboardStep(index, dir) {
     skip.textContent = index === ONBOARD_STEPS.length - 1 ? '關閉' : '跳過';
     skip.addEventListener('click', () => endOnboardTour('skip'));
     foot.appendChild(skip);
-    if (index === 0) {
-        const intro = document.createElement('a');
-        intro.className = 'tour-intro';
-        intro.href = '/landing';
-        intro.target = '_blank';              // 開新分頁：導覽留在原分頁，看完回來可以接著走
-        intro.rel = 'noopener noreferrer';
-        intro.textContent = '看完整介紹 ↗';
-        intro.addEventListener('click', () => logOnboardEvent('onboard_intro_click'));
-        foot.appendChild(intro);
-    }
+    // 第 1 步原本有「看完整介紹 ↗」（開 /landing）——2026-12-31 站長拿掉（GA 事件 onboard_intro_click 也一起停）
     if (index > 0) {
         const back = document.createElement('button');
         back.type = 'button';
