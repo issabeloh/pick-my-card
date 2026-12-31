@@ -668,9 +668,21 @@
                         </div>
                     </div>
 
-                    <div class="form-group compact">
+                    <div class="form-group compact amount-group">
                         <label for="amount-input">消費金額</label>
                         <div class="amount-input-wrap">
+                            <!-- 單筆／累計查詢模式（2026-12-31，站長選 B 案：金額框前一個下拉＋「?」說明，框下不放說明文字）。
+                                 累計＝本月在這個通路累計刷多少；計算差異見 js/cashback-engine.js 的 calculateCardCashback
+                                 與 docs/project/cashback-engine.md 第 6 節。讀取走 getAmountMode()（js/core-utils.js） -->
+                            <select id="amount-mode" class="amount-mode-select" aria-label="金額是單筆還是累計">
+                                <option value="single" selected>單筆</option>
+                                <option value="cumulative">累計</option>
+                            </select>
+                            <button type="button"
+                                    class="promo-help-btn promo-help-inline amount-mode-help-btn"
+                                    data-help-target="amount-mode-help-text"
+                                    aria-expanded="false"
+                                    aria-label="單筆和累計的差別">?</button>
                             <span class="amount-prefix">NT$</span>
                             <!-- 刻意用 type="number" 而不是 text＋自訂格式化：曾在 2026-09-03 改成
                                  text 以顯示千分位「100,000」，但那需要自己寫格式化與去逗號，
@@ -687,6 +699,13 @@
                                  <form> 擁有者（見該處註解），這行只是第二道保險，兩處都要留著。 -->
                             <input type="number" id="amount-input" inputmode="decimal" autocomplete="off"
                                    value="1000" min="1" step="1" placeholder="金額" />
+                        </div>
+                        <div id="amount-mode-help-text" class="promo-help-text amount-mode-help-text" hidden>
+                            <!-- 文案是站長 2026-12-31 定稿，改字前先問 -->
+                            <strong>「單筆」：</strong>單次刷卡的金額，看這一筆用哪張卡最划算。<br>
+                            <strong>「累計」：</strong>本期刷卡的總額，用來看累計型活動會不會比單筆更划算。<br><br>
+                            *選「單筆」時，如果輸入的金額高於累計型活動的滿額門檻，累計型活動會出現在查詢結果中（如：當月累計滿NT$15,000回饋NT$1,000）<br>
+                            *選「累計」時，單筆滿額活動不會出現在查詢結果中。（如：單筆滿NT$1,000回饋10%）
                         </div>
                     </div>
 

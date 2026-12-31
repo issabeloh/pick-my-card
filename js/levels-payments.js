@@ -395,10 +395,11 @@ async function computePaymentCards(payment, cards) {
         const hits = findSearchHits(term, { exactOnly: true }) || [];
         for (const hit of hits) {
             for (const card of cards) {
-                const results = await calculateCardCashback(card, String(hit.originalItem).toLowerCase(), 1000); // 沒有消費金額，用 1000 試算
+                // 沒有消費金額，用 1000 試算；固定當單筆，不跟首頁的單筆／累計下拉走（withSingleAmountMode，js/core-utils.js）
+                const results = await withSingleAmountMode(() => calculateCardCashback(card, String(hit.originalItem).toLowerCase(), 1000));
                 results.forEach(result => {
                     if (result.rate > 0) {
-                        matchingCards.push({ card, rate: result.rate, cap: result.cap, category: result.matchedCategory || null, rateGroup: null });
+                        matchingCards.push({ card, rate: pinRateOf(result, card), cap: result.cap, category: result.matchedCategory || null, rateGroup: null });
                     }
                 });
             }

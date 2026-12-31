@@ -18,7 +18,8 @@ bash tools/cards-query.sh '.cards[] | select(.id=="dbs-eco")'   # 自動解碼�
 1. **Cards Data** —— 信用卡基本資料和回饋規則
    - 必填：`id, name, fullName, basicCashback, annualFee, feeWaiver, website, tags`
    - 回饋欄位：`rate_N, items_N, cap_N, category_N, conditions_N, periodStart_N, periodEnd_N, hideInDisplay_N, registerLink_N`（**N 沒有固定上限**——匯出迴圈用 `maxSlotIndex()` 依表頭自動偵測，加新欄不用改程式；2026-09-29 站長已加到 26。`register-link-finder.gs` 同理用 `regLinkMaxSlot_()`：凡是照 `欄名_N` 橫向展開的迴圈，上限一律依表頭偵測、禁止寫死數字；加槽位時順手 `grep -rn 'maxSlots\|<= 2[0-9]' apps-script/` 確認沒有漏網的寫死上限（2026-09-29 slot 23–26 的「需登錄」活動靜默漏抓登錄連結）。骨幹槽 14/21/22 的慣例見 `docs/project/cashbackmodel-fill-guide.md` 第 4 節）
-   - 計算模型：`cashbackModel_N`（選填，只加用到的槽位；語義見 `docs/project/cashback-engine.md` 第 6 節）
+   - 計算模型：`cashbackModel_N`（選填，只加用到的槽位；語義見 `docs/project/cashback-engine.md` 第 6 節；2026-12-31 加 `fixed` 與 `cumulative` 兩個字，見第 6b 節，寫錯由 `runQACheck` ❌ 擋匯出）
+   - 基本回饋單位：`basicUnit`（選填，2026-12-31 新增）——「每滿 N 元才算一次、零頭不算」（HAPPY GO 每 100 元 1 點填 100），國內外基本回饋共用；**要先在 Cards Data 加這一欄**才匯得出來
    - 領券活動：`couponMerchant_N, couponRate_N, couponConditions_N, couponPeriod_N, couponCap_N`（N=1-10）
    - 分級卡：`hasLevels`, `levelSettings`（JSON 格式）
    - 發卡行：`bank`（選填，2026-07-28 新增）——側欄「加入比較的卡片」膠囊左半顯示的銀行字樣。

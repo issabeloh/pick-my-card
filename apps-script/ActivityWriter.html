@@ -1296,6 +1296,47 @@
   }
 
   // 寫入前的檢查（對應 cards-export.gs 的 pmcValidateCardRow_／pmcValidatePromoRow_ 最常擋的幾條）
+  // cashbackModel 格式檢查（2026-12-31 加 fixed 與 cumulative）。規則與 apps-script/cards-export.gs 的
+  // pmcCashbackModelProblems_ 相同（匯出 QA 用那一份擋），改一邊要改另一邊。回傳問題字串陣列，空＝沒問題
+  var MODEL_BASE_TOKENS = ['rate', 'basic', 'overseasCashback', 'overseasBonusRate', 'domesticBonusRate'];
+  var MODEL_PERIODS = ['cumulative'];
+  function modelProblems(model, minSpend) {
+    var out = [];
+    var m = String(model == null ? '' : model).trim();
+    if (!m) return out;
+    var parts = m.split('+').map(function (p) { return p.trim(); });
+    var periods = 0, fixed = 0, hasRate = false, waterfall = false, plain = 0;
+    var tokenOk = function (t) { return MODEL_BASE_TOKENS.indexOf(t) >= 0 || /^rate_\d+$/.test(t); };
+    var hint = function (t) { var mm = /^(rate_\d+)([A-Za-z]+)$/.exec(t); return mm ? '（是不是少了 +，例如 ' + mm[1] + '+' + mm[2] + '）' : ''; };
+    parts.forEach(function (p) {
+      if (!p) { out.push('cashbackModel「' + m + '」有多餘的 +'); return; }
+      if (MODEL_PERIODS.indexOf(p) >= 0) { periods++; return; }
+      if (p === 'fixed') { fixed++; return; }
+      if (p.indexOf('>') >= 0) {
+        waterfall = true;
+        p.split('>').forEach(function (t) {
+          t = t.trim();
+          if (MODEL_BASE_TOKENS.indexOf(t) < 0) out.push('cashbackModel 的「' + t + '」不是認得的成分' + (/^rate_\d+$/.test(t) ? '（rate_N 不能用在 > 寫法）' : hint(t)));
+          if (t === 'rate') hasRate = true;
+        });
+        return;
+      }
+      plain++;
+      if (p === 'rate') hasRate = true;
+      if (!tokenOk(p)) out.push('cashbackModel 的「' + p + '」不是認得的成分' + hint(p));
+    });
+    if (waterfall && plain > 0) out.push('cashbackModel「' + m + '」把 > 和 + 混在一起（> 寫法只能用 + 接 cumulative）');
+    if (periods > 1) out.push('cashbackModel 的 cumulative 重複了');
+    if (fixed > 1) out.push('cashbackModel 的 fixed 重複了');
+    if (fixed) {
+      if (!periods) out.push('fixed 要加 cumulative，例如 fixed+cumulative');
+      if (waterfall) out.push('fixed 不能跟 > 寫法一起用');
+      if (hasRate) out.push('fixed 的 rate 欄就是回饋金額，model 裡不要再寫 rate');
+      if (!(Number(minSpend) > 0)) out.push('fixed 要填 minSpend（累計門檻，也是「每滿」的單位）');
+    }
+    return out;
+  }
+
   function validate(kind, f) {
     var issues = [];
     var isNum = function (v) { return v === '' || v == null || /^-?\d+(\.\d+)?$/.test(String(v).trim()) || /^\{[a-zA-Z_0-9]+\}$/.test(String(v).trim()); };
@@ -1311,7 +1352,7 @@
       if (!isDate(f.periodStart)) issues.push('periodStart 不是日期');
       if (!isDate(f.periodEnd)) issues.push('periodEnd 不是日期');
       if (ts(f.periodStart) && ts(f.periodEnd) && ts(f.periodEnd) < ts(f.periodStart)) issues.push('結束日早於開始日');
-      if (f.cashbackModel && !/^(rate|basic|overseasCashback|overseasBonusRate|domesticBonusRate|rate_\d+)([+>](rate|basic|overseasCashback|overseasBonusRate|domesticBonusRate|rate_\d+))*$/.test(f.cashbackModel)) issues.push('cashbackModel「' + f.cashbackModel + '」不是認得的寫法');
+      modelProblems(f.cashbackModel, f.minSpend).forEach(function (msg) { issues.push(msg); });
       if (Number(f.minSpend) && Number(f.maxSpend) && Number(f.maxSpend) <= Number(f.minSpend)) issues.push('maxSpend 要大於 minSpend');
     } else if (kind === 'coupon') {
       if (!String(f.couponMerchant || '').trim()) issues.push('couponMerchant 是空的——沒有通路就搜不到');
@@ -1540,6 +1581,7 @@
   }
 
   return {
+    modelProblems: modelProblems,
     RATE_COLS: RATE_COLS, COUPON_COLS: COUPON_COLS, PROMO_COLS: PROMO_COLS, PROMO_TYPES: PROMO_TYPES,
     normalizeText: normalizeText, normalizeDate: normalizeDate, normalizeConditions: normalizeConditions, termKey: termKey,
     buildIndex: buildIndex, getCard: getCard, detectCard: detectCard, detectKind: detectKind, splitActivities: splitActivities,
@@ -1855,7 +1897,9 @@
   };
   function K() { return KINDS[state.kind] || KINDS.rate; }
   var MODELS = ['', 'rate', 'rate+basic', 'basic+domesticBonusRate', 'rate+basic+domesticBonusRate', 'rate+overseasCashback',
-    'overseasCashback+overseasBonusRate', 'rate+overseasCashback+overseasBonusRate', 'basic', 'overseasCashback'];
+    'overseasCashback+overseasBonusRate', 'rate+overseasCashback+overseasBonusRate', 'basic', 'overseasCashback',
+    // 累計型（2026-12-31）：fixed＝滿額送固定金額（rate 填回饋金額、minSpend 填門檻）；cumulative＝門檻是累計不是單筆
+    'fixed+cumulative', 'fixed+basic+cumulative', 'cumulative', 'rate+basic+cumulative'];
 
   function splitList(s) { return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
 

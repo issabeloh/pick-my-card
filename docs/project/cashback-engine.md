@@ -164,6 +164,40 @@ if (card.basicExclusions && card.basicExclusions.length > 0)
   `options.upcoming === false`（商家頁生成器）時不算。`attachSpendUpgrades()` 再把「門檻接得上」的（進行中槽 `maxSpend` === 未達槽 `minSpend`、同商家，級距一路接下去）
   改掛到進行中的結果卡上當提示。顯示規則見 `docs/project/ui-display.md` 第 1k 節
 
+## 6b. 單筆／累計查詢模式、fixed 滿額回饋、basicUnit（2026-12-31）
+
+規格正本：Claude Doc「PMC 單筆／累計金額查詢與滿額回饋格式規格」（站長 2026-12-31 定案 B 案）。
+
+**資料寫法**（不加新分頁、不加新槽欄，照 rate_N 寫，只在 `cashbackModel_N` 多兩個字，用 `+` 接；站長 2026-12-31 定案只用這兩個字，每月／每季等期間寫在條件備註給人看，程式不管）：
+- `cumulative`：這一槽的 `minSpend` 是**累計門檻**，門檻行寫「✔ 累計滿 NT$X」。本身不改計算。原本空白的槽只寫 `cumulative`。
+- `fixed`：滿額送固定金額或點數。`rate_N`＝每次送多少（元／點），`minSpend_N`＝門檻也是「每滿」的單位，`cap_N`＝最多算到多少消費（空白＝無上限）。**一定要配 cumulative**（`fixed+cumulative`），要加基本回饋寫 `fixed+basic+cumulative`。級距用既有的 minSpend／maxSpend 互斥寫法拆兩槽。
+- 曾經規劃過 `monthly`／`quarterly`／`campaign` 三種期間寫法，2026-12-31 站長認為太複雜易錯而改成單一 `cumulative`；寫舊字會被匯出 QA 擋下。
+- 卡片層 `basicUnit`：基本回饋「每滿 N 元才算、零頭不算」（HAPPY GO 每 100 元 1 點填 100）。basicCashback 照填 %。
+
+**載入時拆字串**（`normalizeAccumulationModel()`，`js/core-utils.js`，在 `filterExpiredRates` 裡跑）：把 `cumulative` 與 `fixed` 拿掉，剩下的放回 `cashbackModel`，資訊記在 `rateGroup.accumulation`（固定是 `'cumulative'`）、`rateGroup.isFixed`，原字串在 `rateGroup.cashbackModelRaw`。所以**下游讀 `cashbackModel` 的地方一律不用認新 token**（stacking／waterfall／排除型、getDisplayRate、回饋組成都照舊）。沒有新寫法的槽一個字都不動。
+
+**fixed 計算**（`calculateCardCashback()` 的 fixed 分支＋`computeFixedReward()`）：A < minSpend 不匹配（進未達門檻區）；A ≥ minSpend → `floor(min(A, cap) ÷ minSpend) × rate_N`。剩下的成分（`basic` 等）照 stacking 的「寫什麼才加什麼」加在全額上（designated 層＝0）。搜尋結果回饋率＝回饋金額 ÷ A；沒有金額的地方（詳情頁排序、推薦活動、promos 特色）用 `fixedReferenceRate()`＝剛好達門檻時的率（300÷5,000＝6%）＋列出的成分。`buildRateCompositionRows()` 對 fixed 回空（沒有 % 組成）。
+
+**查詢模式**（`getAmountMode()`，讀首頁 `#amount-mode`；讀不到＝單筆，所以商家頁／promos 生成器等 Node vm 工具永遠是單筆）：
+| 槽 | 單筆（預設） | 累計 |
+|---|---|---|
+| 沒有 minSpend／maxSpend | 跟以前一樣 | 跟以前一樣（cap 拿累計金額比） |
+| minSpend＋cumulative（含 fixed） | 跟以前一樣 | 跟以前一樣（門檻拿累計金額比） |
+| minSpend、沒有 cumulative（單筆門檻） | 跟以前一樣 | **不算**，記進 `singleThresholdSkipLog`，狀態列「另有 N 筆活動要單筆滿額才適用，改用單筆查」 |
+| maxSpend、沒有 cumulative（單筆未滿） | 跟以前一樣 | **當作符合**，照 cap 算 |
+
+所以單筆模式除了 fixed 槽與填了 basicUnit 的卡，結果應該零差異（`tools/regression/engine-compare.js` 驗）。
+
+**級距 vs 疊加**：只拿最高門檻的級距用 minSpend／maxSpend 互斥（同時只中一槽）；每個門檻都拿的疊加寫成兩槽、**category 寫一樣**，`combineStackedAccumulation()`（calculateHitResults 裡）把同卡同活動名同期間、都寫了 cumulative 的結果合成一張卡、金額加總、明細兩層都列。
+
+**basicUnit** 套在所有基本回饋層：stacking Layer 1、waterfall Tier 2（溢出）、簡單路徑溢出、`buildBasicCashbackResult`、即將開始的溢出（`basicApplicableAmount()`）。只改該層的適用金額，回饋率不變。
+
+**顯示**：結果卡不另加「累計」標籤（站長 2026-12-31：門檻行就分得出來）；門檻行「✔ 累計滿 NT$X」、未達門檻「✘ 累計滿 NT$X 才適用」（`thresholdWord()`）；計算明細 fixed 層的回饋率欄用 `layer.rateLabel`（「1×300元」）；詳情頁 fixed 槽回饋率欄寫「300 元」、可重複送寫「每滿」（`fixedEntryFields()`）。
+
+**匯出 QA**：`pmcCashbackModelProblems_()`（`apps-script/cards-export.gs`，進 `pmcValidateCardRow_`，❌ 擋匯出）與活動快寫 `modelProblems()`（`tools/activity-writer/parser.js`）同一套規則：不認得的成分（含 `rate_11basic` 少 `+` 的提示、舊的 monthly 等字）、`>` 與 `+` 混用、cumulative 重複、fixed 沒加 cumulative／沒 minSpend／又寫 rate。**改一邊要改另一邊。**
+
+測試：`node tools/regression/accumulation-test.js`（規格驗算表逐條）、`node tools/regression/engine-compare.js --base <ref>`（單筆模式前後零差異，Node vm、不需瀏覽器）。
+
 ## 7. 停車折抵優惠（Parking Benefits）
 
 資料在 `cardsData.benefits` 陣列。**一張卡可有多個停車方案，ID 重複是正常的**（如 ctbc-uniopen 有家樂福、夢時代、統一時代多筆）——每筆是獨立物件，分別顯示。

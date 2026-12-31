@@ -414,8 +414,11 @@ async function mpProbe(m) {
         const amounts = [...new Set([1000, ...(card.cashbackRates || []).map(g => Number(g.minSpend)).filter(n => n > 0)])].slice(0, 6);
         const seen = new Set();
         for (const amt of amounts) {
-            const r = await calculateCardCashback(card, term, amt);
+            // 固定當單筆：配卡組合頁不跟首頁的單筆／累計下拉走（withSingleAmountMode，js/core-utils.js）
+            const r = await withSingleAmountMode(() => calculateCardCashback(card, term, amt));
             (Array.isArray(r) ? r : []).forEach(x => {
+                // fixed 槽的回饋率隨金額變（回饋金額 ÷ 金額），用參考率比對釘選時存的值（pinRateOf，js/cashback-engine.js）
+                x = { ...x, rate: pinRateOf(x, card) };
                 const k = `${x.rate}|${x.matchedCategory || ''}|${x.matchedRateGroup && x.matchedRateGroup.periodEnd || ''}`;
                 if (!seen.has(k)) { seen.add(k); matches.push(x); }
             });

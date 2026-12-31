@@ -69,6 +69,25 @@ console.log('1. pmcValidateCardRow_');
   eq(lv({ couponMerchant_1: 'x', couponRate_1: 'specialRate+1' }), [], 'couponRate 的 specialRate+ 字串合法');
 }
 
+// ---------- 1b. cashbackModel 格式（2026-12-31 fixed／期間寫法）----------
+console.log('1b. cashbackModel 格式與 basicUnit');
+{
+  const s = loadScripts(freshSheets());
+  const H2 = H.concat(['minSpend_1', 'basicUnit']);
+  const r2 = o => H2.map(h => (h in o ? o[h] : ''));
+  const one = o => codes(s.pmcValidateCardRow_(H2, r2(Object.assign({ id: 'card-m', rate_1: 3, items_1: 'momo' }, base, o))));
+  ['rate+basic', 'basic+domesticBonusRate', 'rate+rate_1+basic', 'rate>basic>domesticBonusRate', 'cumulative', 'rate+basic+cumulative']
+    .forEach(m => eq(one({ cashbackModel_1: m, minSpend_1: 5000 }), [], 'model 合法：' + m));
+  eq(one({ cashbackModel_1: 'fixed+cumulative', rate_1: 300, minSpend_1: 5000 }), [], 'fixed+cumulative 有 minSpend 合法');
+  eq(one({ cashbackModel_1: 'rate+rate_11basic' }), ['MODEL_INVALID@cashbackModel_1'], 'rate+rate_11basic 擋下');
+  eq(one({ cashbackModel_1: 'fixed', rate_1: 300, minSpend_1: 5000 }), ['MODEL_INVALID@cashbackModel_1'], 'fixed 沒加 cumulative 擋下');
+  eq(one({ cashbackModel_1: 'fixed+cumulative', rate_1: 300 }), ['MODEL_INVALID@cashbackModel_1'], 'fixed 沒 minSpend 擋下');
+  eq(s.pmcValidateCardRow_(H2, r2(Object.assign({ id: 'card-m', rate_1: 3, items_1: 'momo', cashbackModel_1: 'fixed' }, base)))
+    .filter(i => i.code === 'MODEL_INVALID').every(i => i.qa === '❌'), true, 'model 錯誤是 ❌（擋匯出）');
+  eq(one({ basicUnit: 100 }), [], 'basicUnit 100 合法');
+  eq(one({ basicUnit: '每100元' }), ['BASIC_UNIT_INVALID@basicUnit'], 'basicUnit 非數字警告');
+}
+
 // ---------- 2. runQACheck 檢查 12 ----------
 console.log('2. runQACheck');
 {

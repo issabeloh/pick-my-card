@@ -22,6 +22,7 @@ node tools/regression/run-regression.js   # 差異 → exit 1 並列出哪一組
 | 改了什麼 | 跑什麼 | 備註 |
 |---|---|---|
 | `js/` 的搜尋、計算、顯示、placeholder（任何會改變搜尋結果的邏輯） | `node tools/regression/run-regression.js` ＋ `node tools/regression/search-compare.js --base <ref> --ui` | 前者逐字比凍結基準；後者比約 1,900 個詞的前後差異（見下節） |
+| `js/` 的單筆／累計模式、fixed 滿額回饋、basicUnit（`calculateCardCashback`、`normalizeAccumulationModel`） | `node tools/regression/accumulation-test.js` | 零依賴（Node vm）；規格驗算表逐條。沒有瀏覽器時另用 `node tools/regression/engine-compare.js --base <ref>` 比單筆模式前後計算（只比引擎、不比畫面） |
 | `js/search-match.js` 的輸入建議下拉（`setupMerchantSuggest`） | `node tools/regression/merchant-suggest-test.js` | |
 | `js/search-match.js` 的一般消費排除項目（`basicExclusions`、NCCC 小額支付） | `node tools/regression/basic-exclusions-test.js` | 凍結資料沒有該欄，測試臨時塞名單 |
 | 詳情頁回饋卡（`renderRateCard()`、`js/card-detail.js`、`js/results-display.js` 的「回饋卡共用片段」） | `node tools/regression/card-detail-test.js` | 基準是 `card-detail-baseline.json`，預期內改變才 `--update-baseline` |

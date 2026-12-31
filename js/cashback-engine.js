@@ -12,6 +12,8 @@
  *  - 跨槽引用 rate_N            → "跨槽引用 rate_N" / "resolveCrossSlotLayers"
  *  - 率組成顯示                → "getDisplayRate" / "renderCashbackRatesIndividually"
  *  - 瀑布/疊加計算              → "calculateLayeredCashback" / "calculateStackedCashback"
+ *  - 滿額送固定金額（fixed）     → "computeFixedReward" / "fixedReferenceRate"
+ *  - 單筆／累計查詢模式          → "singleThresholdSkipLog"
  *  - 單卡計算引擎              → "calculateCardCashback"
  *  - 即將開始活動              → "findUpcomingActivity"
  *  - 商家付款資訊/導購連結       → "displayMerchantPaymentInfo" / "displayReferralLink" / "displayCashbackSites"
@@ -68,6 +70,7 @@ async function calculateCashback() {
             merchant: merchantValue,
             amount: amount,
             has_match: currentMatchedItem ? true : false,
+            amount_mode: getAmountMode(),
             surface: getAnalyticsSurface()
         });
     }
@@ -77,6 +80,7 @@ async function calculateCashback() {
     let matchedButNoActivity = false;  // 匹配成功、但這次的卡片選擇下算不出任何活動
     let uniqueUpcomingResults = [];  // Define here for proper scope
     let unmetSpendResults = [];      // 未達單筆門檻的活動（另列一區，不進排名；見 calculateUnmetSpendResults）
+    let singleThresholdSkipped = 0;  // 累計模式跳過的單筆門檻活動數（狀態列提示「改用單筆查」）
 
     // Get cards to compare (user selected or all)
     const cardsToCompare = getCardsForComparison();
@@ -87,6 +91,7 @@ async function calculateCashback() {
         // 「算」：用「找」那一步的完整命中清單逐名計算（calculateHitResults），進行中與即將開始一起算
         const hitResults = await calculateHitResults(currentMatchedItem, cardsToCompare, amount);
         results = hitResults.results;
+        singleThresholdSkipped = hitResults.singleThresholdSkipped || 0;
         uniqueUpcomingResults = hitResults.upcoming;
         // 同卡已有符合的活動、門檻接得上的，改掛在那張結果卡上當提示；其餘留給「未達門檻」區
         unmetSpendResults = attachSpendUpgrades(results, hitResults.unmet || []);
@@ -257,13 +262,15 @@ async function calculateCashback() {
         await showBasicExcludedMessage(merchantValue, basicExcludedCount, currentMatchedItem, cardsToCompare, amount);
     } else if (currentMatchedItem && matchedButNoActivity) {
         // 有未達門檻的活動時訊息不同：不是「你的卡沒有活動」，而是「這個金額還不到門檻」
-        await showMatchedButNoActivityMessage(currentMatchedItem, cardsToCompare, amount, unmetCount);
+        await showMatchedButNoActivityMessage(currentMatchedItem, cardsToCompare, amount, unmetCount, unmetSpendResults);
         unmetNoteShown = unmetCount > 0;
     } else if (merchantValue.length > 0) {
         showNoMatchMessage(merchantValue, cardsToCompare);
     }
-    // 還有未達單筆門檻的活動：狀態列交代一行，點了跳到那一區（上面那條已經講過就不重複）
-    if (unmetCount > 0 && !unmetNoteShown) appendUnmetSpendNote(unmetCount);
+    // 還有未達門檻的活動：狀態列交代一行，點了跳到那一區（上面那條已經講過就不重複）
+    if (unmetCount > 0 && !unmetNoteShown) appendUnmetSpendNote(unmetCount, unmetSpendResults);
+    // 累計模式：要單筆滿額才有的活動沒算進去，提示改用單筆查（2026-12-31）
+    if (singleThresholdSkipped > 0) appendSingleThresholdSkipNote(singleThresholdSkipped);
     // 有灰色排除卡、但不是「全部排除」時：狀態列最後交代一行（有指定通路結果、只有即將開始／領券時也一樣）
     if (basicExcludedCount > 0 && !allBasicExcluded && !allGreyWithMaybe) {
         appendBasicExcludedNote(merchantValue, basicExcludedCount);
@@ -329,6 +336,17 @@ function getAllSearchVariants(searchTerm) {
 // ============================================================
 async function calculateHitResults(hits, cards, amount, options = {}) {
     const list = Array.isArray(hits) ? hits : (hits ? [hits] : []);
+    // 累計模式跳過的「單筆門檻」槽（見 singleThresholdSkipLog）：這一輪計算收集，狀態列用來提示「改用單筆查」
+    const skipLog = new Set();
+    singleThresholdSkipLog = skipLog;
+    try {
+        return await calculateHitResultsInner(list, cards, amount, options, skipLog);
+    } finally {
+        singleThresholdSkipLog = null;
+    }
+}
+
+async function calculateHitResultsInner(list, cards, amount, options, skipLog) {
     const all = [];
     for (const hit of list) {
         const searchTerm = String(hit.originalItem).toLowerCase();
@@ -341,8 +359,8 @@ async function calculateHitResults(hits, cards, amount, options = {}) {
             all.push(...itemResults);
         }
     }
-    const results = mergeResultsByActivity(all);
-    if (options.upcoming === false) return { results, upcoming: [] };
+    const results = combineStackedAccumulation(mergeResultsByActivity(all), amount);
+    if (options.upcoming === false) return { results, upcoming: [], singleThresholdSkipped: skipLog.size };
 
     const upcoming = [];
     for (const hit of list) {
@@ -353,7 +371,42 @@ async function calculateHitResults(hits, cards, amount, options = {}) {
         }));
         upcoming.push(...acts.flat());
     }
-    return { results, upcoming: mergeResultsByActivity(upcoming), unmet: await calculateUnmetSpendResults(list, cards, amount) };
+    const unmet = await calculateUnmetSpendResults(list, cards, amount);
+    return { results, upcoming: mergeResultsByActivity(upcoming), unmet, singleThresholdSkipped: skipLog.size };
+}
+
+// 疊加型累計活動（2026-12-31，站長問「有些每個門檻都拿、有些只拿最高門檻」）：
+//   ・只拿最高門檻（級距，如帳單滿 1.5 萬回 100、滿 3 萬回 400）→ 資料用 minSpend／maxSpend 互斥寫法，同時只會中一槽，這裡不用管。
+//   ・每個門檻都拿（疊加，如每滿 3 萬回 600，再加滿 6 萬加 600）→ 資料寫成兩槽、**活動名（category）寫一樣**，
+//     這裡把「同卡、同活動名、同期間、都寫了 cumulative」的結果合成一張卡：回饋金額加總、計算明細兩層都列、
+//     回饋率＝總回饋 ÷ 輸入金額。活動名不同就當兩個活動，各自一張卡（跟以前一樣）。
+// 只動寫了 cumulative 的累計型結果；其他結果原封不動、順序不變。
+function combineStackedAccumulation(results, amount) {
+    const groups = new Map();
+    const out = [];
+    for (const r of results) {
+        const g = r.matchedRateGroup;
+        if (!g || !g.accumulation || !r.matchedCategory || r.isUpcoming) { out.push(r); continue; }
+        const key = [r.card.id, r.matchedCategory, g.accumulation, r.periodStart || '', r.periodEnd || ''].join('\u0001');
+        if (!groups.has(key)) { groups.set(key, r); out.push(r); continue; }
+        const base = groups.get(key);
+        const combined = {
+            ...base,
+            cashbackAmount: base.cashbackAmount + r.cashbackAmount,
+            calculationLayers: [...(base.calculationLayers || []), ...(r.calculationLayers || [])],
+            matchedItems: [...new Set([...(base.matchedItems || [base.matchedItem]), ...(r.matchedItems || [r.matchedItem])].filter(Boolean))],
+            cap: Math.max(Number(base.cap) || 0, Number(r.cap) || 0) || null,
+            stackedRateGroups: [...(base.stackedRateGroups || [base.matchedRateGroup]), r.matchedRateGroup]
+        };
+        // 門檻行顯示最低那一槽的門檻（第一個拿得到回饋的點）
+        if (Number(r.matchedRateGroup.minSpend) > 0 && !(Number(base.matchedRateGroup.minSpend) > 0 && Number(base.matchedRateGroup.minSpend) <= Number(r.matchedRateGroup.minSpend))) {
+            combined.matchedRateGroup = r.matchedRateGroup;
+        }
+        combined.rate = amount > 0 ? Math.round(combined.cashbackAmount / amount * 10000) / 100 : combined.rate;
+        out[out.indexOf(base)] = combined;
+        groups.set(key, combined);
+    }
+    return out;
 }
 
 // ============================================================
@@ -421,7 +474,10 @@ function attachSpendUpgrades(results, unmet) {
         const target = candidates.reduce((best, r) =>
             commonPrefix(String(r.matchedCategory || ''), cat) > commonPrefix(String(best.matchedCategory || ''), cat) ? r : best);
         (target.spendUpgrades = target.spendUpgrades || []).push({
-            minSpend: u.unmetSpend, rate: u.rate, cashbackAmount: u.cashbackAmount, category: u.matchedCategory || ''
+            minSpend: u.unmetSpend, rate: u.rate, cashbackAmount: u.cashbackAmount, category: u.matchedCategory || '',
+            // 累計型（cumulative）的提示寫「累計滿」；fixed 寫「回 N 元」而不是 %（results-display.js）
+            accumulation: (u.matchedRateGroup && u.matchedRateGroup.accumulation) || null,
+            isFixed: !!(u.matchedRateGroup && u.matchedRateGroup.isFixed)
         });
         const nextBound = Number(u.matchedRateGroup && u.matchedRateGroup.maxSpend);
         if (nextBound > 0) addAnchor(u.card.id, nextBound, target);
@@ -612,6 +668,8 @@ function warnIfCrossSlotRefMisused(card, cashbackModel) {
 // rate_N is already a total and is shown as-is.
 // 跨槽引用（裸 rate_N，見上方）也計入加總，讓排序與詳情頁顯示跟實際計算一致。
 function getDisplayRate(card, rateGroup, designatedRate, levelSettings) {
+    // fixed 槽的 rate 是「回多少元」不是 %：回傳「剛好達門檻時」的參考回饋率（見 fixedReferenceRate）
+    if (rateGroup && rateGroup.isFixed) return fixedReferenceRate(card, rateGroup, designatedRate, levelSettings);
     const model = rateGroup && rateGroup.cashbackModel;
     if (!model || !model.includes('+')) return designatedRate;
     // 海外偵測＝字串裡有海外成分（加碼 overseasBonusRate 或基準 overseasCashback）。
@@ -642,6 +700,7 @@ function getDisplayRate(card, rateGroup, designatedRate, levelSettings) {
 // 「回饋組成」抽屜與「消費上限」顯示（resolveDisplayCap）共用同一份推導，
 // 兩處不會各算各的。非 stacking 模型回空陣列（rate_N 本身即總率、無成分可拆）。
 function buildRateCompositionRows(card, rateGroup, designatedRate, designatedCap, levelSettings) {
+    if (rateGroup && rateGroup.isFixed) return [];   // fixed 槽：回饋是固定金額，沒有 % 組成可拆
     const model = rateGroup && rateGroup.cashbackModel;
     if (!model || !model.includes('+')) return [];
     // 海外偵測含 overseasCashback（海外基準 token）——理由與三處同步規則見 getDisplayRate。
@@ -731,6 +790,9 @@ async function renderCashbackRatesIndividually(card, levelData, options = {}) {
         if (status === 'upcoming') {
             if (isUpcomingWithinDays(rate.periodStart, 30)) {
                 upcoming.push({
+                    ...fixedEntryFields(rate, parsedRate, parsedCap),
+                    // 即將開始的卡原本不標門檻；只有 fixed／累計型才標（看得出是滿額型），其他維持原樣
+                    minSpend: (rate.isFixed || rate.accumulation) ? rate.minSpend : undefined,
                     parsedRate: displayRate,
                     parsedCap: displayCap,
                     items: rate.items || [],
@@ -752,6 +814,8 @@ async function renderCashbackRatesIndividually(card, levelData, options = {}) {
 
     const entries = activeRates.map(({ rate, parsedRate, parsedCap, displayCap, displayRate }) => ({
         rate: displayRate,
+        // fixed 槽：回饋率欄寫「300 元」、門檻行寫「累計滿」（fixedEntryFields，js/results-display.js）
+        ...fixedEntryFields(rate, parsedRate, parsedCap),
         // 回饋率由級別決定的槽才標「(分級: …)」（見 cdRateUsesLevel／cdLevelLabel）
         levelLabel: cdRateUsesLevel(rate) ? cdLevelLabel(card, levelName) : '',
         // stacking 模型的回饋率可點開「回饋組成」，解釋加總的來源
@@ -814,11 +878,12 @@ function calculateLayeredCashback(card, levelSettings, amount, displayedRate, ca
     if (overflow > 0) {
         // Tier 2: base rate on the overflow (no cap).
         const baseRate = resolveBaseRate(card, isOverseas);
-        const baseCashback = Math.floor(overflow * baseRate / 100);
+        const baseAmount = basicApplicableAmount(card, overflow);   // basicUnit：零頭不算
+        const baseCashback = Math.floor(baseAmount * baseRate / 100);
         layers.push({
             name: '基本回饋',
             rate: baseRate,
-            applicableAmount: overflow,
+            applicableAmount: baseAmount,
             cashback: baseCashback,
             cap: null
         });
@@ -848,6 +913,54 @@ function calculateLayeredCashback(card, levelSettings, amount, displayedRate, ca
     };
 }
 
+// ========== 滿額送固定金額（fixed，2026-12-31）==========
+// cashbackModel 寫 fixed+cumulative（或 fixed+basic+cumulative 等），rate_N＝每次回饋的金額或點數，
+// minSpend_N＝累計門檻，也是「每滿」的單位；cap_N＝最多算到多少消費（空白＝無上限）。
+//   回饋＝floor(min(A, cap) ÷ minSpend) × rate_N；A < minSpend 時這一槽不匹配（進「未達門檻」區）。
+// fixed 以外剩下的成分（basic、domesticBonusRate、overseasCashback、rate_N 跨槽…）照 stacking 的
+// 「寫什麼才加什麼」規則加在全額上（designated 層＝0），所以 fixed+basic＝滿額回饋＋基本回饋。
+function fixedComponentFlags(model) {
+    const m = model || '';
+    return {
+        isOverseas: m.includes('overseasBonusRate') || m.includes('overseasCashback'),
+        applyBase: m.includes('basic') || m.includes('overseasCashback'),
+        applyBonus: m.includes('domesticBonusRate') || m.includes('overseasBonusRate')
+    };
+}
+
+function computeFixedReward(rateGroup, reward, amount, cap) {
+    const unit = Number(rateGroup && rateGroup.minSpend);
+    const applicableAmount = (cap && cap > 0) ? Math.min(amount, cap) : amount;
+    // 沒填 minSpend（匯出 QA 會擋）：當作命中就回一次，不猜單位
+    const times = unit > 0 ? Math.floor(applicableAmount / unit) : (amount > 0 ? 1 : 0);
+    const r = Number(reward) || 0;
+    return { times, unit: unit > 0 ? unit : null, applicableAmount, cashback: times * r, reward: r };
+}
+
+// 釘選到刷卡小抄、配卡組合頁比對「活動還在不在」用的回饋率：fixed 槽的結果回饋率隨金額變
+// （回饋金額 ÷ 輸入金額），存下來就對不回去，改存參考回饋率（fixedReferenceRate）；其他槽照舊用 result.rate
+// card 可省略（calculateHitResults 的結果已帶 result.card；直接呼叫 calculateCardCashback 的結果沒帶，要傳）
+function pinRateOf(result, card = null) {
+    const c = card || (result && result.card);
+    if (!result || !result.isFixed || !result.matchedRateGroup || !c) return result ? result.rate : 0;
+    return fixedReferenceRate(c, result.matchedRateGroup, result.specialRate, null);
+}
+
+// 詳情頁排序、推薦活動等「沒有金額」的地方要一個數字：用「剛好達門檻」那一刻的回饋率
+// （300 ÷ 5,000＝6%），再加上 model 列出的基本／加碼／跨槽成分。只是參考值，搜尋結果的
+// 回饋率一律是「實際回饋金額 ÷ 輸入金額」（calculateCardCashback 的 fixed 分支）。
+function fixedReferenceRate(card, rateGroup, reward, levelSettings) {
+    const unit = Number(rateGroup.minSpend);
+    const fixedPart = unit > 0 ? (Number(reward) || 0) / unit * 100 : 0;
+    const model = rateGroup.cashbackModel || '';
+    const f = fixedComponentFlags(model);
+    const basicRate = f.applyBase ? resolveBaseRate(card, f.isOverseas) : 0;
+    const bonusRate = f.applyBonus ? resolveBonusComponent(card, levelSettings, f.isOverseas).rate : 0;
+    const crossSlotRate = resolveCrossSlotLayers(card, model, levelSettings)
+        .reduce((sum, layer) => sum + (layer.rate || 0), 0);
+    return Math.round((fixedPart + basicRate + bonusRate + crossSlotRate) * 100) / 100;
+}
+
 // Stacking (疊加) model: all rate components apply to the same spending amount simultaneously.
 // Used when cashbackModel = "...+domesticBonusRate" or "...+overseasBonusRate".
 // rate_N for a stacking item holds ONLY the designated-channel rate (e.g. Sport 卡
@@ -869,8 +982,10 @@ function calculateStackedCashback(card, levelSettings, amount, designatedRate, c
     // 基本層只在 model 字串列出 basic/overseasCashback 時才加（「寫什麼才加什麼」）。
     // 海外模型的 base 由 resolveBaseRate 自動給 overseasCashback。
     if (applyBase && basicRate > 0) {
-        const basicCashback = Math.floor(amount * basicRate / 100);
-        layers.push({ name: isOverseas ? '國外基本回饋' : '基本回饋', rate: basicRate, applicableAmount: amount, cashback: basicCashback, cap: null });
+        // basicUnit（卡片層，如每滿 100 元 1 點）：零頭不算，見 basicApplicableAmount（js/core-utils.js）
+        const basicAmount = basicApplicableAmount(card, amount);
+        const basicCashback = Math.floor(basicAmount * basicRate / 100);
+        layers.push({ name: isOverseas ? '國外基本回饋' : '基本回饋', rate: basicRate, applicableAmount: basicAmount, cashback: basicCashback, cap: null });
         totalCashback += basicCashback;
     }
 
@@ -955,9 +1070,14 @@ function isRateGroupInLevel(card, rateGroup, levelData) {
 }
 
 // Calculate cashback for a specific card
+// 累計模式下被跳過的「單筆門檻」槽（rateGroup 物件）。calculateHitResults 算一輪時設成 Set、算完設回 null；
+// calculateCardCashback 只負責往裡面加（null 時不收集）。用 Set 收槽本身，同一槽被多個名字命中只算一次
+let singleThresholdSkipLog = null;
+
 async function calculateCardCashback(card, searchTerm, amount) {
     let allMatches = []; // Collect ALL matching activities
     let selectedLevel = null; // Track selected level for display
+    const amountMode = getAmountMode();   // 'single'（預設，跟改版前完全一樣）或 'cumulative'
 
     // Get all possible search variants
     const searchVariants = getAllSearchVariants(searchTerm);
@@ -1014,10 +1134,21 @@ async function calculateCardCashback(card, searchTerm, amount) {
                 // （退回 basic 的邏輯已移除：用戶會用另一槽的 maxSpend 負責未滿門檻
                 // 的回饋，退回 basic 會跟那槽打架、產生重複結果。見
                 // docs/project/cross-slot-ref-and-minspend-spec.md 2026-07-16 更正）。
+                //
+                // 累計模式（首頁金額框前選「累計」，2026-12-31）：輸入的是本月在這個通路累計刷多少，
+                // 看不到每一筆，所以「單筆門檻」（有 minSpend、model 沒寫期間）的槽不算，記下來讓狀態列
+                // 提示「改用單筆查」；「單筆未滿」（有 maxSpend、沒寫期間）的槽當作符合、照 cap 算。
+                // 有 cumulative 的槽兩種模式都跟現在一樣，門檻拿輸入金額比。都往少算的方向定。
+                const isSingleThreshold = !rateGroup.accumulation;
+                if (amountMode === 'cumulative' && isSingleThreshold && rateGroup.minSpend) {
+                    if (singleThresholdSkipLog) singleThresholdSkipLog.add(rateGroup);
+                    continue;
+                }
                 if (rateGroup.minSpend && amount < rateGroup.minSpend) {
                     continue;
                 }
-                if (rateGroup.maxSpend && amount >= rateGroup.maxSpend) {
+                if (rateGroup.maxSpend && amount >= rateGroup.maxSpend &&
+                    !(amountMode === 'cumulative' && isSingleThreshold)) {
                     continue;
                 }
 
@@ -1153,7 +1284,37 @@ async function calculateCardCashback(card, searchTerm, amount) {
 
         // 註：stacking 允許 rate=0 的「無指定加碼」項目（如隱藏的一般國內消費槽，
         // model=basic+domesticBonusRate）——基本與加碼層仍會計算。
-        if (rate > 0 || shouldUseStackedCalculation) {
+        if (matchedRateGroup && matchedRateGroup.isFixed) {
+            // fixed（滿額送固定金額）：rate＝每次回多少元，見 computeFixedReward。
+            // 剩下的成分（如 fixed+basic 的 basic）走 stacking、designated 層＝0，加在全額上
+            const fixed = computeFixedReward(matchedRateGroup, rate, amount, cap);
+            const label = accumulationLabel(matchedRateGroup);
+            const unitText = fixed.unit ? `${label || '單筆'}滿 ${fixed.unit.toLocaleString()}` : '';
+            const layers = [{
+                name: (matchedCategory || '滿額回饋') + (unitText ? `（${unitText}）` : ''),
+                // 回饋率欄：固定金額沒有 %，顯示「次數×金額」；rate 留參考率給明細排序用
+                rate: amount > 0 ? Math.round(fixed.cashback / amount * 10000) / 100 : 0,
+                rateLabel: `${fixed.times}×${fixed.reward.toLocaleString()}元`,
+                applicableAmount: fixed.applicableAmount,
+                cashback: fixed.cashback,
+                cap: (cap && cap > 0) ? cap : null,
+                isFixed: true
+            }];
+            const restModel = cashbackModel || '';
+            const f = fixedComponentFlags(restModel);
+            const extra = resolveCrossSlotLayers(card, restModel, levelSettingsForCalc);
+            if (f.applyBase || f.applyBonus || extra.length > 0) {
+                const rest = calculateStackedCashback(card, levelSettingsForCalc, amount, 0, null,
+                    f.isOverseas, extra, f.applyBonus, f.applyBase);
+                layers.push(...rest.layers);
+            }
+            cashbackAmount = layers.reduce((sum, layer) => sum + layer.cashback, 0);
+            calculationLayers = layers;
+            shouldUseLayeredCalculation = false;   // 空白 model 的舊預設可能設了 waterfall，fixed 槽不適用
+            // 搜尋結果的回饋率＝實際回饋金額 ÷ 輸入金額（規格：回饋率只當參考，排序看金額）
+            totalRate = amount > 0 ? cashbackAmount / amount * 100 : 0;
+            effectiveAmount = amount;
+        } else if (rate > 0 || shouldUseStackedCalculation) {
             if (shouldUseStackedCalculation) {
                 // Stacking model: basic + bonus + designated all applied to same amount
                 const stackedResult = calculateStackedCashback(
@@ -1211,8 +1372,9 @@ async function calculateCardCashback(card, searchTerm, amount) {
                         layers.push({ name: '超過上限', rate: 0, applicableAmount: remainingAmount, cashback: 0, cap: null });
                     } else {
                         const excessRate = getOverflowRate(card);
-                        const remainingCashback = Math.floor(remainingAmount * excessRate / 100);
-                        layers.push({ name: '基本回饋', rate: excessRate, applicableAmount: remainingAmount, cashback: remainingCashback, cap: null });
+                        const basicAmount = basicApplicableAmount(card, remainingAmount);   // basicUnit：零頭不算
+                        const remainingCashback = Math.floor(basicAmount * excessRate / 100);
+                        layers.push({ name: '基本回饋', rate: excessRate, applicableAmount: basicAmount, cashback: remainingCashback, cap: null });
                     }
                 }
 
@@ -1237,7 +1399,10 @@ async function calculateCardCashback(card, searchTerm, amount) {
             periodStart: matchedRateGroup?.periodStart || null,
             periodEnd: matchedRateGroup?.periodEnd || null,
             calculationLayers: calculationLayers, // Include layer breakdown if available
-            isLayeredCalculation: shouldUseLayeredCalculation
+            isLayeredCalculation: shouldUseLayeredCalculation,
+            // 累計型（cumulative）／fixed：門檻行寫「累計滿」、詳情頁「300 元」用
+            accumulation: (matchedRateGroup && matchedRateGroup.accumulation) || null,
+            isFixed: !!(matchedRateGroup && matchedRateGroup.isFixed)
         };
     });
 
@@ -1305,6 +1470,27 @@ async function findUpcomingActivity(card, searchTerm, amount) {
                 let cashbackAmount = 0;
                 let effectiveAmount = amount;
 
+                if (rateGroup.isFixed) {
+                    // fixed：即將開始的也用同一套「每滿 minSpend 回 rate 元」，回饋率給參考率
+                    const fixed = computeFixedReward(rateGroup, parsedRate, amount, parsedCap);
+                    allMatchedActivities.push({
+                        rate: fixedReferenceRate(card, rateGroup, parsedRate, levelData),
+                        cap: parsedCap,
+                        cashbackAmount: fixed.cashback,
+                        matchedItem: matchedItems[0],
+                        matchedItems: matchedItems,
+                        matchedCategory: rateGroup.category || null,
+                        periodStart: rateGroup.periodStart,
+                        periodEnd: rateGroup.periodEnd,
+                        period: rateGroup.period,
+                        matchedRateGroup: rateGroup,
+                        selectedLevel: selectedLevel,
+                        accumulation: rateGroup.accumulation || null,
+                        isFixed: true
+                    });
+                    continue;
+                }
+
                 if (parsedCap && amount > parsedCap) {
                     effectiveAmount = parsedCap;
                 }
@@ -1317,7 +1503,7 @@ async function findUpcomingActivity(card, searchTerm, amount) {
                 if (parsedCap && amount > parsedCap) {
                     const remainingAmount = amount - parsedCap;
                     const excessRate = getOverflowRate(card);
-                    remainingCashback = Math.floor(remainingAmount * excessRate / 100);
+                    remainingCashback = Math.floor(basicApplicableAmount(card, remainingAmount) * excessRate / 100);
                 }
 
                 cashbackAmount = specialCashback + remainingCashback;
@@ -1339,7 +1525,8 @@ async function findUpcomingActivity(card, searchTerm, amount) {
                     // 顯示邏輯（目前是銀行官方登錄連結）兩種結果就能共用同一條路。
                     // 純新增欄位，不影響任何既有讀取。
                     matchedRateGroup: rateGroup,
-                    selectedLevel: selectedLevel
+                    selectedLevel: selectedLevel,
+                    accumulation: rateGroup.accumulation || null
                 });
             }
         }

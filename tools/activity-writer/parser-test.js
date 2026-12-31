@@ -113,5 +113,19 @@ eq('AI rate', ai.fields.rate, '2.5'); eq('AI cap', ai.fields.cap, '20000'); eq('
 const req = P.buildAiRequest(idx, 'promo', 'fubon-jcard', S.promoGift.text);
 has('AI prompt 帶卡片', req.system, 'fubon-jcard');
 
+// cashbackModel 格式檢查（2026-12-31 加 fixed／期間寫法；規則同 cards-export.gs 的 pmcCashbackModelProblems_）
+['', 'rate', 'rate+basic', 'basic+domesticBonusRate', 'rate+rate_1+rate_2+basic', 'rate>basic>domesticBonusRate', 'cumulative',
+  'rate+basic+cumulative', 'rate>basic>domesticBonusRate+cumulative', 'fixed+cumulative', 'fixed+basic+cumulative', 'fixed+rate_3+cumulative']
+  .forEach(m => eq('model 合法：' + (m || '（空白）'), P.modelProblems(m, 5000).length, 0));
+eq('model 錯：rate+rate_11basic', P.modelProblems('rate+rate_11basic').join('|'), 'cashbackModel 的「rate_11basic」不是認得的成分（是不是少了 +，例如 rate_11+basic）');
+eq('model 錯：fixed 沒加 cumulative', P.modelProblems('fixed', 5000).join('|'), 'fixed 要加 cumulative，例如 fixed+cumulative');
+eq('model 錯：fixed 沒 minSpend', P.modelProblems('fixed+cumulative', '').join('|'), 'fixed 要填 minSpend（累計門檻，也是「每滿」的單位）');
+eq('model 錯：fixed 又寫 rate', P.modelProblems('fixed+rate+cumulative', 5000).length, 1);
+eq('model 錯：cumulative 重複', P.modelProblems('rate+cumulative+cumulative', 5000).length, 1);
+eq('model 錯：舊的 monthly 寫法不認得', P.modelProblems('fixed+monthly', 5000).length, 2);
+eq('model 錯：> 和 + 混用', P.modelProblems('rate>basic+domesticBonusRate').length, 1);
+eq('model 錯：拼錯', P.modelProblems('rate+basicc').length, 1);
+eq('驗證帶出 model 錯誤', P.validate('rate', Object.assign({}, run(S.artfunComposition).fields, { cashbackModel: 'fixed' })).some(x => /cumulative/.test(x)), true);
+
 console.log(fail ? `\n${fail} 項不符` : '✅ parser-test 全部通過');
 process.exit(fail ? 1 : 0);
