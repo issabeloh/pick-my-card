@@ -902,8 +902,9 @@ const ONBOARD_STEPS = [
     {
         id: 'pick',
         target: () => document.querySelector('.merchant-search-box'),
-        title: '結帳前，先 Pick My Card。',
-        text: '一鍵比較你的信用卡哪張回饋最高！先選一個商家或行動支付試看看：',
+        title: '輸入想查詢的商家',
+        // 換行靠 .tour-text 的 white-space: pre-line（2026-12-31 站長改文案）
+        text: '在這個商家，刷哪張卡回饋最高？\n點選一個商家或行動支付試看看 ↓',
         examples: true
     },
     {
@@ -922,11 +923,21 @@ const ONBOARD_STEPS = [
     },
     {
         // 2026-12-23 加（分流測試結束後才能動導覽，見 ui-refresh-diagnosis.md 待辦）：回饋率數字本身是按鈕（ui-display.md 1q）。
-        // 只打亮、不要用戶親手按——試算抽屜是浮層，會跟導覽的暗化層搶位置。結果卡都沒有可點的回饋率時這步自動跳過
+        // 2026-12-31 站長要求「展示點開的樣子」：進這步時替用戶打開試算抽屜（showCalcBreakdown），打亮整張卡（回饋率＋抽屜），
+        // 離開這步（下一步／上一步／跳過）時收起來。抽屜是卡片內的區塊，不是浮層，不會跟暗化層打架。
+        // 結果卡都沒有可點的回饋率時這步自動跳過
         id: 'rate',
-        target: () => document.querySelector('#results-container > .card-result .rate-num.calc-breakdown-btn'),
+        target: () => {
+            const btn = document.querySelector('#results-container > .card-result .rate-num.calc-breakdown-btn');
+            return btn ? btn.closest('.card-result') : null;
+        },
+        onEnter: (el) => {
+            const btn = el.querySelector('.rate-num.calc-breakdown-btn');
+            if (btn && !btn.classList.contains('active') && typeof showCalcBreakdown === 'function') showCalcBreakdown(btn, el);
+        },
+        onLeave: () => { if (typeof closeOpenBreakdown === 'function') closeOpenBreakdown(); },
         title: '點回饋率，看怎麼算出來的',
-        text: '回饋率下面有虛線的都可以點，會展開這筆回饋的試算明細。',
+        text: '回饋率下面有虛線的都可以點。點開就像這樣，列出每一層回饋的適用金額、上限和回饋金額。',
         next: '下一步'
     },
     {
@@ -1018,6 +1029,9 @@ function showOnboardStep(index, dir) {
     // 找不到目標的步驟直接跳過（例如某個寬度下沒有漢堡鈕也沒有常駐側欄）；往回走時同樣往回跳
     while (index >= 0 && index < ONBOARD_STEPS.length && !ONBOARD_STEPS[index].target()) index += dir;
     if (index < 0) return;
+    // 離開上一步：有 onLeave 的步驟（第 4 步收起試算抽屜）在這裡收尾
+    const prevStep = tour.index >= 0 ? ONBOARD_STEPS[tour.index] : null;
+    if (prevStep && prevStep.onLeave && tour.index !== index) prevStep.onLeave();
     if (index >= ONBOARD_STEPS.length) { endOnboardTour('complete'); return; }
     if (index === 0) tour.example = '';   // 回到第 1 步：範例可以重選
     const step = ONBOARD_STEPS[index];
@@ -1028,6 +1042,7 @@ function showOnboardStep(index, dir) {
     window.pmcOnboardCalc = step.id === 'calc';
     // 第 4 步打亮的是側欄選卡區時（桌機），齒輪鈕跟著閃深藍，提示「篩選持有的卡」要按它（2026-12-23 站長要求）
     setOnboardGearHint(step.id === 'cards' && el && el.id === 'supported-cards');
+    if (step.onEnter) step.onEnter(el);
 
     // 說明框內容一律用 createElement／textContent 組（沒有 innerHTML）
     const panel = tour.panel;
@@ -1214,6 +1229,8 @@ function endOnboardTour(reason) {
     const tour = onboardTour;
     if (!tour) return;
     logOnboardEvent(reason === 'skip' ? 'onboard_dismiss' : 'onboard_complete', { onboard_step: ONBOARD_STEPS[Math.max(0, tour.index)].id });
+    const curStep = tour.index >= 0 ? ONBOARD_STEPS[tour.index] : null;
+    if (curStep && curStep.onLeave) curStep.onLeave();
     cancelAnimationFrame(tour.raf);
     document.removeEventListener('keydown', onboardTourKeydown);
     tour.dim.remove();

@@ -8835,6 +8835,7 @@ html.pmc-onboard #search-hints-container {
     font-size: 14px;
     line-height: 1.65;
     color: #4b5563;
+    white-space: pre-line;   /* 文案裡的 \n 換行（第 1 步，2026-12-31） */
 }
 .tour-examples {
     display: flex;
