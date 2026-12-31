@@ -265,22 +265,22 @@ const got = await page.evaluate(async ({ id, term, amount }) => {
 ⚠️ **已知待釐清（vault README 記錄，涉及本檔第 6 節的驗證卡）**：tbb-artfun slot4（迪士尼／環球影城）
 `cap=50000` 疑應與國內加碼共用 20000 池。若之後確認要改，第 6 節 artfun 的實測數字要重跑。
 
-## 9. 滿額型活動：fixed 與期間寫法（2026-12-31）
+## 9. 滿額型活動：fixed 與 cumulative（2026-12-31）
 
-「累積滿額才回饋固定金額」的活動不要再寫成 rate（快樂卡滿 5,000 回 300 寫成 6% 時，查 100 元的人也會看到 6%）。照 rate_N 寫，cashbackModel 用 `+` 接新寫法：
+「累積滿額才回饋固定金額」的活動不要再寫成 rate（快樂卡滿 5,000 回 300 寫成 6% 時，查 100 元的人也會看到 6%）。照 rate_N 寫，cashbackModel 用 `+` 接兩個字：`cumulative`（門檻是累計的）、`fixed`（回饋是固定金額）。每月、每季、整檔活動這種期間**寫在條件備註**給人看，cashbackModel 不寫。
 
 | 活動 | rate | cashbackModel | cap | minSpend | maxSpend |
 |---|---|---|---|---|---|
-| 當月指定通路累積滿 5,000 回 300 | 300 | `fixed+monthly` | 5000 | 5000 | |
-| 帳單滿 1.5 萬回 100（級距第一階） | 100 | `fixed+monthly` | | 15000 | 30000 |
-| 帳單滿 3 萬回 400（級距第二階） | 400 | `fixed+monthly` | 30000 | 30000 | |
-| 單月外幣每滿 3 萬回 600、上限 6,000 | 600 | `fixed+monthly` | 300000 | 30000 | |
-| 每季滿 25,000 加 500 點 | 500 | `fixed+quarterly` | 25000 | 25000 | |
-| 當月國內累積滿 2 萬享 2%（百分比） | 2 | `monthly`（原本空白）或 `rate+basic+monthly` | 30000 | 20000 | |
+| 當月指定通路累積滿 5,000 回 300 | 300 | `fixed+cumulative` | 5000 | 5000 | |
+| 帳單滿 1.5 萬回 100（級距第一階） | 100 | `fixed+cumulative` | | 15000 | 30000 |
+| 帳單滿 3 萬回 400（級距第二階） | 400 | `fixed+cumulative` | 30000 | 30000 | |
+| 單月外幣每滿 3 萬回 600、上限 6,000 | 600 | `fixed+cumulative` | 300000 | 30000 | |
+| 每季滿 25,000 加 500 點 | 500 | `fixed+cumulative` | 25000 | 25000 | |
+| 當月國內累積滿 2 萬享 2%（百分比） | 2 | `cumulative`（原本空白）或 `rate+basic+cumulative` | 30000 | 20000 | |
 
-- 期間三選一：`monthly`（每月）、`quarterly`（每季）、`campaign`（整個活動期間）。它表示 minSpend 是累計門檻，結果卡標「每月累計」。
-- `fixed` 的 rate 是**元／點**不是 %；cap＝最多算到多少消費（cap ÷ minSpend＝最多送幾次，空白＝不限次數）；一定要配期間、一定要填 minSpend（匯出 QA 會擋）。
-- 要同時加基本回饋：`fixed+basic+monthly`。
+- `cumulative` 表示 minSpend 是累計門檻，門檻行寫「✔ 累計滿 NT$X」；沒寫就是單筆門檻（「✔ 單筆滿 NT$X」）。
+- `fixed` 的 rate 是**元／點**不是 %；cap＝最多算到多少消費（cap ÷ minSpend＝最多送幾次，空白＝不限次數）；一定要加 `cumulative`、一定要填 minSpend（匯出 QA 會擋）。
+- 要同時加基本回饋：`fixed+basic+cumulative`。
 - **只拿最高門檻**（帳單滿 1.5 萬回 100、滿 3 萬回 400）：第一階填 maxSpend＝第二階的 minSpend，兩槽互斥。
 - **每個門檻都拿、疊加**（每滿 3 萬回 600，滿 6 萬再加 600）：寫兩槽、**category（活動名）寫一樣**、不填 maxSpend，網站會合成一張卡顯示總回饋。活動名不同就會變兩張卡。
 - 共用一個上限的通路（例：指定通路和 LINE Pay 共用 300 元）寫成**一組**，items 一起列，不要拆兩組。

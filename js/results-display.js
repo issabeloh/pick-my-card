@@ -1555,7 +1555,7 @@ function renderEndingSoonBadge(periodEnd) {
 
 // 滿額門檻「✔ 單筆滿 NT$X」：重要條件，獨立一行、緊貼回饋數字下方。
 // maxSpend（未滿門檻）只影響匹配、不顯示標註（2026-07-17 用戶定案）
-// accumulation（monthly 等，2026-12-31）：累計型寫「✔ 每月累計滿 NT$X」。
+// accumulation（cumulative，2026-12-31）：累計型寫「✔ 累計滿 NT$X」。
 // fixedRepeats（詳情頁的 fixed 槽，cap 空白或至少兩個門檻＝可以重複送）：寫「每滿」
 function renderSpendThresholdNote(minSpend, accumulation = null, fixedRepeats = false) {
     if (!minSpend) return '';
@@ -1564,8 +1564,8 @@ function renderSpendThresholdNote(minSpend, accumulation = null, fixedRepeats = 
 }
 
 // 詳情頁 entry 的 fixed 欄位（2026-12-31）：fixed 槽的回饋率欄不顯示 %，改寫「300 元」；
-// 門檻行寫「✔ 每月累計滿 NT$5,000」（可重複送寫「每滿」）。rate 仍放參考回饋率，只拿來排序。
-// 非 fixed 槽只帶 accumulation（累計型的門檻行寫「每月累計滿」）
+// 門檻行寫「✔ 累計滿 NT$5,000」（可重複送寫「每滿」）。rate 仍放參考回饋率，只拿來排序。
+// 非 fixed 槽只帶 accumulation（累計型的門檻行寫「累計滿」）
 function fixedEntryFields(rateGroup, parsedRate, parsedCap) {
     const out = { accumulation: (rateGroup && rateGroup.accumulation) || null };
     if (!rateGroup || !rateGroup.isFixed) return out;
