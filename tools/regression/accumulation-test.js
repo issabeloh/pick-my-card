@@ -126,6 +126,17 @@ const bySlot = (rs) => rs.map(r => `${r.matchedRateGroup.slot}:${r.cashbackAmoun
   eq('fixed 參考率 300÷5,000＝6%', engine.getDisplayRate(card('test-happy'), s1, 300, null), 6);
   eq('fixed+basic 參考率 6%＋1%', engine.getDisplayRate(card('test-happy'), card('test-happy').cashbackRates[5], 300, null), 7);
 
+  // 釘選／配卡組合頁用的回饋率：fixed 存參考率，不隨金額變
+  r = await run('single', '測試商城', 5150, ['test-happy']);
+  eq('fixed 釘選回饋率＝參考率 6%', engine.pinRateOf(r.results[0]), 6);
+  r = await run('single', '國內測試', 5000, ['test-ileo']);
+  eq('其他槽釘選回饋率＝結果回饋率', engine.pinRateOf(r.results[0]), r.results[0].rate);
+  // withSingleAmountMode：配卡組合頁、行動支付頁固定當單筆
+  vm.runInContext('getAmountMode = function () { return amountModeOverride || __mode; };', engine);
+  engine.__mode = 'cumulative';
+  const forced = await engine.withSingleAmountMode(() => engine.calculateCardCashback(card('test-ileo'), '國內測試', 5000));
+  eq('withSingleAmountMode 內當單筆', forced.map(x => x.matchedRateGroup.slot), [1]);
+
   console.log(failed ? `\n❌ ${failed} 項不符` : '\n✅ 全部符合');
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

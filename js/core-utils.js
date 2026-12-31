@@ -654,12 +654,26 @@ function thresholdWordForList(list) {
 
 // 查詢模式：首頁金額框前的「單筆／累計」下拉（#amount-mode）。讀不到（商家頁生成器、promos 生成器
 // 在 Node vm 裡跑、舊版快取 HTML）一律當單筆——單筆的計算跟改版前完全一樣。
+// amountModeOverride：不是首頁搜尋的計算（配卡組合頁檢查活動還在不在、行動支付頁用 1000 試算）
+// 不能跟著首頁下拉走，用 withSingleAmountMode() 包起來固定當單筆。
+let amountModeOverride = null;
 function getAmountMode() {
+    if (amountModeOverride) return amountModeOverride;
     try {
         const el = typeof document !== 'undefined' && document.getElementById ? document.getElementById('amount-mode') : null;
         return el && el.value === 'cumulative' ? 'cumulative' : 'single';
     } catch (e) {
         return 'single';
+    }
+}
+
+async function withSingleAmountMode(fn) {
+    const prev = amountModeOverride;
+    amountModeOverride = 'single';
+    try {
+        return await fn();
+    } finally {
+        amountModeOverride = prev;
     }
 }
 

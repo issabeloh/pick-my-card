@@ -903,6 +903,15 @@ function computeFixedReward(rateGroup, reward, amount, cap) {
     return { times, unit: unit > 0 ? unit : null, applicableAmount, cashback: times * r, reward: r };
 }
 
+// 釘選到刷卡小抄、配卡組合頁比對「活動還在不在」用的回饋率：fixed 槽的結果回饋率隨金額變
+// （回饋金額 ÷ 輸入金額），存下來就對不回去，改存參考回饋率（fixedReferenceRate）；其他槽照舊用 result.rate
+// card 可省略（calculateHitResults 的結果已帶 result.card；直接呼叫 calculateCardCashback 的結果沒帶，要傳）
+function pinRateOf(result, card = null) {
+    const c = card || (result && result.card);
+    if (!result || !result.isFixed || !result.matchedRateGroup || !c) return result ? result.rate : 0;
+    return fixedReferenceRate(c, result.matchedRateGroup, result.specialRate, null);
+}
+
 // 詳情頁排序、推薦活動等「沒有金額」的地方要一個數字：用「剛好達門檻」那一刻的回饋率
 // （300 ÷ 5,000＝6%），再加上 model 列出的基本／加碼／跨槽成分。只是參考值，搜尋結果的
 // 回饋率一律是「實際回饋金額 ÷ 輸入金額」（calculateCardCashback 的 fixed 分支）。

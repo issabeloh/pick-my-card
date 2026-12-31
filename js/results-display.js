@@ -1737,7 +1737,7 @@ function createCardResultElement(result, originalAmount, searchedItem, isBest, i
                             data-card-id="${result.card.id}"
                             data-card-name="${result.card.name}"
                             data-merchant="${merchantForPin}"
-                            data-rate="${result.rate}"
+                            data-rate="${pinRateOf(result)}"
                             data-period-end="${result.periodEnd || ''}"
                             data-period-start="${result.periodStart || ''}"
                             title="${pinned ? '從我的刷卡小抄移除' : '把這個商家×卡片加到我的刷卡小抄'}">
