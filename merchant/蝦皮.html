@@ -267,7 +267,7 @@
 .mc-body ul,.mc-body ol{margin:0 0 10px;padding-left:1.4em;}
 .mc-body a{color:#1d4ed8;}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"蝦皮信用卡回饋推薦 2026｜最高回饋一鍵比較 - Pick My Card","description":"蝦皮購物信用卡回饋排行，第一名星展傳說對決聯名卡 10%；高上限高回饋首推！滙豐 Live+ 卡刷蝦皮享4.88%，還有玉山 Uni 卡刷蝦皮享4.5%！刷蝦皮哪張信用卡回饋最高？Pick My Card 幫你即時試算多張信用卡！","url":"https://pickmycard.app/merchant/%E8%9D%A6%E7%9A%AE","inLanguage":"zh-TW","isPartOf":{"@id":"https://pickmycard.app/#website"},"mainEntity":{"@type":"ItemList","name":"蝦皮 信用卡回饋比較","itemListElement":[{"@type":"ListItem","position":1,"name":"星展傳說對決聯名卡"},{"@type":"ListItem","position":2,"name":"遠東快樂卡"},{"@type":"ListItem","position":3,"name":"中信 LINE Pay 卡"},{"@type":"ListItem","position":4,"name":"滙豐 Live+ 卡"},{"@type":"ListItem","position":5,"name":"玉山 UniCard"},{"@type":"ListItem","position":6,"name":"聯邦 LINE Bank 卡"},{"@type":"ListItem","position":7,"name":"國泰 CUBE 卡"},{"@type":"ListItem","position":8,"name":"台新 Richart 卡"},{"@type":"ListItem","position":9,"name":"玉山 Ubear 卡"},{"@type":"ListItem","position":10,"name":"兆豐 BT21 卡"},{"@type":"ListItem","position":11,"name":"一銀 iLEO 信用卡"}]},"dateModified":"2026-12-23"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"蝦皮信用卡回饋推薦 2026｜最高回饋一鍵比較 - Pick My Card","description":"蝦皮購物信用卡回饋排行，第一名星展傳說對決聯名卡 10%；高上限高回饋首推！滙豐 Live+ 卡刷蝦皮享4.88%，還有玉山 Uni 卡刷蝦皮享4.5%！刷蝦皮哪張信用卡回饋最高？Pick My Card 幫你即時試算多張信用卡！","url":"https://pickmycard.app/merchant/%E8%9D%A6%E7%9A%AE","inLanguage":"zh-TW","isPartOf":{"@id":"https://pickmycard.app/#website"},"mainEntity":{"@type":"ItemList","name":"蝦皮 信用卡回饋比較","itemListElement":[{"@type":"ListItem","position":1,"name":"星展傳說對決聯名卡"},{"@type":"ListItem","position":2,"name":"遠東快樂卡"},{"@type":"ListItem","position":3,"name":"中信 LINE Pay 卡"},{"@type":"ListItem","position":4,"name":"滙豐 Live+ 卡"},{"@type":"ListItem","position":5,"name":"玉山 UniCard"},{"@type":"ListItem","position":6,"name":"聯邦 LINE Bank 卡"},{"@type":"ListItem","position":7,"name":"國泰 CUBE 卡"},{"@type":"ListItem","position":8,"name":"台新 Richart 卡"},{"@type":"ListItem","position":9,"name":"玉山 Ubear 卡"},{"@type":"ListItem","position":10,"name":"兆豐 BT21 卡"},{"@type":"ListItem","position":11,"name":"一銀 iLEO 信用卡"}]},"dateModified":"2026-12-31"}</script>
 </head>
 <body>
     <div class="container">
@@ -668,9 +668,21 @@
                         </div>
                     </div>
 
-                    <div class="form-group compact">
+                    <div class="form-group compact amount-group">
                         <label for="amount-input">消費金額</label>
                         <div class="amount-input-wrap">
+                            <!-- 單筆／累計查詢模式（2026-12-31，站長選 B 案：金額框前一個下拉＋「?」說明，框下不放說明文字）。
+                                 累計＝本月在這個通路累計刷多少；計算差異見 js/cashback-engine.js 的 calculateCardCashback
+                                 與 docs/project/cashback-engine.md 第 6 節。讀取走 getAmountMode()（js/core-utils.js） -->
+                            <select id="amount-mode" class="amount-mode-select" aria-label="金額是單筆還是累計">
+                                <option value="single" selected>單筆</option>
+                                <option value="cumulative">累計</option>
+                            </select>
+                            <button type="button"
+                                    class="promo-help-btn promo-help-inline amount-mode-help-btn"
+                                    data-help-target="amount-mode-help-text"
+                                    aria-expanded="false"
+                                    aria-label="單筆和累計的差別">?</button>
                             <span class="amount-prefix">NT$</span>
                             <!-- 刻意用 type="number" 而不是 text＋自訂格式化：曾在 2026-09-03 改成
                                  text 以顯示千分位「100,000」，但那需要自己寫格式化與去逗號，
@@ -687,6 +699,11 @@
                                  <form> 擁有者（見該處註解），這行只是第二道保險，兩處都要留著。 -->
                             <input type="number" id="amount-input" inputmode="decimal" autocomplete="off"
                                    value="1000" min="1" step="1" placeholder="金額" />
+                        </div>
+                        <div id="amount-mode-help-text" class="promo-help-text amount-mode-help-text" hidden>
+                            <strong>單筆：</strong>一次刷卡的金額，看這一筆用哪張卡最划算。<br>
+                            <strong>累計：</strong>同一期間在這類通路刷的總額，多數活動以月計。滿額送固定金額的活動（例如滿 5,000 回 300）用這個比較準。<br>
+                            要單筆滿額才有的加碼，選累計時不會算進去。
                         </div>
                     </div>
 
@@ -1399,7 +1416,7 @@
          用 .data-update-cards 的 display:none 藏起來即可，⚠️ 不要刪元素。 -->
     <div class="data-update-footer">
         <span class="data-update-cards">收錄 <span class="card-count loading">...</span> 張台灣主流信用卡</span>
-        <span id="last-update-date">最後資料更新：<time datetime="2026-12-23">2026/12/23</time></span>
+        <span id="last-update-date">最後資料更新：<time datetime="2026-12-31">2026/12/31</time></span>
     </div>
     </footer>
 

@@ -685,6 +685,9 @@ function exportToJSON() {
     addOptionalField(card, row, headers, 'overseasBonusConditions');
     addOptionalField(card, row, headers, 'hasLevels', 'boolean');
     addOptionalField(card, row, headers, 'overseasCashback', 'number');
+    // basicUnit（2026-12-31）：基本回饋「每滿 N 元才算一次、零頭不算」（如 HAPPY GO 每 100 元 1 點填 100）。
+    // 空白＝照比例。前端見 js/core-utils.js 的 basicApplicableAmount
+    addOptionalField(card, row, headers, 'basicUnit', 'number');
     addOptionalField(card, row, headers, 'overseasBonusRate', 'number');
     addOptionalField(card, row, headers, 'overseasBonusCap', 'number');
     addOptionalField(card, row, headers, 'domesticBonusRate', 'number');
@@ -1484,6 +1487,54 @@ function pmcParseLevelSettings_(raw) {
   }
 }
 
+// cashbackModel 格式檢查（2026-12-31：加 fixed 與 monthly／quarterly／campaign 期間寫法）。
+// 規則與活動快寫 tools/activity-writer/parser.js 的 modelProblems 相同——改一邊要改另一邊。
+// 回傳問題字串陣列（空＝沒問題）。每一條都是 ❌：寫錯的 model 網站會悄悄算錯（例如 rate+rate_11basic
+// 會讓整槽走錯計算路徑），fixed 沒寫期間或沒填 minSpend 算不出「每滿多少」。
+const PMC_MODEL_BASE_TOKENS_ = ['rate', 'basic', 'overseasCashback', 'overseasBonusRate', 'domesticBonusRate'];
+const PMC_MODEL_PERIODS_ = ['monthly', 'quarterly', 'campaign'];
+function pmcCashbackModelProblems_(model, minSpend) {
+  const out = [];
+  const m = String(model == null ? '' : model).trim();
+  if (!m) return out;
+  const parts = m.split('+').map(function(p) { return p.trim(); });
+  let periods = 0, fixed = 0, hasRate = false, waterfall = false, plain = 0;
+  const tokenOk = function(t) { return PMC_MODEL_BASE_TOKENS_.indexOf(t) >= 0 || /^rate_\d+$/.test(t); };
+  const hint = function(t) {
+    const mm = /^(rate_\d+)([A-Za-z]+)$/.exec(t);
+    return mm ? '（是不是少了 +，例如 ' + mm[1] + '+' + mm[2] + '）' : '';
+  };
+  parts.forEach(function(p) {
+    if (!p) { out.push('cashbackModel「' + m + '」有多餘的 +'); return; }
+    if (PMC_MODEL_PERIODS_.indexOf(p) >= 0) { periods++; return; }
+    if (p === 'fixed') { fixed++; return; }
+    if (p.indexOf('>') >= 0) {
+      waterfall = true;
+      p.split('>').forEach(function(t) {
+        t = t.trim();
+        if (PMC_MODEL_BASE_TOKENS_.indexOf(t) < 0) {
+          out.push('cashbackModel 的「' + t + '」不是認得的成分' + (/^rate_\d+$/.test(t) ? '（rate_N 不能用在 > 寫法）' : hint(t)));
+        }
+        if (t === 'rate') hasRate = true;
+      });
+      return;
+    }
+    plain++;
+    if (p === 'rate') hasRate = true;
+    if (!tokenOk(p)) out.push('cashbackModel 的「' + p + '」不是認得的成分' + hint(p));
+  });
+  if (waterfall && plain > 0) out.push('cashbackModel「' + m + '」把 > 和 + 混在一起（+ 只能接期間寫法 monthly 等）');
+  if (periods > 1) out.push('cashbackModel 只能有一個期間寫法（monthly／quarterly／campaign 擇一）');
+  if (fixed > 1) out.push('cashbackModel 的 fixed 重複了');
+  if (fixed) {
+    if (!periods) out.push('fixed 要配一個期間寫法，例如 fixed+monthly');
+    if (waterfall) out.push('fixed 不能跟 > 寫法一起用');
+    if (hasRate) out.push('fixed 的 rate 欄就是回饋金額，model 裡不要再寫 rate');
+    if (!(Number(minSpend) > 0)) out.push('fixed 要填 minSpend（累計門檻，也是「每滿」的單位）');
+  }
+  return out;
+}
+
 function pmcValidateCardRow_(headers, row) {
   const issues = [];
   const add = function(code, field, slotLabel, message, qa) {
@@ -1590,8 +1641,20 @@ function pmcValidateCardRow_(headers, row) {
         add('NOT_NUMBER', p + j, label, p + j + '「' + v + '」不是數字（' + pmcNumberProblem_(v, '匯出會變成空值') + '）', '⚠️');
       }
     });
+    // cashbackModel 寫錯 → ❌ 擋匯出（2026-12-31，見 pmcCashbackModelProblems_）。只查會匯出的槽（有 rate）
+    if (!rateBlank) {
+      pmcCashbackModelProblems_(val('cashbackModel_' + j), val('minSpend_' + j)).forEach(function(msg) {
+        add('MODEL_INVALID', 'cashbackModel_' + j, label, msg, '❌');
+      });
+    }
     // 結束日但沒開始日：回饋槽已有既有檢查 8a，QA 不重複列
     checkDates('periodStart_' + j, 'periodEnd_' + j, label, null);
+  }
+
+  // basicUnit（卡片層，2026-12-31）：要是正數，否則前端當作沒填（照比例算）
+  const basicUnit = val('basicUnit');
+  if (!pmcIsBlank_(basicUnit) && !(pmcIsNumberLike_(basicUnit) && Number(basicUnit) > 0)) {
+    add('BASIC_UNIT_INVALID', 'basicUnit', '卡片', 'basicUnit「' + basicUnit + '」要填正整數（例如每滿 100 元 1 點填 100），否則網站照比例算', '⚠️');
   }
 
   // ---------- 領券槽位 couponMerchant_N ----------

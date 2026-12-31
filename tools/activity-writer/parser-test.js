@@ -113,5 +113,18 @@ eq('AI rate', ai.fields.rate, '2.5'); eq('AI cap', ai.fields.cap, '20000'); eq('
 const req = P.buildAiRequest(idx, 'promo', 'fubon-jcard', S.promoGift.text);
 has('AI prompt 帶卡片', req.system, 'fubon-jcard');
 
+// cashbackModel 格式檢查（2026-12-31 加 fixed／期間寫法；規則同 cards-export.gs 的 pmcCashbackModelProblems_）
+['', 'rate', 'rate+basic', 'basic+domesticBonusRate', 'rate+rate_1+rate_2+basic', 'rate>basic>domesticBonusRate', 'monthly',
+  'rate+basic+monthly', 'rate>basic>domesticBonusRate+quarterly', 'fixed+basic+campaign', 'fixed+rate_3+monthly']
+  .forEach(m => eq('model 合法：' + (m || '（空白）'), P.modelProblems(m, 5000).length, 0));
+eq('model 錯：rate+rate_11basic', P.modelProblems('rate+rate_11basic').join('|'), 'cashbackModel 的「rate_11basic」不是認得的成分（是不是少了 +，例如 rate_11+basic）');
+eq('model 錯：fixed 沒寫期間', P.modelProblems('fixed', 5000).join('|'), 'fixed 要配一個期間寫法，例如 fixed+monthly');
+eq('model 錯：fixed 沒 minSpend', P.modelProblems('fixed+monthly', '').join('|'), 'fixed 要填 minSpend（累計門檻，也是「每滿」的單位）');
+eq('model 錯：fixed 又寫 rate', P.modelProblems('fixed+rate+monthly', 5000).length, 1);
+eq('model 錯：兩個期間', P.modelProblems('rate+monthly+quarterly', 5000).length, 1);
+eq('model 錯：> 和 + 混用', P.modelProblems('rate>basic+domesticBonusRate').length, 1);
+eq('model 錯：拼錯', P.modelProblems('rate+basicc').length, 1);
+eq('驗證帶出 model 錯誤', P.validate('rate', Object.assign({}, run(S.artfunComposition).fields, { cashbackModel: 'fixed' })).some(x => /期間寫法/.test(x)), true);
+
 console.log(fail ? `\n${fail} 項不符` : '✅ parser-test 全部通過');
 process.exit(fail ? 1 : 0);

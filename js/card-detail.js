@@ -837,6 +837,9 @@ async function showCardDetail(cardId) {
                 const parsedRate = await parseCashbackRate(rate.rate, card, null);
                 const parsedCap = parseCashbackCap(rate.cap, card, null);
                 return {
+                    ...fixedEntryFields(rate, parsedRate, parsedCap),
+                    // 即將開始的卡原本不標門檻；只有 fixed／累計型才標（看得出是滿額型），其他維持原樣
+                    minSpend: (rate.isFixed || rate.accumulation) ? rate.minSpend : undefined,
                     // stacking 模型顯示加總後的回饋率（與進行中活動一致）
                     parsedRate: getDisplayRate(card, rate, parsedRate, null),
                     // cap 留空的 stacking 槽顯示加碼層的實際上限（見 resolveDisplayCap）
@@ -881,6 +884,7 @@ async function showCardDetail(cardId) {
 
             entries.push({
                 rate: displayRate,
+                ...fixedEntryFields(rate, parsedRate, parsedCap),
                 // stacking 模型的回饋率可點開「回饋組成」，解釋加總的來源
                 rateComp: rateCompositionData(card, rate, parsedRate, parsedCap, null),
                 capText,
@@ -922,6 +926,11 @@ async function showCardDetail(cardId) {
         // 「▼ 查看各通路詳細條件」收合鈕，2026-10-05 統一改由條件列自己的「展開」處理過長內容
         const upcomingEntries = groupsToDisplay.map(([, group]) => ({
             rate: group.parsedRate,
+            // fixed／累計型（沒有這些欄位的舊路徑＝undefined，renderPlanRow 照舊）
+            rateText: group.rateText,
+            accumulation: group.accumulation,
+            fixedRepeats: group.fixedRepeats,
+            minSpend: group.minSpend,
             capText: formatRateCardCap(group.parsedCap),
             title: group.category,
             upcomingStart: group.periodStart,
@@ -1551,7 +1560,7 @@ function renderPlanCard(g, note) {
 function renderPlanRow(o) {
     let right = '';
     if (o.sub) right += `<div class="cd-sub">${escapeHtml(o.sub)}</div>`;
-    right += renderSpendThresholdNote(o.minSpend);
+    right += renderSpendThresholdNote(o.minSpend, o.accumulation, o.fixedRepeats);
     right += renderCdChannels(o.merchants, o.merchantsLabel);
     const conds = (Array.isArray(o.conditions) ? o.conditions : [o.conditions]).filter(Boolean);
     conds.forEach(c => { right += renderCdCondition(c); });
@@ -1560,7 +1569,8 @@ function renderPlanRow(o) {
 
     // 回饋率：stacking 模型（有組成可看）時，數字本身就是按鈕（灰色虛線底線，點了展開回饋組成面板，
     // 2026-11-22 取代旁邊的計算機圖示鈕）；沒有組成的維持純文字、不畫虛線
-    const rateText = escapeHtml((o.ratePrefix || '') + String(o.rate)) + '%';
+    // fixed 槽（滿額送固定金額）給 rateText「300 元」，不顯示 %（fixedEntryFields，js/results-display.js）
+    const rateText = o.rateText ? escapeHtml(o.rateText) : escapeHtml((o.ratePrefix || '') + String(o.rate)) + '%';
     const rateHtml = o.rateComp
         ? `<button type="button" class="cd-rate calc-breakdown-btn" data-comp="${o.rateComp}" aria-expanded="false" aria-label="${rateText}，查看回饋組成" onclick="toggleRateComposition(this)">${rateText}</button>`
         : `<span class="cd-rate">${rateText}</span>`;

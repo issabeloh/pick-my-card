@@ -70,6 +70,7 @@ async function calculateCashback() {
             merchant: merchantValue,
             amount: amount,
             has_match: currentMatchedItem ? true : false,
+            amount_mode: getAmountMode(),
             surface: getAnalyticsSurface()
         });
     }
@@ -79,6 +80,7 @@ async function calculateCashback() {
     let matchedButNoActivity = false;  // 匹配成功、但這次的卡片選擇下算不出任何活動
     let uniqueUpcomingResults = [];  // Define here for proper scope
     let unmetSpendResults = [];      // 未達單筆門檻的活動（另列一區，不進排名；見 calculateUnmetSpendResults）
+    let singleThresholdSkipped = 0;  // 累計模式跳過的單筆門檻活動數（狀態列提示「改用單筆查」）
 
     // Get cards to compare (user selected or all)
     const cardsToCompare = getCardsForComparison();
@@ -89,6 +91,7 @@ async function calculateCashback() {
         // 「算」：用「找」那一步的完整命中清單逐名計算（calculateHitResults），進行中與即將開始一起算
         const hitResults = await calculateHitResults(currentMatchedItem, cardsToCompare, amount);
         results = hitResults.results;
+        singleThresholdSkipped = hitResults.singleThresholdSkipped || 0;
         uniqueUpcomingResults = hitResults.upcoming;
         // 同卡已有符合的活動、門檻接得上的，改掛在那張結果卡上當提示；其餘留給「未達門檻」區
         unmetSpendResults = attachSpendUpgrades(results, hitResults.unmet || []);
@@ -259,13 +262,15 @@ async function calculateCashback() {
         await showBasicExcludedMessage(merchantValue, basicExcludedCount, currentMatchedItem, cardsToCompare, amount);
     } else if (currentMatchedItem && matchedButNoActivity) {
         // 有未達門檻的活動時訊息不同：不是「你的卡沒有活動」，而是「這個金額還不到門檻」
-        await showMatchedButNoActivityMessage(currentMatchedItem, cardsToCompare, amount, unmetCount);
+        await showMatchedButNoActivityMessage(currentMatchedItem, cardsToCompare, amount, unmetCount, unmetSpendResults);
         unmetNoteShown = unmetCount > 0;
     } else if (merchantValue.length > 0) {
         showNoMatchMessage(merchantValue, cardsToCompare);
     }
-    // 還有未達單筆門檻的活動：狀態列交代一行，點了跳到那一區（上面那條已經講過就不重複）
-    if (unmetCount > 0 && !unmetNoteShown) appendUnmetSpendNote(unmetCount);
+    // 還有未達門檻的活動：狀態列交代一行，點了跳到那一區（上面那條已經講過就不重複）
+    if (unmetCount > 0 && !unmetNoteShown) appendUnmetSpendNote(unmetCount, unmetSpendResults);
+    // 累計模式：要單筆滿額才有的活動沒算進去，提示改用單筆查（2026-12-31）
+    if (singleThresholdSkipped > 0) appendSingleThresholdSkipNote(singleThresholdSkipped);
     // 有灰色排除卡、但不是「全部排除」時：狀態列最後交代一行（有指定通路結果、只有即將開始／領券時也一樣）
     if (basicExcludedCount > 0 && !allBasicExcluded && !allGreyWithMaybe) {
         appendBasicExcludedNote(merchantValue, basicExcludedCount);
@@ -751,6 +756,9 @@ async function renderCashbackRatesIndividually(card, levelData, options = {}) {
         if (status === 'upcoming') {
             if (isUpcomingWithinDays(rate.periodStart, 30)) {
                 upcoming.push({
+                    ...fixedEntryFields(rate, parsedRate, parsedCap),
+                    // 即將開始的卡原本不標門檻；只有 fixed／累計型才標（看得出是滿額型），其他維持原樣
+                    minSpend: (rate.isFixed || rate.accumulation) ? rate.minSpend : undefined,
                     parsedRate: displayRate,
                     parsedCap: displayCap,
                     items: rate.items || [],
@@ -772,6 +780,8 @@ async function renderCashbackRatesIndividually(card, levelData, options = {}) {
 
     const entries = activeRates.map(({ rate, parsedRate, parsedCap, displayCap, displayRate }) => ({
         rate: displayRate,
+        // fixed 槽：回饋率欄寫「300 元」、門檻行寫「每月累計滿」（fixedEntryFields，js/results-display.js）
+        ...fixedEntryFields(rate, parsedRate, parsedCap),
         // 回饋率由級別決定的槽才標「(分級: …)」（見 cdRateUsesLevel／cdLevelLabel）
         levelLabel: cdRateUsesLevel(rate) ? cdLevelLabel(card, levelName) : '',
         // stacking 模型的回饋率可點開「回饋組成」，解釋加總的來源

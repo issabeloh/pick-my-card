@@ -265,6 +265,27 @@ const got = await page.evaluate(async ({ id, term, amount }) => {
 ⚠️ **已知待釐清（vault README 記錄，涉及本檔第 6 節的驗證卡）**：tbb-artfun slot4（迪士尼／環球影城）
 `cap=50000` 疑應與國內加碼共用 20000 池。若之後確認要改，第 6 節 artfun 的實測數字要重跑。
 
+## 9. 滿額型活動：fixed 與期間寫法（2026-12-31）
+
+「累積滿額才回饋固定金額」的活動不要再寫成 rate（快樂卡滿 5,000 回 300 寫成 6% 時，查 100 元的人也會看到 6%）。照 rate_N 寫，cashbackModel 用 `+` 接新寫法：
+
+| 活動 | rate | cashbackModel | cap | minSpend | maxSpend |
+|---|---|---|---|---|---|
+| 當月指定通路累積滿 5,000 回 300 | 300 | `fixed+monthly` | 5000 | 5000 | |
+| 帳單滿 1.5 萬回 100（級距第一階） | 100 | `fixed+monthly` | | 15000 | 30000 |
+| 帳單滿 3 萬回 400（級距第二階） | 400 | `fixed+monthly` | 30000 | 30000 | |
+| 單月外幣每滿 3 萬回 600、上限 6,000 | 600 | `fixed+monthly` | 300000 | 30000 | |
+| 每季滿 25,000 加 500 點 | 500 | `fixed+quarterly` | 25000 | 25000 | |
+| 當月國內累積滿 2 萬享 2%（百分比） | 2 | `monthly`（原本空白）或 `rate+basic+monthly` | 30000 | 20000 | |
+
+- 期間三選一：`monthly`（每月）、`quarterly`（每季）、`campaign`（整個活動期間）。它表示 minSpend 是累計門檻，結果卡標「每月累計」。
+- `fixed` 的 rate 是**元／點**不是 %；cap＝最多算到多少消費（cap ÷ minSpend＝最多送幾次，空白＝不限次數）；一定要配期間、一定要填 minSpend（匯出 QA 會擋）。
+- 要同時加基本回饋：`fixed+basic+monthly`。
+- 共用一個上限的通路（例：指定通路和 LINE Pay 共用 300 元）寫成**一組**，items 一起列，不要拆兩組。
+- 卡片層基本回饋「每滿 100 元 1 點」：basicCashback 照填 1，另在 `basicUnit` 欄填 100（零頭不算）。
+
+計算與查詢模式見 `docs/project/cashback-engine.md` 第 6b 節。
+
 ## 教訓記錄
 
 - [2026-08-16] 憑 cashback-engine.md 的舉例（「DBS Eco…waterfall」）就在本檔寫「dbs-eco 是瀑布卡」→ 實掃 cards.data 發現**現行 0 槽明寫 `>`**，該舉例是早期資料的快照 → 文件裡的卡片舉例一律回頭掃一次現行資料再寫，並標 `cards.version`

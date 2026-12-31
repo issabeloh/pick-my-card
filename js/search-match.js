@@ -545,7 +545,7 @@ function showNoMatchMessage(merchantValue = '', cardsToCheck = []) {
 // 有領券的情況在呼叫端（calculateCashback 的 couponOnly）就先接走了，不會走到這裡。
 // unmetCount > 0：比較中的卡其實有這個商家的活動，只是輸入金額還不到單筆門檻（2026-11-14）。
 // 這時說「你的選項中沒有符合的活動，試看看修改信用卡選項」是錯的——該講的是金額，並給連結跳到未達門檻區。
-async function showMatchedButNoActivityMessage(matchedItems, cardsToCheck = [], amount = 1000, unmetCount = 0) {
+async function showMatchedButNoActivityMessage(matchedItems, cardsToCheck = [], amount = 1000, unmetCount = 0, unmetList = []) {
     const list = Array.isArray(matchedItems) ? matchedItems : [matchedItems];
     const names = [...new Set(list.map(m => (m && m.originalItem) || '').filter(Boolean))];
     const displayName = names.join('、');
@@ -556,7 +556,8 @@ async function showMatchedButNoActivityMessage(matchedItems, cardsToCheck = [], 
     // 第二行才講「你的設定下沒有結果」（紅色）。合成一句會變成「✓ 開頭、否定結尾」，
     // 要讀完整句才懂——那正是 2026-09-11 用戶回報的困惑點。
     const warn = unmetCount > 0
-        ? `✘ 單筆 NT$${escapeHtml(Math.floor(Number(amount) || 0).toLocaleString())} 還沒有符合的活動，有 ${Number(unmetCount)} 筆活動要單筆滿額才適用（${unmetSpendJumpLinkHtml()}）`
+        // 「單筆／累計」跟著查詢模式；活動那半句跟著門檻種類（累計型寫「要累計滿額」，2026-12-31）
+        ? `✘ ${getAmountMode() === 'cumulative' ? '累計' : '單筆'} NT$${escapeHtml(Math.floor(Number(amount) || 0).toLocaleString())} 還沒有符合的活動，有 ${Number(unmetCount)} 筆活動要${thresholdWordForList(unmetList)}滿額才適用（${unmetSpendJumpLinkHtml()}）`
         : outsideCount > 0
         ? `✘ 你的選項中沒有符合的活動，試看看修改信用卡選項！（其他卡片中有 ${outsideCount} 張卡符合）`
         : '✘ 目前沒有卡片有這個商家的活動';
@@ -1022,7 +1023,7 @@ function unmetSpendJumpLinkHtml() {
 }
 
 // 已經有其他結果時補一行：「另有 N 筆活動要單筆滿額才適用」。不是警告，用中性灰字（.matched-item-note）
-function appendUnmetSpendNote(unmetCount) {
+function appendUnmetSpendNote(unmetCount, unmetList = []) {
     const count = Number(unmetCount) || 0;
     if (!matchedItemDiv || count <= 0) return;
     // 用 DOM API 組（不碰 innerHTML）：這一行沒有任何外部字串，連結走跟上面同一支捲動
@@ -1034,9 +1035,34 @@ function appendUnmetSpendNote(unmetCount) {
     link.textContent = '點此查看 ↓';
     // 用 onclick 屬性、不用 addEventListener：後面 appendBasicExcludedNote 會 `innerHTML +=` 重建整列，監聽器會掉
     link.setAttribute('onclick', "scrollToResultsGroup('unmet')");
-    note.append(`另有 ${count} 筆活動要單筆滿額才適用（`, link, '）');
+    note.append(`另有 ${count} 筆活動要${thresholdWordForList(unmetList)}滿額才適用（`, link, '）');
     matchedItemDiv.append(document.createElement('br'), note);
     matchedItemDiv.style.display = 'block';
+}
+
+// 累計模式（2026-12-31）：「單筆門檻」的活動看不到每一筆、沒有算進去，補一行灰字請用戶改用單筆查。
+// 點「改用單筆查」直接把下拉切回單筆並重算
+function appendSingleThresholdSkipNote(skippedCount) {
+    const count = Number(skippedCount) || 0;
+    if (!matchedItemDiv || count <= 0) return;
+    const note = document.createElement('span');
+    note.className = 'matched-item-note';
+    const link = document.createElement('a');
+    link.href = 'javascript:void(0)';
+    link.className = 'excluded-jump-link';
+    link.textContent = '改用單筆查';
+    // 同 appendUnmetSpendNote：用 onclick 屬性，後面的 innerHTML += 重建整列時才不會掉
+    link.setAttribute('onclick', 'switchAmountModeToSingle()');
+    note.append(`另有 ${count} 筆活動要單筆滿額才適用，`, link);
+    matchedItemDiv.append(document.createElement('br'), note);
+    matchedItemDiv.style.display = 'block';
+}
+
+function switchAmountModeToSingle() {
+    const el = document.getElementById('amount-mode');
+    if (!el) return;
+    el.value = 'single';
+    calculateCashback();
 }
 
 // ============================================================

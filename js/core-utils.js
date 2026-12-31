@@ -639,6 +639,19 @@ function accumulationLabel(rateGroup) {
     return (rateGroup && rateGroup.accumulation && ACCUMULATION_LABELS[rateGroup.accumulation]) || '';
 }
 
+// 門檻提示的前綴：累計型寫「每月累計」等，其他維持「單筆」（「✔ 單筆滿 NT$X」→「✔ 每月累計滿 NT$X」）
+function thresholdWord(accumulation) {
+    return (accumulation && ACCUMULATION_LABELS[accumulation]) || '單筆';
+}
+
+// 一串未達門檻結果合起來該怎麼說：全是單筆門檻 →「單筆」、全是累計型 →「累計」、混在一起 → ''（「要滿額才適用」）
+function thresholdWordForList(list) {
+    const arr = Array.isArray(list) ? list : [];
+    const accum = arr.filter(r => r && r.matchedRateGroup && r.matchedRateGroup.accumulation).length;
+    if (accum === 0) return '單筆';
+    return accum === arr.length ? '累計' : '';
+}
+
 // 查詢模式：首頁金額框前的「單筆／累計」下拉（#amount-mode）。讀不到（商家頁生成器、promos 生成器
 // 在 Node vm 裡跑、舊版快取 HTML）一律當單筆——單筆的計算跟改版前完全一樣。
 function getAmountMode() {

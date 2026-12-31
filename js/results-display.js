@@ -200,7 +200,10 @@ function displayUnmetSpendResults(unmetResults, inputAmount, searchedItem, place
     const desc = section.querySelector('#threshold-results-desc');
     if (desc) {
         // 手機版最多兩行（站長要求）：360px 寬一行約 22 個字，別再加長
-        desc.textContent = `單筆滿額才適用（目前 NT$${Math.floor(Number(inputAmount) || 0).toLocaleString()} 未達）。回饋以門檻金額試算，不列入排名。`;
+        // 「單筆滿額」跟著這一區的門檻種類：全是累計型寫「累計滿額」、混在一起寫「滿額」（thresholdWordForList）
+        const word = thresholdWordForList(list);
+        const now = getAmountMode() === 'cumulative' ? '目前累計' : '目前';
+        desc.textContent = `${word}滿額才適用（${now} NT$${Math.floor(Number(inputAmount) || 0).toLocaleString()} 未達）。回饋以門檻金額試算，不列入排名。`;
     }
     const fragment = document.createDocumentFragment();
     list.forEach(r => {
@@ -1552,18 +1555,34 @@ function renderEndingSoonBadge(periodEnd) {
 
 // 滿額門檻「✔ 單筆滿 NT$X」：重要條件，獨立一行、緊貼回饋數字下方。
 // maxSpend（未滿門檻）只影響匹配、不顯示標註（2026-07-17 用戶定案）
-function renderSpendThresholdNote(minSpend) {
+// accumulation（monthly 等，2026-12-31）：累計型寫「✔ 每月累計滿 NT$X」。
+// fixedRepeats（詳情頁的 fixed 槽，cap 空白或至少兩個門檻＝可以重複送）：寫「每滿」
+function renderSpendThresholdNote(minSpend, accumulation = null, fixedRepeats = false) {
     if (!minSpend) return '';
-    return `<div class="spend-threshold-note">✔ 單筆滿 NT$${escapeHtml(Math.floor(minSpend).toLocaleString())}</div>`;
+    const word = thresholdWord(accumulation);
+    return `<div class="spend-threshold-note">✔ ${escapeHtml(word)}${fixedRepeats ? '每' : ''}滿 NT$${escapeHtml(Math.floor(minSpend).toLocaleString())}</div>`;
+}
+
+// 詳情頁 entry 的 fixed 欄位（2026-12-31）：fixed 槽的回饋率欄不顯示 %，改寫「300 元」；
+// 門檻行寫「✔ 每月累計滿 NT$5,000」（可重複送寫「每滿」）。rate 仍放參考回饋率，只拿來排序。
+// 非 fixed 槽只帶 accumulation（累計型的門檻行寫「每月累計滿」）
+function fixedEntryFields(rateGroup, parsedRate, parsedCap) {
+    const out = { accumulation: (rateGroup && rateGroup.accumulation) || null };
+    if (!rateGroup || !rateGroup.isFixed) return out;
+    const unit = Number(rateGroup.minSpend);
+    const cap = Number(parsedCap);
+    out.rateText = `${Number(parsedRate || 0).toLocaleString()} 元`;
+    out.fixedRepeats = unit > 0 && (!(cap > 0) || cap >= unit * 2);
+    return out;
 }
 
 // 未達單筆門檻的卡片用（2026-11-14）：「✘ 單筆滿 NT$X 才適用・還差 NT$Y」。
 // 刻意不沿用 .spend-threshold-note 的 class：那是「✔ 已符合」的語氣，回歸也用它擷取門檻欄
-function renderUnmetThresholdNote(minSpend, inputAmount) {
+function renderUnmetThresholdNote(minSpend, inputAmount, accumulation = null) {
     if (!minSpend) return '';
     const gap = Math.ceil(Number(minSpend) - (Number(inputAmount) || 0));
     const gapText = gap > 0 ? `・還差 NT$${escapeHtml(gap.toLocaleString())}` : '';
-    return `<div class="unmet-threshold-note">✘ 單筆滿 NT$${escapeHtml(Math.floor(minSpend).toLocaleString())} 才適用${gapText}</div>`;
+    return `<div class="unmet-threshold-note">✘ ${escapeHtml(thresholdWord(accumulation))}滿 NT$${escapeHtml(Math.floor(minSpend).toLocaleString())} 才適用${gapText}</div>`;
 }
 
 // 進行中的結果卡：同一張卡還有「再多刷一點就換到下一級」的門檻時，每一級一行提示
@@ -1575,7 +1594,9 @@ function renderSpendUpgradeNotes(upgrades, amount) {
         const gap = Math.ceil(Number(u.minSpend) - (Number(amount) || 0));
         const name = u.category ? `（${escapeHtml(getCategoryDisplayName(u.category))}）` : '';
         const gapText = gap > 0 ? `・還差 NT$${escapeHtml(gap.toLocaleString())}` : '';
-        return `<div class="spend-upgrade-note">↑ 單筆滿 NT$${escapeHtml(Math.floor(u.minSpend).toLocaleString())} 可享 ${escapeHtml(String(u.rate))}%${name}${gapText}</div>`;
+        // fixed 的下一級是固定金額，寫「可得 NT$N」；其他照舊寫回饋率
+        const gain = u.isFixed ? `可得 NT$${escapeHtml(Number(u.cashbackAmount).toLocaleString())}` : `可享 ${escapeHtml(String(u.rate))}%`;
+        return `<div class="spend-upgrade-note">↑ ${escapeHtml(thresholdWord(u.accumulation))}滿 NT$${escapeHtml(Math.floor(u.minSpend).toLocaleString())} ${gain}${name}${gapText}</div>`;
     }).join('');
 }
 
@@ -1687,6 +1708,11 @@ function createCardResultElement(result, originalAmount, searchedItem, isBest, i
             .join(head.endsWith(' ') ? ' ' : '');
     }
 
+    // 累計型活動（cashbackModel 寫 monthly／quarterly／campaign，2026-12-31）：回饋率旁標「每月累計」等，
+    // 一眼分得出哪些是累計型；兩種查詢模式都標
+    const accumText = accumulationLabel(result.matchedRateGroup);
+    const accumTagHtml = accumText ? `<span class="accum-tag">${escapeHtml(accumText)}</span>` : '';
+
     // Ending-soon badge (inline, next to period text)
     const endingSoonInlineBadge = isUpcoming ? '' : renderEndingSoonBadge(result.periodEnd);
 
@@ -1730,7 +1756,7 @@ function createCardResultElement(result, originalAmount, searchedItem, isBest, i
         <div class="card-details">
             <div class="detail-item">
                 <div class="detail-label">回饋率</div>
-                <div class="detail-value rate-value">${calcRateHtml(rateDisplay, !!(result.calculationLayers && result.calculationLayers.length > 0))}${levelLabel ? `<br><small style="color: #6b7280; font-size: 12px; font-weight: normal;">${levelLabel}</small>` : ''}</div>
+                <div class="detail-value rate-value">${calcRateHtml(rateDisplay, !!(result.calculationLayers && result.calculationLayers.length > 0))}${accumTagHtml}${levelLabel ? `<br><small style="color: #6b7280; font-size: 12px; font-weight: normal;">${levelLabel}</small>` : ''}</div>
             </div>
             <div class="detail-item">
                 <div class="detail-label">回饋金額</div>
@@ -1805,9 +1831,10 @@ function createCardResultElement(result, originalAmount, searchedItem, isBest, i
                 // 否則使用者在搜尋結果看不出這個活動有消費金額限制
                 // （見 docs/project/cross-slot-ref-and-minspend-spec.md）
                 // 未達門檻的卡：✔ 換成「✘ 單筆滿 X 才適用・還差 Y」；進行中的卡若還有接得上的下一級門檻，補提示行
+                const accum = group && group.accumulation;
                 const thresholdNote = isUnmetSpend
-                    ? renderUnmetThresholdNote(group && group.minSpend, result.inputAmount)
-                    : renderSpendThresholdNote(group && group.minSpend) + renderSpendUpgradeNotes(result.spendUpgrades, originalAmount);
+                    ? renderUnmetThresholdNote(group && group.minSpend, result.inputAmount, accum)
+                    : renderSpendThresholdNote(group && group.minSpend, accum) + renderSpendUpgradeNotes(result.spendUpgrades, originalAmount);
                 return thresholdNote + renderActivityInfo({
                     activityName: result.matchedCategory ? getCategoryDisplayName(result.matchedCategory) : '',
                     matchLabel: '匹配通路',
@@ -1890,7 +1917,7 @@ function showCalcBreakdown(btn, cardResult) {
             <td class="bd-name">${escapeHtml(String(layer.name))}</td>
             <td class="bd-amt">${amtLabel}</td>
             <td class="bd-cap${isCapped ? ' bd-cap-hit' : ''}">${capLabel}</td>
-            <td class="bd-rate">${layer.rate}%</td>
+            <td class="bd-rate">${layer.rateLabel ? escapeHtml(String(layer.rateLabel)) : `${layer.rate}%`}</td>
             <td class="bd-cash">${cashLabel}</td>
         </tr>`;
     }).join('');

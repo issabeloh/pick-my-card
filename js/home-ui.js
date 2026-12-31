@@ -821,6 +821,7 @@ function currentCalcConditions() {
     return JSON.stringify([
         merchantEl ? merchantEl.value.trim().toLowerCase() : '',
         amountEl ? (amountEl.value.trim() || '1000') : '1000',
+        getAmountMode(),   // 單筆／累計（js/core-utils.js）：換模式結果會變，要提醒重算
         currentQuickSearchOption ? null : isExactSearchEnabled(),
         typeof showCardholderPromos !== 'undefined' ? showCardholderPromos : false
     ]);
@@ -2053,6 +2054,17 @@ function setupEventListeners() {
         validateInputs();
         nudgeIfCalcConditionsChanged();
     });
+
+    // 單筆／累計下拉：換了模式就跟改金額一樣提醒重算（不自動算，跟其他條件一致）
+    const amountModeEl = document.getElementById('amount-mode');
+    if (amountModeEl) {
+        amountModeEl.addEventListener('change', () => {
+            nudgeIfCalcConditionsChanged();
+            if (window.logEvent && window.firebaseAnalytics) {
+                window.logEvent(window.firebaseAnalytics, 'amount_mode_change', { mode: amountModeEl.value, surface: getAnalyticsSurface() });
+            }
+        });
+    }
 
     // Calculate button
     calculateBtn.addEventListener('click', () => {

@@ -3263,6 +3263,22 @@ input[type="number"]:focus {
     color: var(--ui-ink-1);
 }
 
+/* 累計型活動標籤（「每月累計」「每季累計」「活動期間累計」，2026-12-31）：搜尋結果卡回饋率旁。
+   小膠囊、不搶回饋率的字級；跟「未達門檻」徽章分開——這是活動的性質，不是狀態 */
+.accum-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
 /* Multi-line condition / gift text: keep manual line breaks readable */
 .matched-merchant.promo-condition {
     line-height: 1.6;
@@ -3345,12 +3361,16 @@ input[type="number"]:focus {
         padding: 10px 6px;
     }
 
-    /* 金額欄只放「NT$ 1000」這種短數字，不需要吃掉大半列寬；
-       比重 0.6 : 1，大部分寬度給「計算回饋」——那才是這一列的主要動作。
-       （390px 時約 128 : 214） */
+    /* 金額欄只放「NT$ 1000」這種短數字，不需要吃掉大半列寬；原本比重 0.6 : 1（390px 時約 128 : 214），
+       大部分寬度給「計算回饋」。2026-12-31 金額框裡多了「單筆／累計」下拉與「?」，0.6 欄放完下拉＋?＋NT$
+       金額只剩 20 多 px、連 1000 都放不下，改 1 : 1（390px 約 191 : 191，金額約 76px，6 位數放得下） */
     .input-row-with-button {
-        grid-template-columns: 0.6fr 1fr;
+        grid-template-columns: 1fr 1fr;
         gap: 8px;
+    }
+    /* iOS 對字級小於 16px 的 select 點下去會整頁放大；跟金額本身一樣用 16px */
+    .amount-input-wrap .amount-mode-select {
+        font-size: 16px;
     }
 
     .input-row-with-button > .form-group:first-child {
@@ -9494,6 +9514,34 @@ html.pmc-onboard #search-hints-container {
     border: none;
     box-shadow: none;
     outline: none;
+}
+
+/* 單筆／累計下拉＋「?」（2026-12-31，站長選 B 案）：放在金額框內最左邊，跟 NT$ 同一個框，
+   不另佔一欄——手機版金額欄很窄，框外再多一個控制項會把金額擠到放不下 6 位數。
+   下拉用原生 <select>（手機跳系統選單、鍵盤可操作），只拿掉外框與底色，右邊一道細線跟 NT$ 隔開。 */
+.amount-mode-select {
+    flex-shrink: 0;
+    border: none;
+    background: transparent;
+    font-size: var(--ui-text-13);
+    font-weight: 600;
+    color: var(--ui-ink-2, #374151);
+    padding: 0 2px 0 0;
+    margin: 0;
+    cursor: pointer;
+    width: auto;
+    box-shadow: none;
+}
+.amount-mode-select:focus {
+    outline: none;
+}
+.amount-mode-help-btn {
+    margin: 0 8px 0 2px;
+    top: 0;
+}
+/* 說明浮層：疊在金額框下方（定位基準是 .form-group.compact 的 position: relative） */
+.amount-mode-help-text {
+    min-width: 240px;
 }
 
 /* 點進搜尋框／金額框時只留外框（:focus-within 的淡天藍框），框內不再出現第二圈藍框（2026-11-23 站長看圖同意）。
