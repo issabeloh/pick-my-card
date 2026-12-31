@@ -1096,10 +1096,10 @@
   }
 
   // 寫入前的檢查（對應 cards-export.gs 的 pmcValidateCardRow_／pmcValidatePromoRow_ 最常擋的幾條）
-  // cashbackModel 格式檢查（2026-12-31 加 fixed 與期間寫法）。規則與 apps-script/cards-export.gs 的
+  // cashbackModel 格式檢查（2026-12-31 加 fixed 與 cumulative）。規則與 apps-script/cards-export.gs 的
   // pmcCashbackModelProblems_ 相同（匯出 QA 用那一份擋），改一邊要改另一邊。回傳問題字串陣列，空＝沒問題
   var MODEL_BASE_TOKENS = ['rate', 'basic', 'overseasCashback', 'overseasBonusRate', 'domesticBonusRate'];
-  var MODEL_PERIODS = ['monthly', 'quarterly', 'campaign'];
+  var MODEL_PERIODS = ['cumulative'];
   function modelProblems(model, minSpend) {
     var out = [];
     var m = String(model == null ? '' : model).trim();
@@ -1125,11 +1125,11 @@
       if (p === 'rate') hasRate = true;
       if (!tokenOk(p)) out.push('cashbackModel 的「' + p + '」不是認得的成分' + hint(p));
     });
-    if (waterfall && plain > 0) out.push('cashbackModel「' + m + '」把 > 和 + 混在一起（+ 只能接期間寫法 monthly 等）');
-    if (periods > 1) out.push('cashbackModel 只能有一個期間寫法（monthly／quarterly／campaign 擇一）');
+    if (waterfall && plain > 0) out.push('cashbackModel「' + m + '」把 > 和 + 混在一起（> 寫法只能用 + 接 cumulative）');
+    if (periods > 1) out.push('cashbackModel 的 cumulative 重複了');
     if (fixed > 1) out.push('cashbackModel 的 fixed 重複了');
     if (fixed) {
-      if (!periods) out.push('fixed 要配一個期間寫法，例如 fixed+monthly');
+      if (!periods) out.push('fixed 要加 cumulative，例如 fixed+cumulative');
       if (waterfall) out.push('fixed 不能跟 > 寫法一起用');
       if (hasRate) out.push('fixed 的 rate 欄就是回饋金額，model 裡不要再寫 rate');
       if (!(Number(minSpend) > 0)) out.push('fixed 要填 minSpend（累計門檻，也是「每滿」的單位）');

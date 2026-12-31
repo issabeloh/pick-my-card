@@ -378,9 +378,9 @@ async function calculateHitResultsInner(list, cards, amount, options, skipLog) {
 // 疊加型累計活動（2026-12-31，站長問「有些每個門檻都拿、有些只拿最高門檻」）：
 //   ・只拿最高門檻（級距，如帳單滿 1.5 萬回 100、滿 3 萬回 400）→ 資料用 minSpend／maxSpend 互斥寫法，同時只會中一槽，這裡不用管。
 //   ・每個門檻都拿（疊加，如每滿 3 萬回 600，再加滿 6 萬加 600）→ 資料寫成兩槽、**活動名（category）寫一樣**，
-//     這裡把「同卡、同活動名、同期間、都有期間寫法」的結果合成一張卡：回饋金額加總、計算明細兩層都列、
+//     這裡把「同卡、同活動名、同期間、都寫了 cumulative」的結果合成一張卡：回饋金額加總、計算明細兩層都列、
 //     回饋率＝總回饋 ÷ 輸入金額。活動名不同就當兩個活動，各自一張卡（跟以前一樣）。
-// 只動有期間寫法的累計型結果；其他結果原封不動、順序不變。
+// 只動寫了 cumulative 的累計型結果；其他結果原封不動、順序不變。
 function combineStackedAccumulation(results, amount) {
     const groups = new Map();
     const out = [];
@@ -475,7 +475,7 @@ function attachSpendUpgrades(results, unmet) {
             commonPrefix(String(r.matchedCategory || ''), cat) > commonPrefix(String(best.matchedCategory || ''), cat) ? r : best);
         (target.spendUpgrades = target.spendUpgrades || []).push({
             minSpend: u.unmetSpend, rate: u.rate, cashbackAmount: u.cashbackAmount, category: u.matchedCategory || '',
-            // 累計型（monthly 等）的提示寫「每月累計滿」；fixed 寫「回 N 元」而不是 %（results-display.js）
+            // 累計型（cumulative）的提示寫「累計滿」；fixed 寫「回 N 元」而不是 %（results-display.js）
             accumulation: (u.matchedRateGroup && u.matchedRateGroup.accumulation) || null,
             isFixed: !!(u.matchedRateGroup && u.matchedRateGroup.isFixed)
         });
@@ -814,7 +814,7 @@ async function renderCashbackRatesIndividually(card, levelData, options = {}) {
 
     const entries = activeRates.map(({ rate, parsedRate, parsedCap, displayCap, displayRate }) => ({
         rate: displayRate,
-        // fixed 槽：回饋率欄寫「300 元」、門檻行寫「每月累計滿」（fixedEntryFields，js/results-display.js）
+        // fixed 槽：回饋率欄寫「300 元」、門檻行寫「累計滿」（fixedEntryFields，js/results-display.js）
         ...fixedEntryFields(rate, parsedRate, parsedCap),
         // 回饋率由級別決定的槽才標「(分級: …)」（見 cdRateUsesLevel／cdLevelLabel）
         levelLabel: cdRateUsesLevel(rate) ? cdLevelLabel(card, levelName) : '',
@@ -914,7 +914,7 @@ function calculateLayeredCashback(card, levelSettings, amount, displayedRate, ca
 }
 
 // ========== 滿額送固定金額（fixed，2026-12-31）==========
-// cashbackModel 寫 fixed+monthly（或 fixed+basic+monthly 等），rate_N＝每次回饋的金額或點數，
+// cashbackModel 寫 fixed+cumulative（或 fixed+basic+cumulative 等），rate_N＝每次回饋的金額或點數，
 // minSpend_N＝累計門檻，也是「每滿」的單位；cap_N＝最多算到多少消費（空白＝無上限）。
 //   回饋＝floor(min(A, cap) ÷ minSpend) × rate_N；A < minSpend 時這一槽不匹配（進「未達門檻」區）。
 // fixed 以外剩下的成分（basic、domesticBonusRate、overseasCashback、rate_N 跨槽…）照 stacking 的
@@ -1138,7 +1138,7 @@ async function calculateCardCashback(card, searchTerm, amount) {
                 // 累計模式（首頁金額框前選「累計」，2026-12-31）：輸入的是本月在這個通路累計刷多少，
                 // 看不到每一筆，所以「單筆門檻」（有 minSpend、model 沒寫期間）的槽不算，記下來讓狀態列
                 // 提示「改用單筆查」；「單筆未滿」（有 maxSpend、沒寫期間）的槽當作符合、照 cap 算。
-                // 有期間寫法（monthly 等）的槽兩種模式都跟現在一樣，門檻拿輸入金額比。都往少算的方向定。
+                // 有 cumulative 的槽兩種模式都跟現在一樣，門檻拿輸入金額比。都往少算的方向定。
                 const isSingleThreshold = !rateGroup.accumulation;
                 if (amountMode === 'cumulative' && isSingleThreshold && rateGroup.minSpend) {
                     if (singleThresholdSkipLog) singleThresholdSkipLog.add(rateGroup);
@@ -1400,7 +1400,7 @@ async function calculateCardCashback(card, searchTerm, amount) {
             periodEnd: matchedRateGroup?.periodEnd || null,
             calculationLayers: calculationLayers, // Include layer breakdown if available
             isLayeredCalculation: shouldUseLayeredCalculation,
-            // 累計型（monthly 等）／fixed：結果卡顯示「每月累計」標籤、「回 N 元」用
+            // 累計型（cumulative）／fixed：門檻行寫「累計滿」、詳情頁「300 元」用
             accumulation: (matchedRateGroup && matchedRateGroup.accumulation) || null,
             isFixed: !!(matchedRateGroup && matchedRateGroup.isFixed)
         };

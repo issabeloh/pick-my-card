@@ -592,16 +592,16 @@ function applyBonusPeriods(card) {
 }
 
 // ========== 單筆／累計金額、滿額回饋（2026-12-31，規格「PMC 單筆／累計金額查詢與滿額回饋格式規格」）==========
-// cashbackModel 多兩種寫法，跟現有寫法用 "+" 接在一起：
-//   ・期間：monthly（每月累計）／quarterly（每季累計）／campaign（整個活動期間累計）。
-//     表示這一槽的 minSpend 是「累計門檻」不是單筆門檻；本身不改計算。
+// cashbackModel 多兩個字，跟現有寫法用 "+" 接在一起（站長 2026-12-31 選定只用這兩個字；
+// 每月、每季等期間只寫在條件備註給人看，程式不管）：
+//   ・cumulative：這一槽的 minSpend 是「累計門檻」不是單筆門檻；本身不改計算。
 //   ・fixed：滿額送固定金額或點數。rate_N＝每次送多少，minSpend_N＝門檻也是「每滿」的單位，
-//     cap_N＝最多算到多少消費（空白＝無上限）。一定要配一個期間寫法（匯出 QA 會擋）。
+//     cap_N＝最多算到多少消費（空白＝無上限）。一定要配 cumulative（匯出 QA 會擋）。
 // 做法：載入時（filterExpiredRates 裡）把這兩種 token 從 cashbackModel 拿掉，剩下的照舊放回
 // cashbackModel——下游所有讀 cashbackModel 的地方（stacking／waterfall／排除型判斷、顯示率、
 // 回饋組成）完全不用改；拿掉的資訊記在 rateGroup.accumulation（期間 key）與 rateGroup.isFixed。
-// 原字串留在 rateGroup.cashbackModelRaw。只寫 "monthly" 的槽＝原本空白的 model。
-const ACCUMULATION_LABELS = { monthly: '每月累計', quarterly: '每季累計', campaign: '活動期間累計' };
+// 原字串留在 rateGroup.cashbackModelRaw。只寫 "cumulative" 的槽＝原本空白的 model。
+const ACCUMULATION_LABELS = { cumulative: '累計' };
 
 function splitAccumulationModel(raw) {
     if (raw == null || raw === '') return { model: raw == null ? raw : '', accumulation: null, isFixed: false };
@@ -639,7 +639,7 @@ function accumulationLabel(rateGroup) {
     return (rateGroup && rateGroup.accumulation && ACCUMULATION_LABELS[rateGroup.accumulation]) || '';
 }
 
-// 門檻提示的前綴：累計型寫「每月累計」等，其他維持「單筆」（「✔ 單筆滿 NT$X」→「✔ 每月累計滿 NT$X」）
+// 門檻提示的前綴：累計型寫「累計」，其他維持「單筆」（「✔ 單筆滿 NT$X」→「✔ 累計滿 NT$X」）
 function thresholdWord(accumulation) {
     return (accumulation && ACCUMULATION_LABELS[accumulation]) || '單筆';
 }
@@ -711,7 +711,7 @@ function filterExpiredRates(cardsData) {
         if (card.cashbackRates && Array.isArray(card.cashbackRates)) {
             card.cashbackRates = card.cashbackRates.filter(rate => {
                 backfillPeriodBounds(rate); // 從 period 字串補回缺少的 periodStart/periodEnd
-                normalizeAccumulationModel(rate); // 拆出 fixed／monthly 等新寫法（見上方「單筆／累計金額」）
+                normalizeAccumulationModel(rate); // 拆出 fixed／cumulative 新寫法（見上方「單筆／累計金額」）
                 const status = getRateStatus(rate.periodStart, rate.periodEnd);
 
                 // Always keep active and always-active rates

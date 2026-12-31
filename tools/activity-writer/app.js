@@ -302,8 +302,8 @@
   function K() { return KINDS[state.kind] || KINDS.rate; }
   var MODELS = ['', 'rate', 'rate+basic', 'basic+domesticBonusRate', 'rate+basic+domesticBonusRate', 'rate+overseasCashback',
     'overseasCashback+overseasBonusRate', 'rate+overseasCashback+overseasBonusRate', 'basic', 'overseasCashback',
-    // 累計型（2026-12-31）：fixed＝滿額送固定金額（rate 填回饋金額、minSpend 填門檻）；monthly 等＝門檻是累計不是單筆
-    'fixed+monthly', 'fixed+quarterly', 'fixed+campaign', 'fixed+basic+monthly', 'monthly', 'rate+basic+monthly'];
+    // 累計型（2026-12-31）：fixed＝滿額送固定金額（rate 填回饋金額、minSpend 填門檻）；cumulative＝門檻是累計不是單筆
+    'fixed+cumulative', 'fixed+basic+cumulative', 'cumulative', 'rate+basic+cumulative'];
 
   function splitList(s) { return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
 

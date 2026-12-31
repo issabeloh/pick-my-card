@@ -20,20 +20,20 @@ const cardsData = {
     {
       id: 'test-happy', name: '測試快樂卡', basicCashback: 1, basicUnit: 100,
       cashbackRates: [
-        slot({ slot: 1, category: '指定通路滿額', rate: 300, cashbackModel: 'fixed+monthly', cap: 5000, minSpend: 5000, items: ['測試商城', 'line pay測試'] }),
-        slot({ slot: 2, category: '帳單滿額禮', rate: 100, cashbackModel: 'fixed+monthly', minSpend: 15000, maxSpend: 30000, items: ['帳單測試'] }),
-        slot({ slot: 3, category: '帳單滿額禮', rate: 400, cashbackModel: 'fixed+monthly', cap: 30000, minSpend: 30000, items: ['帳單測試'] }),
-        slot({ slot: 4, category: '海外每滿 3 萬', rate: 600, cashbackModel: 'fixed+monthly', cap: 300000, minSpend: 30000, items: ['日本測試'] }),
-        slot({ slot: 5, category: '日韓滿 6 萬', rate: 600, cashbackModel: 'fixed+monthly', cap: 60000, minSpend: 60000, items: ['日本測試'] }),
-        slot({ slot: 6, category: '滿額加基本', rate: 300, cashbackModel: 'fixed+basic+monthly', cap: 5000, minSpend: 5000, items: ['加基本測試'] }),
-        slot({ slot: 7, category: '海外滿額回饋', rate: 600, cashbackModel: 'fixed+monthly', cap: 300000, minSpend: 30000, items: ['疊加測試'] }),
-        slot({ slot: 8, category: '海外滿額回饋', rate: 600, cashbackModel: 'fixed+monthly', cap: 60000, minSpend: 60000, items: ['疊加測試'] })
+        slot({ slot: 1, category: '指定通路滿額', rate: 300, cashbackModel: 'fixed+cumulative', cap: 5000, minSpend: 5000, items: ['測試商城', 'line pay測試'] }),
+        slot({ slot: 2, category: '帳單滿額禮', rate: 100, cashbackModel: 'fixed+cumulative', minSpend: 15000, maxSpend: 30000, items: ['帳單測試'] }),
+        slot({ slot: 3, category: '帳單滿額禮', rate: 400, cashbackModel: 'fixed+cumulative', cap: 30000, minSpend: 30000, items: ['帳單測試'] }),
+        slot({ slot: 4, category: '海外每滿 3 萬', rate: 600, cashbackModel: 'fixed+cumulative', cap: 300000, minSpend: 30000, items: ['日本測試'] }),
+        slot({ slot: 5, category: '日韓滿 6 萬', rate: 600, cashbackModel: 'fixed+cumulative', cap: 60000, minSpend: 60000, items: ['日本測試'] }),
+        slot({ slot: 6, category: '滿額加基本', rate: 300, cashbackModel: 'fixed+basic+cumulative', cap: 5000, minSpend: 5000, items: ['加基本測試'] }),
+        slot({ slot: 7, category: '海外滿額回饋', rate: 600, cashbackModel: 'fixed+cumulative', cap: 300000, minSpend: 30000, items: ['疊加測試'] }),
+        slot({ slot: 8, category: '海外滿額回饋', rate: 600, cashbackModel: 'fixed+cumulative', cap: 60000, minSpend: 60000, items: ['疊加測試'] })
       ]
     },
     {
       id: 'test-jihe', name: '測試吉鶴卡', basicCashback: 0,
       cashbackRates: [
-        slot({ slot: 1, category: '國內滿 2 萬', rate: 2, cashbackModel: 'monthly', cap: 30000, minSpend: 20000, items: ['國內測試'] })
+        slot({ slot: 1, category: '國內滿 2 萬', rate: 2, cashbackModel: 'cumulative', cap: 30000, minSpend: 20000, items: ['國內測試'] })
       ]
     },
     {
@@ -67,9 +67,9 @@ const bySlot = (rs) => rs.map(r => `${r.matchedRateGroup.slot}:${r.cashbackAmoun
 (async () => {
   // 載入時拆字串
   const s1 = card('test-happy').cashbackRates[0];
-  eq('fixed+monthly 拆成 model=null、accumulation=monthly、isFixed', [s1.cashbackModel, s1.accumulation, s1.isFixed], [null, 'monthly', true]);
-  eq('fixed+basic+monthly 剩 basic', card('test-happy').cashbackRates[5].cashbackModel, 'basic');
-  eq('monthly 單獨＝原本空白', [card('test-jihe').cashbackRates[0].cashbackModel, card('test-jihe').cashbackRates[0].accumulation], [null, 'monthly']);
+  eq('fixed+cumulative 拆成 model=null、accumulation=cumulative、isFixed', [s1.cashbackModel, s1.accumulation, s1.isFixed], [null, 'cumulative', true]);
+  eq('fixed+basic+cumulative 剩 basic', card('test-happy').cashbackRates[5].cashbackModel, 'basic');
+  eq('cumulative 單獨＝原本空白', [card('test-jihe').cashbackRates[0].cashbackModel, card('test-jihe').cashbackRates[0].accumulation], [null, 'cumulative']);
   eq('沒有新寫法的槽不動', card('test-ileo').cashbackRates[0].cashbackModel, 'rate+basic');
 
   // 快樂卡指定通路
@@ -81,7 +81,7 @@ const bySlot = (rs) => rs.map(r => `${r.matchedRateGroup.slot}:${r.cashbackAmoun
   r = await run('single', '測試商城', 5150, ['test-happy']);
   eq('單筆 5,150：300 元', sum(r.results), 300);
   eq('單筆 5,150：回饋率＝300÷5,150', r.results[0].rate, Math.round(300 / 5150 * 10000) / 100);
-  eq('結果帶 accumulation／isFixed', [r.results[0].accumulation, r.results[0].isFixed], ['monthly', true]);
+  eq('結果帶 accumulation／isFixed', [r.results[0].accumulation, r.results[0].isFixed], ['cumulative', true]);
   r = await run('cumulative', '測試商城', 3000, ['test-happy']);
   eq('累計 3,000：不匹配', r.results.length, 0);
   r = await run('cumulative', '測試商城', 8000, ['test-happy']);
