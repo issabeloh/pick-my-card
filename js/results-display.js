@@ -1708,9 +1708,6 @@ function createCardResultElement(result, originalAmount, searchedItem, isBest, i
             .join(head.endsWith(' ') ? ' ' : '');
     }
 
-    // 累計型活動（cashbackModel 寫 monthly／quarterly／campaign，2026-12-31）：卡片右上角徽章列標「每月累計」等，
-    // 跟「最優回饋」「未達門檻」同一列；站長 2026-12-31 決定不放在回饋率旁。兩種查詢模式都標
-    const accumText = accumulationLabel(result.matchedRateGroup);
 
     // Ending-soon badge (inline, next to period text)
     const endingSoonInlineBadge = isUpcoming ? '' : renderEndingSoonBadge(result.periodEnd);
@@ -1750,7 +1747,6 @@ function createCardResultElement(result, originalAmount, searchedItem, isBest, i
                 ${isBest ? '<div class="best-badge">最優回饋</div>' : ''}
                 ${isUpcoming ? renderUpcomingBadge(result.periodStart) : ''}
                 ${isUnmetSpend ? '<div class="unmet-spend-badge">未達門檻</div>' : ''}
-                ${accumText ? `<div class="accum-badge">${escapeHtml(accumText)}</div>` : ''}
             </div>
         </div>
         <div class="card-details">
