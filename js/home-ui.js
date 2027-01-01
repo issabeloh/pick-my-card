@@ -894,7 +894,7 @@ function compareSpotlightMerchant(merchant, opts) {
 // 背景暗化、一次只打亮一樣東西的逐步導覽。第一版是在搜尋框上方加一塊說明＋範例鈕，站長看完否決
 // （畫面更亂、點範例直接跳到結果不知道發生什麼事），所以改成帶著用戶把「選商家 → 按計算 → 看結果」親手走一遍。
 // 要不要跑由 index.html <head> 的首屏路由 script 決定（html.pmc-onboard）；樣式在 styles.css「首次引導」。
-// ⚠️ 分流測試期間不要改步驟、文案與範例（只有 B 組看得到，改了前後數字不能比）。
+// 分流測試 2026-12-23 已定案（PMC_AB_TOOL_SHARE = 1），步驟與文案可以改；改了之後看 GA onboard_dismiss 的 onboard_step 比前後流失。
 //  - 第 2 步用戶按的是真的「計算回饋」鈕；那一次 calculate_cashback 的 surface 是 onboard_example
 //    （getAnalyticsSurface 讀 window.pmcOnboardCalc），看分流結果時要排除，不然 B 組的試算率是被導覽墊高的。
 //  - 算過任何一次、按「跳過」、或走完，都記 pmc_onboard_done：下次來不再出現。
@@ -903,6 +903,9 @@ const ONBOARD_STEPS = [
     {
         id: 'pick',
         target: () => document.querySelector('.merchant-search-box'),
+        // 2027-01-01 站長要求：不打亮輸入框（打亮時有人以為要在框裡打字，但這步框裡點不到），
+        // 說明框仍照輸入框的位置擺在它下面，好讓用戶看得到範例被打進框裡；範例鈕閃動吸引點擊（styles.css .tour-example）
+        noHole: true,
         title: '輸入想查詢的商家',
         // 換行靠 .tour-text 的 white-space: pre-line（2026-12-31 站長改文案）
         text: '想知道刷哪張卡回饋最高？\n點選一個商家或行動支付試看看 ↓',
@@ -912,6 +915,10 @@ const ONBOARD_STEPS = [
         id: 'calc',
         target: () => document.getElementById('calculate-btn'),
         interactive: true,   // 這一步要用戶親手按打亮的按鈕
+        // 2027-01-01 站長要求：洞的白框閃動＋說明框和按鈕之間加箭頭（有人沒看到要按計算鈕，去按了「上一步」）；
+        // 這步沒有「下一步」，「上一步」改成跟「跳過」並排的灰色小字（showOnboardStep），不要在右下角搶眼
+        pulse: true,
+        arrow: true,
         title: '按「計算回饋」',
         text: '消費金額預設輸入 NT$1,000，將用來試算回饋金額。'   // 2026-12-31 站長改文案
     },
@@ -959,7 +966,7 @@ const ONBOARD_STEPS = [
         next: '開始使用'
     }
 ];
-let onboardTour = null;   // 導覽進行中才有值：{ index, example, dim, hole, block, panel, target, raf, lastBox }
+let onboardTour = null;   // 導覽進行中才有值：{ index, example, dim, hole, block, arrow, panel, target, raf, lastBox }
 
 function logOnboardEvent(name, params) {
     if (window.logEvent && window.firebaseAnalytics) window.logEvent(window.firebaseAnalytics, name, params || {});
@@ -999,12 +1006,20 @@ function beginOnboardTour() {
     hole.className = 'tour-hole';
     const block = document.createElement('div');
     block.className = 'tour-block';
+    // 說明框指向目標的箭頭（有 arrow 的步驟才顯示；方向由 positionOnboardTour 依說明框在上或下決定）
+    const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    arrow.setAttribute('class', 'tour-arrow');
+    arrow.setAttribute('viewBox', '0 0 30 34');
+    arrow.setAttribute('aria-hidden', 'true');
+    const arrowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    arrowPath.setAttribute('d', 'M15 31V4M5 13l10-10 10 10');
+    arrow.appendChild(arrowPath);
     const panel = document.createElement('div');
     panel.className = 'tour-panel';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', '使用說明');
-    document.body.append(dim, hole, block, panel);
-    onboardTour = { index: -1, example: '', dim, hole, block, panel, target: null, raf: 0, lastBox: '' };
+    document.body.append(dim, hole, block, arrow, panel);
+    onboardTour = { index: -1, example: '', dim, hole, block, arrow, panel, target: null, raf: 0, lastBox: '' };
     document.addEventListener('keydown', onboardTourKeydown);
     logOnboardEvent('onboard_start');
     showOnboardStep(0);
@@ -1044,6 +1059,9 @@ function showOnboardStep(index, dir) {
     // 第 4 步打亮的是側欄選卡區時（桌機），齒輪鈕跟著閃深藍，提示「篩選持有的卡」要按它（2026-12-23 站長要求）
     setOnboardGearHint(step.id === 'cards' && el && el.id === 'supported-cards');
     if (step.onEnter) step.onEnter(el);
+    tour.hole.classList.toggle('pulse', !!step.pulse);
+    tour.hole.style.visibility = step.noHole ? 'hidden' : '';
+    tour.arrow.classList.remove('on', 'down');
 
     // 說明框內容一律用 createElement／textContent 組（沒有 innerHTML）
     const panel = tour.panel;
@@ -1084,7 +1102,8 @@ function showOnboardStep(index, dir) {
     if (index > 0) {
         const back = document.createElement('button');
         back.type = 'button';
-        back.className = 'tour-back';
+        // 沒有「下一步」的步驟（第 2 步）：「上一步」是灰色小字、緊跟在「跳過」旁邊（2027-01-01 站長要求）
+        back.className = step.next ? 'tour-back' : 'tour-back tour-back-quiet';
         back.textContent = '上一步';
         back.addEventListener('click', () => showOnboardStep(index - 1, -1));
         foot.appendChild(back);
@@ -1144,12 +1163,13 @@ function positionOnboardTour() {
 
     const w = Math.max(0, right - left), h = Math.max(0, bottom - top);
     Object.assign(tour.hole.style, { top: top + 'px', left: left + 'px', width: w + 'px', height: h + 'px' });
-    tour.dim.style.clipPath = onboardDimPath(left, top, w, h);
+    // noHole 的步驟整片暗化（不挖洞），但說明框照樣用目標的位置來擺
+    tour.dim.style.clipPath = step.noHole ? onboardDimPath(0, 0, 0, 0) : onboardDimPath(left, top, w, h);
     // 要親手按的步驟：拿掉擋在洞上面的那一層（洞以外仍被暗化層擋住）
     tour.block.style.display = step.interactive ? 'none' : '';
 
     // 說明框：依序試下方、上方、右側、左側，都放不下就貼在視窗底部
-    const gap = 14;
+    const gap = step.arrow ? 46 : 14;   // 有箭頭的步驟多留空間放箭頭（箭頭高 30）
     const clampX = (x) => Math.min(Math.max(12, x), vw - pw - 12);
     const clampY = (y) => Math.min(Math.max(12, y), vh - ph - 12);
     const alignX = w > pw ? left : left + w / 2 - pw / 2;
@@ -1164,6 +1184,20 @@ function positionOnboardTour() {
     else { px = clampX(vw / 2 - pw / 2); py = vh - ph - 12; }
     tour.panel.style.left = px + 'px';
     tour.panel.style.top = py + 'px';
+
+    // 箭頭：說明框在目標下方 → 朝上；在上方 → 朝下；放在側邊或貼底時不顯示
+    const arrow = tour.arrow;
+    const below = py >= bottom + gap - 1, above = py + ph <= top - gap + 1;
+    const sideways = px >= right + gap - 1 || px + pw <= left - gap + 1;
+    if (step.arrow && !sideways && (below || above)) {
+        const ax = Math.min(Math.max(left + w / 2, px + 24), px + pw - 24) - 15;
+        arrow.style.left = ax + 'px';
+        arrow.style.top = (below ? bottom + 8 : top - 8 - 34) + 'px';
+        arrow.classList.toggle('down', above);
+        arrow.classList.add('on');
+    } else {
+        arrow.classList.remove('on');
+    }
 }
 // 第 1 步選了範例：把字一個一個打進搜尋框（讓人看得出「是這裡被填了」），再走站上原本的帶入流程
 function pickOnboardExample(term) {
@@ -1197,6 +1231,7 @@ function onboardTourOnCalc() {
     if (!tour || ONBOARD_STEPS[tour.index].id !== 'calc') return;
     tour.target = null;                 // 計算期間先全暗
     tour.hole.classList.remove('on');
+    tour.arrow.classList.remove('on');
     tour.panel.classList.remove('on');
     tour.dim.style.clipPath = onboardDimPath(0, 0, 0, 0);
     tour.block.style.display = '';
@@ -1228,6 +1263,7 @@ function endOnboardTour(reason) {
     tour.dim.remove();
     tour.hole.remove();
     tour.block.remove();
+    tour.arrow.remove();
     tour.panel.remove();
     onboardTour = null;
     window.pmcOnboardCalc = false;
