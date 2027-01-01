@@ -904,7 +904,8 @@ const ONBOARD_STEPS = [
         id: 'pick',
         target: () => document.querySelector('.merchant-search-box'),
         // 2027-01-01 站長要求：不打亮輸入框（打亮時有人以為要在框裡打字，但這步框裡點不到），
-        // 說明框仍照輸入框的位置擺在它下面，好讓用戶看得到範例被打進框裡；範例鈕閃動吸引點擊（styles.css .tour-example）
+        // 說明框仍照輸入框的位置擺在它下面；範例鈕閃動吸引點擊（styles.css .tour-example）。
+        // 點了範例之後才打亮輸入框（pickOnboardExample 設 tour.revealHole），讓用戶看得到字被自動打進去（站長 2027-01-01 要求）
         noHole: true,
         title: '輸入想查詢的商家',
         // 換行靠 .tour-text 的 white-space: pre-line（2026-12-31 站長改文案）
@@ -944,6 +945,20 @@ const ONBOARD_STEPS = [
             if (btn && !btn.classList.contains('active') && typeof showCalcBreakdown === 'function') showCalcBreakdown(btn, el);
         },
         onLeave: () => { if (typeof closeOpenBreakdown === 'function') closeOpenBreakdown(); },
+        // 手機上整張卡＋抽屜常比視窗高，說明框找不到卡外的位置就會貼在視窗底部、蓋住展開的試算（站長 2027-01-01 回報）。
+        // keepVisible：說明框找位置時避開這些（第一個最優先）；scrollTo：自己捲，讓回饋率到抽屜底這一段盡量都在畫面裡
+        keepVisible: (el) => [el.querySelector('.calc-breakdown-popup'), el.querySelector('.rate-num.calc-breakdown-btn')],
+        scrollTo: (el) => {
+            const popup = el.querySelector('.calc-breakdown-popup');
+            const btn = el.querySelector('.rate-num.calc-breakdown-btn');
+            if (!popup || !btn) return false;
+            const top = btn.getBoundingClientRect().top, bottom = popup.getBoundingClientRect().bottom;
+            const vh = window.innerHeight, span = bottom - top;
+            // 放得下就讓這一段置中（上下留給說明框）；放不下就讓抽屜底貼齊視窗底，抽屜一定看得到
+            const want = span <= vh - 90 ? Math.max(70, (vh - span) / 2) : vh - 12 - span;
+            window.scrollTo({ top: window.scrollY + top - want, behavior: 'smooth' });
+            return true;
+        },
         title: '點回饋率，看怎麼算出來的',
         text: '回饋率下面有虛線的都可以點。點開就像這樣，列出每一層回饋的適用金額、上限和回饋金額。',
         next: '下一步'
@@ -1060,6 +1075,7 @@ function showOnboardStep(index, dir) {
     setOnboardGearHint(step.id === 'cards' && el && el.id === 'supported-cards');
     if (step.onEnter) step.onEnter(el);
     tour.hole.classList.toggle('pulse', !!step.pulse);
+    tour.revealHole = false;
     tour.hole.style.visibility = step.noHole ? 'hidden' : '';
     tour.arrow.classList.remove('on', 'down');
 
@@ -1120,7 +1136,9 @@ function showOnboardStep(index, dir) {
 
     // 目標不在畫面裡就先捲過去（第 3 步的結果卡、第 4 步回到頁首）
     const r = el.getBoundingClientRect();
-    if (r.top < 70 || r.bottom > window.innerHeight - 20) {
+    if (step.scrollTo && step.scrollTo(el)) {
+        // 這一步自己捲過了
+    } else if (r.top < 70 || r.bottom > window.innerHeight - 20) {
         el.scrollIntoView({ behavior: 'smooth', block: r.height > window.innerHeight * 0.6 ? 'start' : 'center' });
     }
     requestAnimationFrame(() => {
@@ -1163,8 +1181,8 @@ function positionOnboardTour() {
 
     const w = Math.max(0, right - left), h = Math.max(0, bottom - top);
     Object.assign(tour.hole.style, { top: top + 'px', left: left + 'px', width: w + 'px', height: h + 'px' });
-    // noHole 的步驟整片暗化（不挖洞），但說明框照樣用目標的位置來擺
-    tour.dim.style.clipPath = step.noHole ? onboardDimPath(0, 0, 0, 0) : onboardDimPath(left, top, w, h);
+    // noHole 的步驟整片暗化（不挖洞），但說明框照樣用目標的位置來擺；第 1 步點了範例後 revealHole 才挖洞
+    tour.dim.style.clipPath = (step.noHole && !tour.revealHole) ? onboardDimPath(0, 0, 0, 0) : onboardDimPath(left, top, w, h);
     // 要親手按的步驟：拿掉擋在洞上面的那一層（洞以外仍被暗化層擋住）
     tour.block.style.display = step.interactive ? 'none' : '';
 
@@ -1181,6 +1199,20 @@ function positionOnboardTour() {
     else if (top - gap - ph >= 12) { px = clampX(alignX); py = top - gap - ph; }
     else if (right + gap + pw <= vw - 12) { px = right + gap; py = clampY(top); }
     else if (left - gap - pw >= 12) { px = left - gap - pw; py = clampY(top); }
+    else if (step.keepVisible) {
+        // 目標太大、卡外放不下：在目標上面找一個不蓋住 keepVisible 的高度（第 4 步＝試算抽屜、回饋率）
+        const rects = step.keepVisible(tour.target).filter(Boolean)
+            .map(e => e.getBoundingClientRect()).filter(b => b.height > 0);
+        const fits = (y) => y >= 12 && y + ph <= vh - 12;
+        const clear = (y, list) => list.every(b => y + ph <= b.top - 4 || y >= b.bottom + 4);
+        const cands = [];
+        rects.forEach(b => cands.push(b.bottom + gap, b.top - gap - ph));
+        cands.push(12, vh - ph - 12);
+        let pick = cands.find(y => fits(y) && clear(y, rects));
+        if (pick === undefined) pick = cands.find(y => fits(y) && clear(y, rects.slice(0, 1)));   // 至少不蓋抽屜
+        px = clampX(vw / 2 - pw / 2);
+        py = pick === undefined ? vh - ph - 12 : pick;
+    }
     else { px = clampX(vw / 2 - pw / 2); py = vh - ph - 12; }
     tour.panel.style.left = px + 'px';
     tour.panel.style.top = py + 'px';
@@ -1205,6 +1237,10 @@ function pickOnboardExample(term) {
     if (!tour || tour.example) return;
     tour.example = term;
     tour.panel.querySelectorAll('.tour-example').forEach(b => { b.disabled = true; });
+    // 打亮輸入框，讓用戶看到字被打進去（第 1 步平常不打亮，見 ONBOARD_STEPS 的 noHole）
+    tour.revealHole = true;
+    tour.hole.style.visibility = '';
+    tour.lastBox = '';
     logOnboardEvent('onboard_example_click', { example: term });
     const input = document.getElementById('merchant-input');
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
